@@ -56,6 +56,11 @@ import unicodedata
 from bisect import bisect_right
 from collections import Counter, defaultdict
 
+try:
+    from domain_lexicon import SPANISH_TO_ENGLISH_SYNONYMS
+except ImportError:  # ejecucion como paquete src
+    from src.domain_lexicon import SPANISH_TO_ENGLISH_SYNONYMS
+
 DIG_BASE_VERSION = "DIG-1.3"
 # Fase 11A: normalizacion de artefactos de formato en las cifras (DIG-06/08/12). "v1" = comportamiento
 # original (por defecto); "v2" = variante evaluada en la Fase 11 (src/dig_number_normalization.py).
@@ -343,24 +348,15 @@ def parse_answer(answer):
         return None
 
 
-_ES_EN = None
+_ES_EN = {strip_accents(k.lower()): set(strip_accents(v.lower()).split())
+          for k, v in SPANISH_TO_ENGLISH_SYNONYMS.items()}
+if not _ES_EN:
+    raise RuntimeError("domain_lexicon.SPANISH_TO_ENGLISH_SYNONYMS esta vacio: DIG-08 no puede operar")
 
 
 def _es_en_dictionary():
-    """Diccionario ES->EN del proyecto, leido del codigo fuente de domain_lexicon SIN importarlo (evita cargar
-    modulos del motor). Solo lectura; si no esta disponible se usa un diccionario vacio (solo cognados)."""
-    global _ES_EN
-    if _ES_EN is None:
-        _ES_EN = {}
-        try:
-            import ast
-            src = open(os.path.join(ROOT, "src", "domain_lexicon.py"), encoding="utf-8").read()
-            i = src.index("SPANISH_TO_ENGLISH_SYNONYMS = {")
-            j = src.index("}", i)
-            raw = ast.literal_eval(src[src.index("{", i):j + 1])
-            _ES_EN = {strip_accents(k.lower()): set(strip_accents(v.lower()).split()) for k, v in raw.items()}
-        except Exception:
-            _ES_EN = {}
+    """Diccionario ES->EN del proyecto (domain_lexicon), normalizado sin acentos. Nunca esta vacio: si falta o
+    no tiene terminos, el modulo no se carga."""
     return _ES_EN
 
 

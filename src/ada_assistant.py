@@ -36,6 +36,10 @@ from answer_presentation import evidence_used_enabled as _evidence_used_enabled,
 import evidence_attribution as _attr
 import evidence_reassembly as _reasm
 import answer_verification as _v4
+try:
+    from domain_lexicon import ADA_SYNONYM_EXPANSIONS
+except ImportError:  # ejecucion como paquete src
+    from src.domain_lexicon import ADA_SYNONYM_EXPANSIONS
 
 # Contrato JSON de la llamada de analisis (claves y tipos). Lo usa la validacion de LLM_JSON_SCHEMA=1.
 CONTRACT_STR_KEYS = ("summary", "normative_basis", "conditions_and_exceptions", "extended_analysis",
@@ -1355,64 +1359,10 @@ class ArbitrationDecisionAssistant:
             clean_q = clean_q.replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u").replace("ñ", "n")
             q_words = set(re.findall(r"\b[a-zA-Z0-9_\-]{3,}\b", clean_q))
 
-            SYNONYM_EXPANSIONS = {
-                "dimension": ["dimension", "size", "measure", "meter", "metre", "8 m", "10 m"],
-                "dimensiones": ["dimension", "size", "measure", "meter", "metre", "8 m", "10 m"],
-                "medida": ["dimension", "size", "measure", "meter", "metre", "8 m", "10 m"],
-                "medidas": ["dimension", "size", "measure", "meter", "metre", "8 m", "10 m"],
-                "color": ["colour", "color", "white", "blue", "pantone", "uniform"],
-                "colores": ["colour", "color", "white", "blue", "pantone", "uniform"],
-                "blanco": ["white", "snow white"],
-                "azul": ["blue", "pantone"],
-                "puente": ["bridge", "cervical", "spine"],
-                "cabeza": ["head", "cervical", "neck"],
-                "lanzar": ["throw", "nage"],
-                "lanzamiento": ["throw", "nage"],
-                "proyeccion": ["throw", "nage", "projection"],
-                "proyección": ["throw", "nage", "projection"],
-                "defiende": ["defend", "defense"],
-                "defensa": ["defend", "defense"],
-                "inmovilizacion": ["osaekomi", "hold"],
-                "inmovilización": ["osaekomi", "hold"],
-                "seguridad": ["safety", "area"],
-                "limite": ["limit", "beyond"],
-                "sobrepasa": ["beyond", "outside"],
-                "alcanza": ["beyond", "limit"],
-                "agarre": ["grip", "kumi-kata", "kumikata", "collar", "lapel", "sleeve"],
-                "falta": ["penalty", "shido", "infringement", "illegal"],
-                "tiempo": ["time", "wasting", "delay", "stand", "promptly", "return"],
-                "demora": ["time", "wasting", "delay", "stand", "promptly", "return"],
-                "perdiendo": ["wasting", "time-wasting", "delay"],
-                "regresa": ["return", "starting", "position"],
-                "posicion": ["position", "starting"],
-                "inicio": ["starting", "position"],
-                "suelo": ["ground", "stand", "promptly"],
-                "manga": ["sleeve", "sokuteiki"],
-                "traje": ["judogi", "jacket", "trousers", "suit"],
-                "criterio": ["criteria", "criterion", "four criteria", "speed", "force"],
-                "criterios": ["criteria", "criterion", "four criteria", "speed", "force"],
-                "elemento": ["element", "elements", "criteria", "speed", "force"],
-                "elementos": ["element", "elements", "criteria", "speed", "force"],
-                "requisito": ["requirement", "criteria", "speed", "force"],
-                "requisitos": ["requirements", "criteria", "speed", "force"],
-                "velocidad": ["speed", "force"],
-                "fuerza": ["force", "speed"],
-                "control": ["control", "skilfully"],
-                "espalda": ["back"],
-                "insulto": ["derogatory", "remark", "remarks", "gesture", "gestures", "spirit"],
-                "insultos": ["derogatory", "remark", "remarks", "gesture", "gestures", "spirit"],
-                "insulta": ["derogatory", "remark", "remarks", "gesture", "gestures", "spirit"],
-                "agrede": ["derogatory", "spirit", "endanger", "injure", "deliberate", "hansoku-make"],
-                "agresion": ["derogatory", "spirit", "endanger", "injure", "deliberate", "hansoku-make"],
-                "agresión": ["derogatory", "spirit", "endanger", "injure", "deliberate", "hansoku-make"],
-                "seoi-nage": ["seoi-nage", "seoinage", "reverse"],
-                "seoinage": ["seoi-nage", "seoinage", "reverse"]
-            }
-
             expanded = set(q_words)
             for w in q_words:
-                if w in SYNONYM_EXPANSIONS:
-                    expanded.update(SYNONYM_EXPANSIONS[w])
+                if w in ADA_SYNONYM_EXPANSIONS:
+                    expanded.update(ADA_SYNONYM_EXPANSIONS[w])
 
             requires_tori = "tori" in q_words or "lanzar" in q_words or "lanzamiento" in q_words or "proyectar" in q_words
             requires_uke = "uke" in q_words or "defiende" in q_words or "defensa" in q_words or "puente" in q_words or "bridge" in q_words

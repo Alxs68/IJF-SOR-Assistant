@@ -4,9 +4,9 @@ Lexico de dominio del judo (unica fuente de verdad de sinonimos y expansiones ES
 Cada tabla conserva su propia semantica y su consumidor. NO se funden en una sola: la misma clave tiene
 valores distintos segun la etapa, y mezclarlos cambiaria la recuperacion y la sintesis.
 
-- SPANISH_TO_ENGLISH_SYNONYMS: traduccion por token (rre_engine, ada_assistant). decision_integrity la lee del
-  texto de este archivo, sin importarlo: debe seguir siendo un literal plano, sin llaves internas.
+- SPANISH_TO_ENGLISH_SYNONYMS: traduccion por token (rre_engine, ada_assistant) y DIG-08 (decision_integrity).
 - SYNONYM_EXPANSIONS: expansion de la consulta para seleccionar evidencia y frases (response_structurer).
+- ADA_SYNONYM_EXPANSIONS: expansion de la consulta en la sintesis determinista (ada_assistant).
 - ONTOLOGY_CANONICAL_LEMMAS_EN / ONTOLOGY_SPANISH_TRIGGERS: lemas y disparadores por dominio
   (normative_ontology; las claves son los valores de NormativeDomain).
 
@@ -346,6 +346,60 @@ SYNONYM_EXPANSIONS = {
     "nfc": ["optical label", "approved", "judogi control"],
     "chip": ["optical label", "approved", "judogi control"],
     "traje": ["judogi", "jacket", "trousers", "suit"],
+}
+
+ADA_SYNONYM_EXPANSIONS = {
+    "dimension": ["dimension", "size", "measure", "meter", "metre", "8 m", "10 m"],
+    "dimensiones": ["dimension", "size", "measure", "meter", "metre", "8 m", "10 m"],
+    "medida": ["dimension", "size", "measure", "meter", "metre", "8 m", "10 m"],
+    "medidas": ["dimension", "size", "measure", "meter", "metre", "8 m", "10 m"],
+    "color": ["colour", "color", "white", "blue", "pantone", "uniform"],
+    "colores": ["colour", "color", "white", "blue", "pantone", "uniform"],
+    "blanco": ["white", "snow white"],
+    "azul": ["blue", "pantone"],
+    "puente": ["bridge", "cervical", "spine"],
+    "cabeza": ["head", "cervical", "neck"],
+    "lanzar": ["throw", "nage"],
+    "lanzamiento": ["throw", "nage"],
+    "proyeccion": ["throw", "nage", "projection"],
+    "proyección": ["throw", "nage", "projection"],
+    "defiende": ["defend", "defense"],
+    "defensa": ["defend", "defense"],
+    "inmovilizacion": ["osaekomi", "hold"],
+    "inmovilización": ["osaekomi", "hold"],
+    "seguridad": ["safety", "area"],
+    "limite": ["limit", "beyond"],
+    "sobrepasa": ["beyond", "outside"],
+    "alcanza": ["beyond", "limit"],
+    "agarre": ["grip", "kumi-kata", "kumikata", "collar", "lapel", "sleeve"],
+    "falta": ["penalty", "shido", "infringement", "illegal"],
+    "tiempo": ["time", "wasting", "delay", "stand", "promptly", "return"],
+    "demora": ["time", "wasting", "delay", "stand", "promptly", "return"],
+    "perdiendo": ["wasting", "time-wasting", "delay"],
+    "regresa": ["return", "starting", "position"],
+    "posicion": ["position", "starting"],
+    "inicio": ["starting", "position"],
+    "suelo": ["ground", "stand", "promptly"],
+    "manga": ["sleeve", "sokuteiki"],
+    "traje": ["judogi", "jacket", "trousers", "suit"],
+    "criterio": ["criteria", "criterion", "four criteria", "speed", "force"],
+    "criterios": ["criteria", "criterion", "four criteria", "speed", "force"],
+    "elemento": ["element", "elements", "criteria", "speed", "force"],
+    "elementos": ["element", "elements", "criteria", "speed", "force"],
+    "requisito": ["requirement", "criteria", "speed", "force"],
+    "requisitos": ["requirements", "criteria", "speed", "force"],
+    "velocidad": ["speed", "force"],
+    "fuerza": ["force", "speed"],
+    "control": ["control", "skilfully"],
+    "espalda": ["back"],
+    "insulto": ["derogatory", "remark", "remarks", "gesture", "gestures", "spirit"],
+    "insultos": ["derogatory", "remark", "remarks", "gesture", "gestures", "spirit"],
+    "insulta": ["derogatory", "remark", "remarks", "gesture", "gestures", "spirit"],
+    "agrede": ["derogatory", "spirit", "endanger", "injure", "deliberate", "hansoku-make"],
+    "agresion": ["derogatory", "spirit", "endanger", "injure", "deliberate", "hansoku-make"],
+    "agresión": ["derogatory", "spirit", "endanger", "injure", "deliberate", "hansoku-make"],
+    "seoi-nage": ["seoi-nage", "seoinage", "reverse"],
+    "seoinage": ["seoi-nage", "seoinage", "reverse"],
 }
 
 ONTOLOGY_CANONICAL_LEMMAS_EN = {
