@@ -76,56 +76,6 @@ class RagEngine:
         print(f"[LOG] [RAG Engine] Recuperación activa delegada íntegramente a RRE (Híbrido Denso 384d + Sparse + RRF).")
         return
 
-
-        # Legacy 2026-01 Loading Path
-        self.vs = VectorStore()
-        print(f"[LOG] [RAG Engine] Activando Corpus Histórico (Legacy): {self.config['version_label']}")
-        cache_outdated = False
-        if os.path.exists(self.graph_path):
-            cache_mtime = os.path.getmtime(self.graph_path)
-            markdown_dir = os.path.join(self.brain_dir, self.config.get('markdown_dir', 'data/markdown'))
-            if os.path.exists(markdown_dir):
-                for f in os.listdir(markdown_dir):
-                    if f.endswith('.md'):
-                        fpath = os.path.join(markdown_dir, f)
-                        if os.path.getmtime(fpath) > cache_mtime:
-                            cache_outdated = True
-                            print(f"[LOG] [RAG Engine] Archivo de corpus detectado más reciente que el caché: {f}. Invalidando caché del grafo...")
-                            break
-        else:
-            cache_outdated = True
-
-        if not cache_outdated:
-            self.kg.load_from_json(self.graph_path)
-        else:
-            # Recompile on the fly and save graph
-            from graph_manager import compile_graph_from_markdown
-            self.kg = compile_graph_from_markdown(self.brain_dir)
-            os.makedirs(os.path.dirname(self.graph_path), exist_ok=True)
-            self.kg.save_to_json(self.graph_path)
-            print(f"[LOG] [RAG Engine] Grafo de conocimiento recompilado y guardado en {self.graph_path}")
-
-        if not cache_outdated and os.path.exists(self.vector_path):
-            self.vs.load_index(self.vector_path)
-
-            # Check if we need to re-index due to mode mismatch
-            needs_reindex = False
-            if self.api_key and self.vs.mode == "tfidf":
-                print("[LOG] [RAG Engine] API Key detectada pero el índice cargado es TF-IDF. Re-indexando en modo Embeddings...")
-                needs_reindex = True
-            elif not self.api_key and self.vs.mode == "embeddings":
-                print("[LOG] [RAG Engine] Sin API Key pero el índice cargado es Embeddings. Re-indexando en modo TF-IDF...")
-                needs_reindex = True
-
-            if needs_reindex:
-                self.vs.index_kun_corpus(self.kg.nodes, api_key=self.api_key)
-                self.vs.save_index(self.vector_path)
-        else:
-            # Re-index on the fly if cache was outdated or missing
-            print("[LOG] [RAG Engine] Re-indexando buscador local por caché desactualizado o inexistente...")
-            self.vs.index_kun_corpus(self.kg.nodes, api_key=self.api_key)
-            self.vs.save_index(self.vector_path)
-
     def retrieve_context(self, query, k=5, min_score=None, depth=1):
         """Retrieves semantic hits and expands context using graph relations, prioritizing direct evidence."""
         if min_score is None:

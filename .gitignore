@@ -46,3 +46,8 @@ scratch/*.jpg
 deploy/exp/out/
 
 .claude/settings.local.json
+
+# Archivo local de scripts y modulos retirados (Mision 1)
+_archive/
+scratch/*
+*.tar.gz
