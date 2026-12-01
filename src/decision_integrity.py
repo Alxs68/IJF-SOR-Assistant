@@ -82,7 +82,7 @@ FIX_LINEBREAK_HYPHEN = _V3
 #                           finos = " ", invisibles (guion blando, ancho cero) omitidos. Igual en cita y pasaje.
 #   FIX_DIG08_CROSSLANG     DIG-08, solo en respuestas NO inglesas: una palabra no cuenta como huella SHADOW si
 #                           el MISMO concepto esta en la evidencia SOR primaria: su traduccion en el diccionario
-#                           ES->EN del proyecto (rre_engine.SPANISH_TO_ENGLISH_SYNONYMS) o su cognado ortografico
+#                           ES->EN del proyecto (domain_lexicon.SPANISH_TO_ENGLISH_SYNONYMS) o su cognado ortografico
 #                           (mismo prefijo de 6 letras, y->i) figura en el texto primario entregado.
 FIX_UNICODE_TYPO = _V3
 FIX_DIG08_CROSSLANG = _V3
@@ -347,14 +347,14 @@ _ES_EN = None
 
 
 def _es_en_dictionary():
-    """Diccionario ES->EN del proyecto, leido del codigo fuente de rre_engine SIN importarlo (evita cargar
-    el modelo denso). Solo lectura; si no esta disponible se usa un diccionario vacio (solo cognados)."""
+    """Diccionario ES->EN del proyecto, leido del codigo fuente de domain_lexicon SIN importarlo (evita cargar
+    modulos del motor). Solo lectura; si no esta disponible se usa un diccionario vacio (solo cognados)."""
     global _ES_EN
     if _ES_EN is None:
         _ES_EN = {}
         try:
             import ast
-            src = open(os.path.join(ROOT, "src", "rre_engine.py"), encoding="utf-8").read()
+            src = open(os.path.join(ROOT, "src", "domain_lexicon.py"), encoding="utf-8").read()
             i = src.index("SPANISH_TO_ENGLISH_SYNONYMS = {")
             j = src.index("}", i)
             raw = ast.literal_eval(src[src.index("{", i):j + 1])

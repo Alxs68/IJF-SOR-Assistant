@@ -212,8 +212,8 @@ def _literal_dict_pairs(rel_path, name):
 
 
 @pytest.mark.parametrize("rel_path,name", [
-    ("src/rre_engine.py", "SPANISH_TO_ENGLISH_SYNONYMS"),
-    ("src/response_structurer.py", "SYNONYM_EXPANSIONS"),
+    ("src/domain_lexicon.py", "SPANISH_TO_ENGLISH_SYNONYMS"),
+    ("src/domain_lexicon.py", "SYNONYM_EXPANSIONS"),
 ])
 def test_query_expansion_does_not_inject_normative_outcomes(rel_path, name):
     """Expansions may translate terms, but must not attach sanctions, scores or values to situations."""

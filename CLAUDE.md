@@ -4,9 +4,9 @@
 Para evitar conflictos de estilo, código duplicado y parches superpuestos, cada herramienta tiene un rol estricto:
 - **Humano (Product Owner / Experto IJF SOR):** Aprueba cada misión, valida las respuestas frente al reglamento oficial y autoriza commits, merges a `main` y despliegues.
 - **Gemini (Arquitecto Jefe):** Define el diseño integral en 4 capas, audita la estructura global y redacta las misiones atómicas.
-- **Claude / Claude Code (Constructor Principal):** Ejecuta la refactorización del núcleo Python (`src/rre_engine.py`, `src/ada_assistant.py`, `DataContext`, unificación de validadores) exclusivamente dentro de ramas `refactor/*`.
+- **Claude / Claude Code (Constructor Principal):** Ejecuta la refactorización del núcleo Python (`src/rre_engine.py`, `src/ada_assistant.py`, `DataContext` `[OBJETIVO DE REFACTORIZACIÓN]`, unificación de validadores) exclusivamente dentro de ramas `refactor/*`.
 - **Google Antigravity (Segundo Constructor / Infraestructura y UI):** Ejecuta tareas aisladas en interfaz (`app.py`, `src/i18n/`), despliegue/optimización RAM en Oracle Cloud (`deploy/`, `Dockerfile`, ONNX) y baterías de prueba. Nunca trabaja simultáneamente sobre los mismos archivos que Claude.
-- **ChatGPT (Auditor QA):** Diseña casos de prueba del reglamento (`tests/golden_questions.json`) y audita los `git diff` antes de pasar a producción.
+- **ChatGPT (Auditor QA):** Diseña casos de prueba del reglamento (`tests/golden_questions.json` `[OBJETIVO DE REFACTORIZACIÓN]`) y audita los `git diff` antes de pasar a producción.
 
 ## 2. Entorno, Seguridad y Restricciones Operativas
 - **Producción:** VM ARM en Oracle Cloud (Ubuntu 24.04) con límite estricto de ~2.5 GB de RAM.
@@ -19,15 +19,21 @@ Para evitar conflictos de estilo, código duplicado y parches superpuestos, cada
   - No alterar las reglas `DIG-05` ni `DIG-09` de integridad normativa.
 
 ## 3. Arquitectura Oficial en 4 Capas (Única Fuente de Verdad)
-Todo el código activo debe pertenecer exclusivamente a una de estas 4 capas:
-1. **Datos y Corpus (`config/`, `data/`):** Una única edición oficial del SOR y un único cargador compartido en memoria (`DataContext`). Prohibido cargar `passages_candidate.json` o el grafo múltiples veces.
-2. **Recuperación Híbrida (`src/rre_engine.py`, `src/graph_manager.py`, `src/domain_lexicon.py`):** Búsqueda híbrida (léxica + vectorial + grafo).
-3. **Síntesis e Integridad (`src/ada_assistant.py`, `src/decision_integrity.py`, `src/citation_render.py`):** Generación de respuesta, verificación determinista y trazabilidad documental.
+Todo el código activo debe pertenecer exclusivamente a una de estas 4 capas. Los componentes marcados `[OBJETIVO DE REFACTORIZACIÓN]` todavía no existen. Salvo indicación, los módulos están en `src/`:
+1. **Datos y Corpus (`config/`, `data/`):** Una única edición oficial del SOR y un único cargador compartido en memoria (`DataContext` `[OBJETIVO DE REFACTORIZACIÓN]`). Prohibido cargar `passages_candidate.json` o el grafo múltiples veces.
+   - Módulos activos: `corpus_config.py`, `document_governance.py`, `document_validator.py`, `reference_manager.py`.
+2. **Recuperación Híbrida:** Búsqueda híbrida (léxica + vectorial + grafo).
+   - Módulos activos: `rre_engine.py`, `graph_manager.py`, `domain_lexicon.py`, `normative_ontology.py`, `multisource_retriever.py`, `normative_semantic_ranker.py`, `scope_preference.py`, `passage_stitcher.py`, `evidence_reassembly.py`, `ood_detector.py`, `negative_domain_anchor_scoring.py`, `referee_command_disambiguator.py`.
+   - Heredado, pendiente de retirada: `vector_store.py` (lo importa `rag_engine.py`).
+3. **Síntesis e Integridad:** Generación de respuesta, verificación determinista y trazabilidad documental.
+   - Módulos activos: `rag_engine.py`, `ada_assistant.py`, `llm_provider.py`, `decision_integrity.py`, `dig_number_normalization.py`, `answer_verification.py`, `normative_validator.py`, `evidence_attribution.py`, `reference_integrity.py`, `response_structurer.py`, `citation_resolver.py`, `citation_render.py`, `usage_tracker.py`.
 4. **Presentación (`app.py`, `src/i18n/`):** Interfaz Streamlit ligera. Prohibido meter lógica de negocio o reglas RAG dentro de `app.py`.
+   - Módulos activos: `answer_presentation.py`, `voice_input.py`, `feedback_manager.py`, `app_version.py`.
 
 ## 4. Prohibiciones Estrictas (Cero Deuda Técnica)
 - **PROHIBIDO** crear scripts sueltos (`patch_*.py`, `fix_*.py`, `apply_*.py`, `debug_*.py`, `test_*.py` fuera de `tests/`) en la raíz o en `scratch/`.
-- **PROHIBIDO** duplicar diccionarios de sinónimos o glosarios ES/EN; todo va centralizado en un único módulo léxico.
+  - **Excepción transitoria:** `scratch/fix_graph_reciprocity.py` permanece en su ruta hasta su migración a `scripts/utils/`, porque lo importan `scripts/recompile_all.py`, `scripts/complete_appendix_d.py` y `scripts/complete_sor_extraction.py`.
+- **PROHIBIDO** duplicar diccionarios de sinónimos o glosarios ES/EN; todo va centralizado en `src/domain_lexicon.py`.
 - **PROHIBIDO** añadir reglas hardcoded (`if passage_id == ...` o boosts por página fija) en `rre_engine.py`.
 - **PROHIBIDO** dejar código muerto o rutas de versiones antiguas del corpus inalcanzables.
 - **PROHIBIDO** mover o eliminar un archivo sin verificar previamente sus importaciones en `src/`, `tests/`, `scripts/`, `experiments/` y `deploy/`.
@@ -35,5 +41,5 @@ Todo el código activo debe pertenecer exclusivamente a una de estas 4 capas:
 ## 5. Protocolo Obligatorio por Misión
 Antes de modificar archivos:
 1. Confirmar que la rama activa NO es `main`.
-2. Declarar qué archivos se van a modificar (máximo 3 por misión) y verificar referencias cruzadas antes de mover/borrar cualquier módulo.
+2. Declarar qué archivos se van a modificar (máximo **3 archivos de código fuente**, `src/` o `app.py`, por misión; no cuentan la documentación ni los tests) y verificar referencias cruzadas antes de mover/borrar cualquier módulo.
 3. Ejecutar `pytest tests` al finalizar, presentar el resumen limpio de cambios y esperar autorización antes de hacer `commit`.
