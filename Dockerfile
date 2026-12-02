@@ -1,4 +1,7 @@
-# Use official Python lightweight image
+# Imagen de produccion ligera (Oracle Cloud ARM, ~2.5 GB de RAM): sin torch, sentence-transformers, scipy ni
+# scikit-learn (requirements-prod.txt). El modelo denso se ejecuta con onnxruntime (RRE_DENSE_BACKEND=auto) y
+# necesita <snapshot>/onnx/model.onnx en el volumen hf_cache: generarlo antes con scripts/export_onnx_snapshot.py.
+# Imagen de desarrollo con PyTorch: docker build --build-arg REQUIREMENTS=requirements.txt .
 FROM python:3.12-slim
 
 # Set system environment variables
@@ -14,11 +17,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     graphviz \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy dependencies manifest
-COPY requirements.txt .
+# Copy dependencies manifests
+COPY requirements.txt requirements-prod.txt ./
 
-# Install Python dependencies
-RUN pip install --no-cache-dir -r requirements.txt
+# Install Python dependencies (produccion por defecto)
+ARG REQUIREMENTS=requirements-prod.txt
+RUN pip install --no-cache-dir -r ${REQUIREMENTS}
+
+# Busqueda densa: ONNX si el snapshot trae onnx/model.onnx (si no, PyTorch, que solo existe en la imagen de
+# desarrollo). Canal de unidades v2 desactivado (Mision 9: no mejora la linea base).
+ENV RRE_DENSE_BACKEND=auto \
+    RRE_UNIT_RETRIEVAL=0
 
 # Copy the entire workspace code (excluding items in .dockerignore / .gitignore)
 COPY . .

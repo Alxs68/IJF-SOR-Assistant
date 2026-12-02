@@ -1,0 +1,12 @@
+# Imagen de produccion (Oracle Cloud ARM, ~2.5 GB de RAM). Solo lo que importa la app en ejecucion.
+# Sin torch, sentence-transformers, transformers, scipy ni scikit-learn: el modelo denso all-MiniLM-L6-v2 se ejecuta
+# con onnxruntime (src/onnx_embedder.py, RRE_DENSE_BACKEND=auto) a partir de <snapshot>/onnx/model.onnx en hf_cache.
+# Ese archivo se genera una sola vez con scripts/export_onnx_snapshot.py (requiere requirements.txt, con torch).
+# Desarrollo y pruebas: requirements.txt.
+streamlit>=1.35.0
+python-dotenv>=1.0.1
+numpy>=1.26.0
+pydantic>=2.0.0
+pypdf>=4.0.0
+onnxruntime>=1.18.0
+tokenizers>=0.15.0
