@@ -102,10 +102,13 @@ class UsageTracker:
         query_text: str,
         token_usage: Optional[Dict[str, Any]] = None,
         provider: str = "Gemini",
-        model: str = "gemini-flash-lite-latest"
+        model: str = "gemini-flash-lite-latest",
+        diagnostics: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
         """
         Records a completed query and updates all counters, averages and costs.
+        'diagnostics' (F1b, opcional): diagnostico tecnico compacto de la consulta (ver query_diagnostics); se guarda
+        tal cual en la entrada de 'recent_queries'. No altera contadores ni costes.
         """
         token_usage = token_usage or {}
         p_tok = int(token_usage.get("prompt_tokens", 0))
@@ -152,6 +155,8 @@ class UsageTracker:
             "completion_tokens": c_tok,
             "total_tokens": t_tok
         }
+        if diagnostics:
+            entry["diagnostics"] = diagnostics
 
         self._data["last_query"] = entry
 
@@ -238,16 +243,81 @@ class UsageTracker:
         return self.get_metrics()
 
 
+MAX_DIAG_CALLS = 12          # llamadas registradas por consulta (cascada + reintento); el resto se cuenta
+_CALL_FIELDS = ("provider", "model", "secs", "finish_reason", "truncated", "thoughts_tokens", "error_type", "timeout")
+MAX_DIAG_REMOVED = 12        # frases retiradas por la verificacion V4 que se registran (capa, campo y motivo)
+
+
+def query_diagnostics(res: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Diagnostico tecnico compacto de una consulta (F1b) a partir del resultado de ADA: estado, corte por limite de
+    tokens, llamadas al modelo (proveedor, modelo, segundos, finish_reason, error), contrato JSON, verificacion y
+    traduccion EN. Nunca incluye mensajes de error del proveedor (pueden contener datos de la peticion) ni texto
+    de la respuesta."""
+    res = res or {}
+    meta = res.get("llm_meta") or {}
+    di = res.get("decision_integrity") or {}
+    ver = di.get("verification") or {}
+    verifier = ver.get("verifier") or {}
+    calls = [{k: c.get(k) for k in _CALL_FIELDS if c.get(k) is not None}
+             for c in (meta.get("calls") or []) if isinstance(c, dict)]
+    diag: Dict[str, Any] = {
+        "status": res.get("status"),
+        "truncated": bool(meta.get("truncated")),
+        "finish_reason": meta.get("finish_reason"),
+        "calls": calls[:MAX_DIAG_CALLS],
+        "llm_secs_total": round(sum(float(c.get("secs") or 0) for c in calls), 2),
+        "failed_checks": list(di.get("failed_checks") or []),
+        "verification_reasons": list(ver.get("reasons") or []),
+    }
+    if len(calls) > MAX_DIAG_CALLS:
+        diag["calls_omitted"] = len(calls) - MAX_DIAG_CALLS
+    if meta.get("search_query_en"):
+        diag["search_query_en"] = str(meta["search_query_en"])[:300]
+    contract = meta.get("json_contract") or {}
+    if contract:
+        diag["json_contract"] = {"valid": contract.get("valid"),
+                                 "attempts": [{"truncated": a.get("truncated"), "finish_reason": a.get("finish_reason"),
+                                               "problems": list(a.get("problems") or [])[:5]}
+                                              for a in contract.get("attempts") or [] if isinstance(a, dict)]}
+    routing = meta.get("analytical_routing") or {}
+    if routing.get("enabled"):
+        diag["analytical_routing"] = {k: routing.get(k) for k in ("selected_model", "attempted_models", "fallback_to_base")}
+    if ver:
+        usage = verifier.get("usage") or {}
+        diag["verification"] = {"mode": ver.get("mode"), "verifier_model": verifier.get("model"),
+                                "verifier_secs": verifier.get("secs"), "verifier_complete": verifier.get("complete"),
+                                "verifier_finish_reason": usage.get("finish_reason"),
+                                "verifier_truncated": usage.get("truncated"),
+                                "removed": len(ver.get("removed") or [])}
+        # F4b: motivo y capa de cada frase retirada (nunca el texto de la frase) y por que se vacio el resumen.
+        removed = [r for r in ver.get("removed") or [] if isinstance(r, dict)]
+        if removed:
+            diag["verification"]["removed_detail"] = [
+                {"field": r.get("field"), "layer": r.get("layer"), "reason": str(r.get("reason") or "")[:160]}
+                for r in removed[:MAX_DIAG_REMOVED]]
+        if ver.get("summary_trace"):
+            st = ver["summary_trace"]
+            diag["verification"]["summary_trace"] = {"units_before": st.get("units_before"),
+                                                     "emptied_by_layers": st.get("emptied_by_layers")}
+    return diag
+
+
 def record_user_query(tracker: "UsageTracker", query_text: str, res: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """UNA consulta enviada por el usuario = UN incremento del contador. Las llamadas internas de esa consulta
     (traduccion, analisis, reintentos, verificacion) no cuentan como consultas: sus tokens ya vienen sumados en
-    res['token_usage']. Proveedor/modelo = los de la llamada de analisis; sin llamada al modelo, consulta local."""
+    res['token_usage']. Proveedor/modelo = los de la llamada de analisis; sin llamada al modelo, consulta local.
+    F1b: guarda tambien el diagnostico compacto de la consulta (query_diagnostics)."""
     res = res or {}
     meta = res.get("llm_meta") or {}
     usage = res.get("token_usage") or meta.get("token_usage") or {}
+    try:
+        diag = query_diagnostics(res)
+    except Exception as e:  # noqa: BLE001 - el diagnostico nunca impide registrar la consulta
+        diag = {"error": type(e).__name__}
     return tracker.record_query(query_text=query_text, token_usage=usage,
                                 provider=meta.get("successful_provider") or "Local",
-                                model=meta.get("successful_model") or "deterministic")
+                                model=meta.get("successful_model") or "deterministic",
+                                diagnostics=diag)
 
 
 # Global module singleton instance

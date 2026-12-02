@@ -24,6 +24,7 @@ import glob
 from src.data_context import DataContext
 from src.domain_lexicon import SPANISH_TO_ENGLISH_SYNONYMS
 from src.normative_ontology import NormativeOntology, NormativeDomain
+from src import normative_ontology as _onto
 from src.passage_stitcher import PassageStitcher
 from src.referee_command_disambiguator import RefereeCommandDisambiguator
 from src.normative_semantic_ranker import NormativeSemanticRanker
@@ -1032,6 +1033,28 @@ class ReasoningRetrievalEngine:
             or headings.strip() == "document control"
         )
 
+    def _anchor_pids(self, anchor):
+        """Pasajes del corpus que cumplen un ancla estructural (articulo + concepto); cacheado por ancla.
+        Si varios pasajes tienen el mismo texto (solapamiento de segmentacion), cuenta solo el primero del corpus."""
+        cache = self.__dict__.setdefault("_anchor_cache", {})
+        if anchor not in cache:
+            pids, texts = [], set()
+            for p in self.passages:
+                pid, text = p.get("passage_id"), (p.get("text_original") or "").strip()
+                if pid in self.passages_by_id and text not in texts and _onto.matches_anchor(p, anchor):
+                    pids.append(pid)
+                    texts.add(text)
+            cache[anchor] = pids
+        return cache[anchor]
+
+    def _boost_anchor(self, scores, anchor, bonus, inject=None):
+        """Suma 'bonus' a los pasajes del ancla ya candidatos; con 'inject', incorpora tambien los que faltan."""
+        for pid in self._anchor_pids(anchor):
+            if pid in scores:
+                scores[pid] += bonus
+            elif inject is not None:
+                scores[pid] = inject + bonus
+
     def retrieve(self, query: str, top_k: int = 5, min_confidence: float = 0.015, expand_graph: bool = True,
                  domain_query: Optional[str] = None):
         """
@@ -1222,7 +1245,7 @@ class ReasoningRetrievalEngine:
         if not is_history_query:
             for pid in rrf_scores:
                 p = self.passages_by_id.get(pid)
-                if p and 259 <= p.get("pdf_page_index", 0) <= 298:
+                if p and _onto.article_family(p.get("article_id")) == _onto.HISTORY_APPENDIX:
                     rrf_scores[pid] *= 0.40
 
         # RRE_TOPIC_BOOSTS=0 (auditoria de generalizacion): el bloque siguiente, hasta "Controlled exact normative
@@ -1237,20 +1260,17 @@ class ReasoningRetrievalEngine:
         has_osaekomi_term = any(w in clean_q_lower for w in ["osaekomi", "inmovilizacion", "inmovilización"])
         has_newaza_term = any(w in clean_q_lower for w in ["ne-waza", "newaza", "suelo", "kansetsu", "shime", "agarre"])
 
+        # F5: las senales de tema apuntan a anclas estructurales (articulo + concepto del texto, ver
+        # normative_ontology.TOPIC_ANCHORS), nunca a identificadores de pasaje ni a numeros de pagina.
         if has_boundary_term and has_osaekomi_term:
-            # Art. 17 P174 establece taxativamente Ippon Sore-Made cuando osaekomi sobrepasa el área de seguridad
-            if "SOR-2026-08-P174-S190" in rrf_scores:
-                rrf_scores["SOR-2026-08-P174-S190"] += 0.12
+            # Art. 17: Ippon/Sore-made cuando la inmovilizacion sobrepasa el area de seguridad
+            self._boost_anchor(rrf_scores, "osaekomi_safety_area", 0.12)
         elif has_boundary_term and has_newaza_term:
-            # Art. 5(d) P152 establece el protocolo para kansetsu/shime fuera de seguridad
-            if "SOR-2026-08-P152-S179" in rrf_scores:
-                rrf_scores["SOR-2026-08-P152-S179"] += 0.08
-            elif "SOR-2026-08-P151-S178" in rrf_scores:
-                rrf_scores["SOR-2026-08-P151-S178"] += 0.08
+            # Ne-waza / kansetsu / shime fuera del area de seguridad (protocolo de consulta)
+            self._boost_anchor(rrf_scores, "newaza_outside_safety_area", 0.08)
         elif has_outside_contest and has_newaza_term:
-            # Art. 5(b)/(c) P151 regula la validez de ne-waza continuado fuera del área de combate
-            if "SOR-2026-08-P151-S178" in rrf_scores:
-                rrf_scores["SOR-2026-08-P151-S178"] += 0.10
+            # Art. 5: validez del ne-waza continuado fuera del area de combate
+            self._boost_anchor(rrf_scores, "newaza_outside_contest_area", 0.10)
 
         # Controlled topical alignment for equipment regulations (Appendix C)
         clean_q_lower = query.lower()
@@ -1318,58 +1338,44 @@ class ReasoningRetrievalEngine:
         is_defense_specific = any(w in clean_q_lower for w in ["defensa", "defender", "defiende", "defend", "defence", "defense", "defensive", "escapar", "escape", "evitar"])
         is_throw_by_tori = any(w in clean_q_lower for w in ["proyectar", "proyeccion", "proyección", "lanzar", "lanzamiento", "throw", "tori"])
         is_concussion_specific = any(w in clean_q_lower for w in ["conmocion", "conmoción", "concussion", "trauma", "inhabilitacion", "inhabilitación", "suspension", "suspensión", "dias", "días", "days"])
+        asks_gesture = any(w in clean_q_lower for w in ["gesto", "gesture", "senal", "señal"])
 
         if has_head_term:
             # 1. Regla General de Puente de Uke (Art. 14.2, Págs. 166-167): evaluado como Ippon por seguridad cervical
             if is_bridge_specific or is_defense_specific:
-                for bridge_pid in ("SOR-2026-08-P166-S187", "SOR-2026-08-P167-S187"):
-                    if bridge_pid in self.passages_by_id and bridge_pid not in rrf_scores:
-                        rrf_scores[bridge_pid] = 0.025
-                for pid in list(rrf_scores):
-                    p = self.passages_by_id.get(pid)
-                    if p and p.get("pdf_page_index") in (166, 167):
-                        text_p = p.get("text_original", "").lower()
-                        if "bridge" in text_p or "voluntarily makes a" in text_p or "cervical" in text_p:
-                            rrf_scores[pid] += 0.12 if not is_cadet_specific else 0.07
+                self._boost_anchor(rrf_scores, "uke_bridge", 0.12 if not is_cadet_specific else 0.07, inject=0.025)
 
             # 2. Regla de Head Diving / Hansoku-make por técnica de cabeza (Art. 18.2.1 / 18.2.2, Pág. 190)
             if is_dive_specific or is_throw_by_tori or has_hansoku_term or (not is_defense_specific and not is_concussion_specific):
-                for h_pid in ("SOR-2026-08-P190-S197", "SOR-2026-08-P190-S198"):
-                    if h_pid in self.passages_by_id and h_pid not in rrf_scores:
-                        rrf_scores[h_pid] = 0.025
-                for pid in list(rrf_scores):
-                    p = self.passages_by_id.get(pid)
-                    if p and p.get("pdf_page_index") == 190:
-                        text_p = p.get("text_original", "").lower()
-                        if "head diving" in text_p or "article 18 .2 .1" in text_p or "hansoku-make" in text_p:
-                            bonus = 0.14 if has_hansoku_term else (0.11 if not is_cadet_specific else 0.06)
-                            if pid == 'SOR-2026-08-P190-S197' or str(p.get('article_id')) == 'Article 18.2.1':
-                                bonus += 0.03
-                            rrf_scores[pid] += bonus
+                bonus = 0.14 if has_hansoku_term else (0.11 if not is_cadet_specific else 0.06)
+                for pid in self._anchor_pids("head_diving"):
+                    extra = 0.03 if str(self.passages_by_id[pid].get("article_id")) == "Article 18.2.1" else 0.0
+                    rrf_scores[pid] = rrf_scores.get(pid, 0.025) + bonus + extra
 
             # 4. Atenuación de pasajes irrelevantes cuando se indaga sobre arbitraje de cabeza en combate
             if not is_concussion_specific:
+                concussion_pids = set(self._anchor_pids("concussion_medical"))
                 for pid in list(rrf_scores):
                     p = self.passages_by_id.get(pid)
                     if p:
-                        if p.get("pdf_page_index") == 202 and not is_concussion_specific:
+                        if pid in concussion_pids:
                             rrf_scores[pid] *= 0.65
-                        elif p.get("pdf_page_index") in (138, 149, 150) and not any(w in clean_q_lower for w in ["gesto", "gesture", "senal", "señal"]):
+                        elif not asks_gesture and _onto.is_gesture_passage(p):
                             rrf_scores[pid] *= 0.70
 
         # Reglas Específicas de Cadetes (Art. 18.1.4, Págs. 188-189): evaluadas independientemente de mención de cabeza
         if is_cadet_specific or ((is_defense_specific or is_throw_by_tori or is_senior_junior_specific) and has_head_term):
             is_reverse_seoi = any(w in clean_q_lower for w in ["reverse", "seoi-nage", "seoi", "inversa"])
-            cadet_target_pid = "SOR-2026-08-P189-S196" if is_reverse_seoi else "SOR-2026-08-P188-S196"
-            if cadet_target_pid in self.passages_by_id and cadet_target_pid not in rrf_scores:
-                rrf_scores[cadet_target_pid] = 0.035
-            for pid in list(rrf_scores):
-                p = self.passages_by_id.get(pid)
-                if p:
-                    if p.get("pdf_page_index") == 188 and "18.1.4" in str(p.get("article_id", "")):
-                        rrf_scores[pid] += 0.18 if (is_cadet_specific and not is_reverse_seoi) else 0.08
-                    elif p.get("pdf_page_index") == 189 and "18.1.4" in str(p.get("article_id", "")):
+            # Art. 18.1.4: el pasaje del seoi-nage inverso o el de las demas restricciones de cadetes
+            for pid in self._anchor_pids("cadet_reverse_seoi" if is_reverse_seoi else "cadet_head"):
+                rrf_scores.setdefault(pid, 0.035)
+            reverse_pids = set(self._anchor_pids("cadet_reverse_seoi"))
+            for pid in set(self._anchor_pids("cadet_head")) | reverse_pids:
+                if pid in rrf_scores:
+                    if pid in reverse_pids:
                         rrf_scores[pid] += 0.22 if is_reverse_seoi else 0.04
+                    else:
+                        rrf_scores[pid] += 0.18 if (is_cadet_specific and not is_reverse_seoi) else 0.08
 
             # Dampen general contest area (Art. 5) when querying cadet technique restrictions (never dampen contest duration Art. 6 or osaekomi Art. 7)
             is_duration_or_time_query = any(w in clean_q_lower for w in ["dura", "duration", "tiempo", "time", "minuto", "minute", "osaekomi", "segundo", "second"])
@@ -1389,19 +1395,13 @@ class ReasoningRetrievalEngine:
             "antideportiva", "antideportivo", "anti-judo", "violencia", "conducta"
         ])
         if has_conduct_term:
-            for conduct_pid in ("SOR-2026-08-P193-S198", "SOR-2026-08-P190-S198"):
-                if conduct_pid in self.passages_by_id:
-                    if conduct_pid not in rrf_scores:
-                        rrf_scores[conduct_pid] = 0.040
-                    rrf_scores[conduct_pid] += 0.22
-            # Atenuar gestos arbitrales de judogi/cabello, inmovilizaciones y shidos ordinarios
+            # Art. 18.2.2: actos contra el espiritu del judo
+            self._boost_anchor(rrf_scores, "spirit_of_judo", 0.22, inject=0.040)
+            # Atenuar solo los gestos arbitrales (art. 4, por articulo/encabezado). Ya no se penalizan por pagina el
+            # art. 3, el art. 5 (zonas validas), el art. 11 (Mate), el art. 17 (osaekomi) ni el art. 18.
             for pid in list(rrf_scores):
                 p = self.passages_by_id.get(pid)
-                if not p:
-                    continue
-                art = str(p.get("article_id", "")).lower()
-                page = p.get("pdf_page_index", 0)
-                if page in (137, 138, 147, 148, 149, 150, 151, 160, 161, 173, 175) or "article 4" in art or "gestures" in str(p.get("heading_path", "")).lower():
+                if p and _onto.is_gesture_passage(p):
                     rrf_scores[pid] *= 0.10
 
         # Controlled topical alignment for kumikata and illegal moves (Article 18.1.2, Págs. 178-185)
@@ -1415,37 +1415,42 @@ class ReasoningRetrievalEngine:
             is_inside_sleeve_or_trouser = any(w in clean_q_lower for w in ["bocamanga", "sleeve", "trouser", "pantalon", "pantalón", "dentro"]) and any(w in clean_q_lower for w in ["dentro", "inside", "bocamanga"])
             is_interlocking = any(w in clean_q_lower for w in ["interlocking", "entrelazados", "entrelazar"]) or ("dedos" in clean_q_lower and any(w in clean_q_lower for w in ["continuamente", "sanciona", "sanción", "interlocking"]))
 
+            asks_sizing = any(w in clean_q_lower for w in ["sokuteiki", "tamano", "tamaño", "medida", "medidas", "calibrador"])
+            pistol_pids = set(self._anchor_pids("grip_pistol_pocket_cross"))
+            belt_pids = set(self._anchor_pids("grip_under_belt"))
+            leg_pids = set(self._anchor_pids("grip_leg_trousers"))
+            sleeve_pids = set(self._anchor_pids("grip_break_inside_interlock"))
             for pid in list(rrf_scores):
                 p = self.passages_by_id.get(pid)
                 if not p:
                     continue
                 art = str(p.get("article_id", "")).lower()
-                page = p.get("pdf_page_index", 0)
+                family = _onto.article_family(p.get("article_id"))
 
-                # Dampen referee gestures when asking about substantive illegal moves
-                if ("article 4" in art or "gestures" in str(p.get("heading_path", "")).lower() or 137 <= page <= 151) and not any(w in clean_q_lower for w in ["gesto", "gesture", "senal", "señal"]):
+                # Dampen referee gestures when asking about substantive illegal moves (art. 4, not a page range)
+                if _onto.is_gesture_passage(p) and not asks_gesture:
                     rrf_scores[pid] *= 0.20
 
-                # Dampen equipment sizing / sokuteiki when asking about combat grips
-                if ("c1.10" in art or "size" in str(p.get("heading_path", "")).lower() or 115 <= page <= 127) and not any(w in clean_q_lower for w in ["sokuteiki", "tamano", "tamaño", "medida", "medidas", "calibrador"]):
+                # Dampen the judogi appendix (C1: sizing, sokuteiki, labels) when asking about combat grips
+                if (family == _onto.JUDOGI_APPENDIX or "size" in " ".join(p.get("heading_path") or []).lower()) and not asks_sizing:
                     rrf_scores[pid] *= 0.20
 
-                # Dampen exam / education appendix
-                if 250 <= page <= 275:
+                # Dampen glossary / terminology and version-history appendices
+                if family in (_onto.GLOSSARY_APPENDIX, _onto.HISTORY_APPENDIX):
                     rrf_scores[pid] *= 0.20
 
                 # Boost Article 18.1.2
-                if "18.1.2" in art or (178 <= page <= 185):
+                if "18.1.2" in art:
                     rrf_scores[pid] *= 1.40
 
-                    # Fine-grained page affinity for substantive rules
-                    if (is_pocket_pistol or is_cross_grip or is_bending_or_blocking) and page == 178:
+                    # Concept affinity inside the article (text of the passage, not its page)
+                    if (is_pocket_pistol or is_cross_grip or is_bending_or_blocking) and pid in pistol_pids:
                         rrf_scores[pid] += 0.25
-                    elif is_under_belt and page == 179:
+                    elif is_under_belt and pid in belt_pids:
                         rrf_scores[pid] += 0.25
-                    elif is_leg_grabbing and page in (179, 180, 183):
+                    elif is_leg_grabbing and pid in leg_pids:
                         rrf_scores[pid] += 0.18
-                    elif (is_breaking_grips or is_inside_sleeve_or_trouser or is_interlocking) and page == 180:
+                    elif (is_breaking_grips or is_inside_sleeve_or_trouser or is_interlocking) and pid in sleeve_pids:
                         rrf_scores[pid] += 0.25
 
         if os.environ.get("RRE_TOPIC_BOOSTS", "1").strip() == "0":

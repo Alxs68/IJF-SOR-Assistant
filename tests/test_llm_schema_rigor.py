@@ -45,9 +45,11 @@ class Mgr:
     gemini_api_key = None
 
     def __init__(self, answers):
-        self.answers, self.calls = list(answers), []
+        self.answers, self.calls, self.deadlines = list(answers), [], []
 
     def generate_with_fallback(self, prompt, **kw):
+        # F3: el plazo global ('deadline') se registra aparte; estas pruebas verifican el modo JSON y el reintento.
+        self.deadlines.append(kw.pop("deadline", None))
         self.calls.append(kw)
         return self.answers.pop(0), {"successful_provider": "Gemini"}
 

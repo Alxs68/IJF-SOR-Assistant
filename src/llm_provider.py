@@ -39,6 +39,11 @@ _load_env_fallback()
 # Esquema de la respuesta de analisis de ADA (subconjunto OpenAPI que acepta Gemini). Solo FORMATO:
 # el contenido lo sigue evaluando el DIG.
 _STR = {"type": "STRING"}
+# Orden de generacion (F2): primero lo que exige la verificacion (citas literales, suficiencia, identificadores) y el
+# dictamen; la prosa larga ('extended_analysis') al final, para que un corte por limite de tokens no se lleve los campos
+# que decide el DIG. Gemini respeta 'propertyOrdering'; las claves y su obligatoriedad no cambian.
+ANALYSIS_PROPERTY_ORDER = ["evidence_quotes", "answerability", "citations", "summary", "normative_basis",
+                           "conditions_and_exceptions", "limitations", "evidence_conflicts", "extended_analysis"]
 ANALYSIS_RESPONSE_SCHEMA = {
     "type": "OBJECT",
     "properties": {
@@ -49,19 +54,91 @@ ANALYSIS_RESPONSE_SCHEMA = {
         "evidence_quotes": {"type": "ARRAY", "items": {
             "type": "OBJECT",
             "properties": {"passage_id": _STR, "quote": _STR, "supports": _STR},
-            "required": ["passage_id", "quote", "supports"]}},
+            "required": ["passage_id", "quote", "supports"],
+            "propertyOrdering": ["passage_id", "quote", "supports"]}},
         "evidence_conflicts": {"type": "ARRAY", "items": _STR},
     },
     "required": ["summary", "normative_basis", "citations", "conditions_and_exceptions", "extended_analysis",
                  "limitations", "answerability", "evidence_quotes", "evidence_conflicts"],
+    "propertyOrdering": ANALYSIS_PROPERTY_ORDER,
 }
+
+# Presupuesto de salida y plazos (F2). Valores por defecto = comportamiento anterior; se ajustan por entorno.
+#   LLM_MAX_OUTPUT_TOKENS        tope de salida de Gemini (incluye el razonamiento en modelos que razonan)
+#   LLM_MAX_OUTPUT_TOKENS_GROQ   tope de salida de Groq (por defecto, el mismo que Gemini)
+#   LLM_THINKING_BUDGET          presupuesto de razonamiento de Gemini (thinkingConfig.thinkingBudget); sin valor
+#                                no se envia y decide el modelo
+#   LLM_TIMEOUT_GEMINI_SECS / LLM_TIMEOUT_GROQ_SECS   plazo de cada llamada HTTP
+DEFAULT_MAX_OUTPUT_TOKENS = 4096
+DEFAULT_TIMEOUT_GEMINI_SECS = 35
+DEFAULT_TIMEOUT_GROQ_SECS = 30
+
+
+def _env_int(name: str, default: Optional[int], minimum: int = 0) -> Optional[int]:
+    """Entero de una variable de entorno; vacia, no numerica o menor que 'minimum' -> 'default'."""
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        val = int(raw)
+    except ValueError:
+        return default
+    return val if val >= minimum else default
+
+
+env_int = _env_int   # uso publico (p. ej. presupuesto del verificador V4 en ada_assistant)
+
+
+def max_output_tokens(provider: str = "Gemini") -> int:
+    base = _env_int("LLM_MAX_OUTPUT_TOKENS", DEFAULT_MAX_OUTPUT_TOKENS, minimum=1)
+    if provider == "Groq":
+        return _env_int("LLM_MAX_OUTPUT_TOKENS_GROQ", base, minimum=1)
+    return base
+
+
+def thinking_budget() -> Optional[int]:
+    return _env_int("LLM_THINKING_BUDGET", None, minimum=0)
+
+
+def request_timeout(provider: str = "Gemini") -> int:
+    if provider == "Groq":
+        return _env_int("LLM_TIMEOUT_GROQ_SECS", DEFAULT_TIMEOUT_GROQ_SECS, minimum=1)
+    return _env_int("LLM_TIMEOUT_GEMINI_SECS", DEFAULT_TIMEOUT_GEMINI_SECS, minimum=1)
+
+
+# Plazo global de la fase de analisis de UNA consulta (F3): cascada de modelos + reintento. LLM_QUERY_BUDGET_SECS=0
+# lo desactiva (comportamiento anterior: cada llamada solo con su propio timeout).
+DEFAULT_QUERY_BUDGET_SECS = 90
+MIN_CALL_SECS = 5   # no se inicia una llamada con menos tiempo restante que esto
+
+
+def query_budget_secs() -> Optional[int]:
+    raw = os.environ.get("LLM_QUERY_BUDGET_SECS", "").strip()
+    if raw == "0":
+        return None
+    return _env_int("LLM_QUERY_BUDGET_SECS", DEFAULT_QUERY_BUDGET_SECS, minimum=1)
+
+
+def remaining_secs(deadline: Optional[float]) -> Optional[float]:
+    return None if deadline is None else deadline - time.time()
+
+
+# Motivos de fin que indican salida cortada por el limite de tokens (Gemini: MAX_TOKENS; Groq/OpenAI: length).
+TRUNCATION_FINISH_REASONS = frozenset({"MAX_TOKENS", "LENGTH"})
+
+
+def is_truncated(finish_reason: Optional[str]) -> bool:
+    """True si el proveedor declaro que la salida se corto por el limite de tokens de salida."""
+    return str(finish_reason or "").strip().upper() in TRUNCATION_FINISH_REASONS
 
 
 class LLMProviderError(Exception):
     """Base exception for LLM provider errors."""
-    def __init__(self, message: str, error_type: str, retry_after: Optional[int] = None, status_code: Optional[int] = None):
+    def __init__(self, message: str, error_type: str, retry_after: Optional[int] = None, status_code: Optional[int] = None,
+                 is_timeout: bool = False):
         super().__init__(message)
-        self.error_type = error_type  # 'QUOTA', 'AUTH', 'NOT_FOUND', 'TEMPORARY', 'CONTENT', 'CONFIG'
+        self.is_timeout = is_timeout  # N1 (F4a): timeout de conexion o de lectura (error_type sigue siendo TEMPORARY)
+        self.error_type = error_type  # 'QUOTA', 'AUTH', 'NOT_FOUND', 'TEMPORARY', 'CONTENT', 'CONFIG', 'DEADLINE'
         self.retry_after = retry_after
         self.status_code = status_code
 
@@ -93,7 +170,11 @@ class GeminiClient(BaseLLMClient):
         super().__init__(api_key=key, model=mod)
 
     def generate(self, prompt: str, system_prompt: Optional[str] = None, json_mode: bool = False,
-                 json_schema: bool = False) -> str:
+                 json_schema: bool = False, timeout: Optional[float] = None,
+                 max_output_tokens_override: Optional[int] = None,
+                 thinking_budget_override: Optional[int] = None) -> str:
+        """*_override (F4a): presupuesto propio de una llamada concreta (p. ej. el verificador V4); sin ellos se usan
+        LLM_MAX_OUTPUT_TOKENS / LLM_THINKING_BUDGET."""
         if not self.api_key:
             raise LLMProviderError("Clave GEMINI_API_KEY ausente o no configurada.", error_type="AUTH")
 
@@ -111,9 +192,12 @@ class GeminiClient(BaseLLMClient):
             "generationConfig": {
                 "temperature": 0.1,
                 "topP": 0.95,
-                "maxOutputTokens": 4096
+                "maxOutputTokens": max_output_tokens_override or max_output_tokens("Gemini")
             }
         }
+        budget = thinking_budget_override if thinking_budget_override is not None else thinking_budget()
+        if budget is not None:
+            payload["generationConfig"]["thinkingConfig"] = {"thinkingBudget": budget}
         if json_mode:
             # Salida JSON garantizada por el proveedor (LLM_JSON_MODE=1, solo llamadas de analisis).
             payload["generationConfig"]["responseMimeType"] = "application/json"
@@ -124,7 +208,7 @@ class GeminiClient(BaseLLMClient):
 
         try:
             req = urllib.request.Request(url, data=json.dumps(payload).encode('utf-8'), headers=headers, method='POST')
-            with urllib.request.urlopen(req, timeout=35) as response:
+            with urllib.request.urlopen(req, timeout=timeout or request_timeout("Gemini")) as response:
                 res_data = json.loads(response.read().decode('utf-8'))
                 
                 # Extract token usage metadata from Gemini response
@@ -187,7 +271,12 @@ class GeminiClient(BaseLLMClient):
 
             raise LLMProviderError(f"Error Gemini HTTP {code}: {msg}", error_type=err_type, retry_after=retry_after, status_code=code)
         except urllib.error.URLError as e:
+            if isinstance(e.reason, TimeoutError):
+                raise LLMProviderError(f"Tiempo de espera agotado con Gemini: {e.reason}", error_type="TEMPORARY", is_timeout=True)
             raise LLMProviderError(f"Error de conexión con Gemini: {e.reason}", error_type="TEMPORARY")
+        except TimeoutError as e:
+            # N1: un timeout durante la lectura de la respuesta no es URLError; antes caia en CONTENT.
+            raise LLMProviderError(f"Tiempo de espera agotado con Gemini: {e}", error_type="TEMPORARY", is_timeout=True)
         except Exception as e:
             raise LLMProviderError(f"Fallo inesperado de Gemini: {e}", error_type="CONTENT")
 
@@ -206,7 +295,7 @@ class GroqClient(BaseLLMClient):
         super().__init__(api_key=key, model=mod)
 
     def generate(self, prompt: str, system_prompt: Optional[str] = None, json_mode: bool = False,
-                 json_schema: bool = False) -> str:
+                 json_schema: bool = False, timeout: Optional[float] = None) -> str:
         if not self.api_key:
             raise LLMProviderError("Clave GROQ_API_KEY ausente o no configurada.", error_type="AUTH")
 
@@ -222,7 +311,7 @@ class GroqClient(BaseLLMClient):
             "model": self.model,
             "messages": messages,
             "temperature": 0.1,
-            "max_tokens": 4096
+            "max_tokens": max_output_tokens("Groq")
         }
         if json_mode:
             payload["response_format"] = {"type": "json_object"}
@@ -234,7 +323,7 @@ class GroqClient(BaseLLMClient):
 
         try:
             req = urllib.request.Request(url, data=json.dumps(payload).encode('utf-8'), headers=headers, method='POST')
-            with urllib.request.urlopen(req, timeout=30) as response:
+            with urllib.request.urlopen(req, timeout=timeout or request_timeout("Groq")) as response:
                 res_data = json.loads(response.read().decode('utf-8'))
 
                 # Extract token usage metadata from Groq response
@@ -291,7 +380,11 @@ class GroqClient(BaseLLMClient):
 
             raise LLMProviderError(f"Error Groq HTTP {code}: {msg}", error_type=err_type, retry_after=retry_after, status_code=code)
         except urllib.error.URLError as e:
+            if isinstance(e.reason, TimeoutError):
+                raise LLMProviderError(f"Tiempo de espera agotado con Groq: {e.reason}", error_type="TEMPORARY", is_timeout=True)
             raise LLMProviderError(f"Error de conexión con Groq: {e.reason}", error_type="TEMPORARY")
+        except TimeoutError as e:
+            raise LLMProviderError(f"Tiempo de espera agotado con Groq: {e}", error_type="TEMPORARY", is_timeout=True)
         except Exception as e:
             raise LLMProviderError(f"Fallo inesperado de Groq: {e}", error_type="CONTENT")
 
@@ -382,12 +475,12 @@ class MultiProviderLLMManager:
             }
         }
 
-    def _get_client(self, provider_name: str) -> BaseLLMClient:
+    def _get_client(self, provider_name: str, gemini_model: Optional[str] = None) -> BaseLLMClient:
         prov = provider_name.capitalize()
         if prov == "Groq":
             return GroqClient(api_key=self.groq_api_key, model=self.groq_model)
         elif prov == "Gemini":
-            return GeminiClient(api_key=self.gemini_api_key, model=self.gemini_model)
+            return GeminiClient(api_key=self.gemini_api_key, model=gemini_model or self.gemini_model)
         else:
             raise ValueError(f"Proveedor desconocido: '{provider_name}'")
 
@@ -396,55 +489,84 @@ class MultiProviderLLMManager:
         prompt: str,
         system_prompt: Optional[str] = None,
         json_mode: bool = False,
-        json_schema: bool = False
+        json_schema: bool = False,
+        deadline: Optional[float] = None,
+        gemini_model: Optional[str] = None,
+        fallback_policy: Optional[str] = None
     ) -> Tuple[Optional[str], Dict[str, Any]]:
         """
         Executes generation following the configured provider and fallback policy.
+        deadline (F3, epoch en segundos, opcional): ninguna llamada se inicia con menos de MIN_CALL_SECS restantes y
+        el timeout de cada llamada se recorta al tiempo restante. Sin deadline, comportamiento anterior.
+        gemini_model / fallback_policy (F6, opcionales): modelo Gemini y politica de fallback SOLO para esta llamada.
+        El gestor es compartido entre consultas concurrentes, asi que nunca se muta su configuracion por llamada.
         Returns:
             Tuple of (generated_text, execution_metadata)
         """
+        policy = fallback_policy or self.fallback_policy
         meta = {
             "primary_provider": self.primary_provider,
-            "fallback_policy": self.fallback_policy,
+            "fallback_policy": policy,
             "attempted_providers": [],
             "successful_provider": None,
             "successful_model": None,
             "fallback_triggered": False,
             "fallback_reason": None,
             "token_usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
-            "errors": {}
+            "errors": {},
+            # Diagnostico por llamada (F1): proveedor, modelo, segundos, finish_reason y tipo de error.
+            "calls": [],
+            "truncated": False,
         }
 
         # Candidate order
         candidates = [self.primary_provider]
         alternate = "Groq" if self.primary_provider == "Gemini" else "Gemini"
-        if self.fallback_policy == "automatic":
+        if policy == "automatic":
             candidates.append(alternate)
 
         for i, prov in enumerate(candidates):
             meta["attempted_providers"].append(prov)
-            client = self._get_client(prov)
+            client = self._get_client(prov, gemini_model=gemini_model)
 
             # Check key availability beforehand
             if not client.api_key:
                 err_msg = f"Clave de API ausente para {prov}."
                 meta["errors"][prov] = {"error_type": "AUTH", "message": err_msg}
-                if i == 0 and self.fallback_policy == "automatic":
+                if i == 0 and policy == "automatic":
                     meta["fallback_attempted"] = True
                     meta["fallback_reason"] = f"Clave ausente en {prov}"
                     continue
                 else:
                     break
 
+            t0 = time.time()
+            call = {"provider": prov, "model": client.model}
+            meta["calls"].append(call)
+            timeout_kw = {}
+            if deadline is not None:
+                left = remaining_secs(deadline)
+                if left < MIN_CALL_SECS:
+                    call.update(secs=0.0, error_type="DEADLINE")
+                    meta["errors"][prov] = {"error_type": "DEADLINE", "message": "plazo global de la consulta agotado",
+                                            "status_code": None, "retry_after": None}
+                    meta["deadline_exhausted"] = True
+                    break
+                timeout_kw = {"timeout": min(float(request_timeout(prov)), left)}
             try:
                 text = (client.generate(prompt=prompt, system_prompt=system_prompt, json_mode=True,
-                                        **({"json_schema": True} if json_schema else {})) if json_mode
-                        else client.generate(prompt=prompt, system_prompt=system_prompt))
+                                        **({"json_schema": True} if json_schema else {}), **timeout_kw) if json_mode
+                        else client.generate(prompt=prompt, system_prompt=system_prompt, **timeout_kw))
+                call["secs"] = round(time.time() - t0, 2)
+                call["finish_reason"] = getattr(client, "last_finish_reason", "STOP")
+                call["truncated"] = is_truncated(call["finish_reason"])
+                call["thoughts_tokens"] = int((getattr(client, "last_usage", {}) or {}).get("thoughts_tokens", 0) or 0)
                 if text:
                     meta["successful_provider"] = prov
                     meta["successful_model"] = client.model
                     meta["model_version"] = getattr(client, "last_model_version", None)
-                    meta["finish_reason"] = getattr(client, "last_finish_reason", "STOP")
+                    meta["finish_reason"] = call["finish_reason"]
+                    meta["truncated"] = call["truncated"]
                     meta["token_usage"] = getattr(client, "last_usage", {
                         "prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0
                     })
@@ -452,6 +574,10 @@ class MultiProviderLLMManager:
                         meta["fallback_triggered"] = True
                     return text, meta
             except LLMProviderError as e:
+                call["secs"] = round(time.time() - t0, 2)
+                call["error_type"] = e.error_type
+                if getattr(e, "is_timeout", False):
+                    call["timeout"] = True
                 meta["errors"][prov] = {
                     "error_type": e.error_type,
                     "message": str(e),
@@ -460,7 +586,7 @@ class MultiProviderLLMManager:
                 }
 
                 # In automatic mode, any failure of primary provider triggers fallback to secondary provider
-                if self.fallback_policy == "automatic" and i == 0:
+                if policy == "automatic" and i == 0:
                     meta["fallback_attempted"] = True
                     meta["fallback_reason"] = f"{e.error_type} en {prov}: {e}"
                     continue
