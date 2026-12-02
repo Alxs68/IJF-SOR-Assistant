@@ -4,7 +4,7 @@
 Para evitar conflictos de estilo, código duplicado y parches superpuestos, cada herramienta tiene un rol estricto:
 - **Humano (Product Owner / Experto IJF SOR):** Aprueba cada misión, valida las respuestas frente al reglamento oficial y autoriza commits, merges a `main` y despliegues.
 - **Gemini (Arquitecto Jefe):** Define el diseño integral en 4 capas, audita la estructura global y redacta las misiones atómicas.
-- **Claude / Claude Code (Constructor Principal):** Ejecuta la refactorización del núcleo Python (`src/rre_engine.py`, `src/ada_assistant.py`, `DataContext` `[OBJETIVO DE REFACTORIZACIÓN]`, unificación de validadores) exclusivamente dentro de ramas `refactor/*`.
+- **Claude / Claude Code (Constructor Principal):** Ejecuta la refactorización del núcleo Python (`src/rre_engine.py`, `src/ada_assistant.py`, `DataContext`, unificación de validadores) exclusivamente dentro de ramas `refactor/*`.
 - **Google Antigravity (Segundo Constructor / Infraestructura y UI):** Ejecuta tareas aisladas en interfaz (`app.py`, `src/i18n/`), despliegue/optimización RAM en Oracle Cloud (`deploy/`, `Dockerfile`, ONNX) y baterías de prueba. Nunca trabaja simultáneamente sobre los mismos archivos que Claude.
 - **ChatGPT (Auditor QA):** Diseña casos de prueba del reglamento (`tests/golden_questions.json` `[OBJETIVO DE REFACTORIZACIÓN]`) y audita los `git diff` antes de pasar a producción.
 
@@ -20,8 +20,8 @@ Para evitar conflictos de estilo, código duplicado y parches superpuestos, cada
 
 ## 3. Arquitectura Oficial en 4 Capas (Única Fuente de Verdad)
 Todo el código activo debe pertenecer exclusivamente a una de estas 4 capas. Los componentes marcados `[OBJETIVO DE REFACTORIZACIÓN]` todavía no existen. Salvo indicación, los módulos están en `src/`:
-1. **Datos y Corpus (`config/`, `data/`):** Una única edición oficial del SOR y un único cargador compartido en memoria (`DataContext` `[OBJETIVO DE REFACTORIZACIÓN]`). Prohibido cargar `passages_candidate.json` o el grafo múltiples veces.
-   - Módulos activos: `corpus_config.py`, `document_governance.py`, `document_validator.py`, `reference_manager.py`.
+1. **Datos y Corpus (`config/`, `data/`):** Una única edición oficial del SOR y un único cargador compartido en memoria (`DataContext`, en `src/data_context.py`). Prohibido cargar `passages_candidate.json` o el grafo múltiples veces.
+   - Módulos activos: `data_context.py`, `corpus_config.py`, `document_governance.py`, `document_validator.py`, `reference_manager.py`.
 2. **Recuperación Híbrida:** Búsqueda híbrida (léxica + vectorial + grafo).
    - Módulos activos: `rre_engine.py`, `graph_manager.py`, `domain_lexicon.py`, `normative_ontology.py`, `multisource_retriever.py`, `normative_semantic_ranker.py`, `scope_preference.py`, `passage_stitcher.py`, `evidence_reassembly.py`, `ood_detector.py`, `negative_domain_anchor_scoring.py`, `referee_command_disambiguator.py`.
    - Heredado, pendiente de retirada: `vector_store.py` (lo importa `rag_engine.py`).
