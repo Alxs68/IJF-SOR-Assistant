@@ -1,0 +1,72 @@
+{
+  "chars": {
+    "max": 89831,
+    "median": 817,
+    "min": 23,
+    "p90": 3108
+  },
+  "excluded_v1_units": {
+    "CABECERA_DE_PAGINA": 264,
+    "PAGINA_VACIA": 1,
+    "PORTADA_SOLO_TITULO": 3
+  },
+  "max_pages_per_unit": 40,
+  "merged_continuations": 171,
+  "multi_page_units": 80,
+  "unit_types": {
+    "ARTICLE": 258,
+    "SECTION_INTRO": 13
+  },
+  "units_total": 271,
+  "v1_unsegmented_resolution": [
+    {
+      "resolution": "EXCLUIDA:PAGINA_VACIA",
+      "v1_unit_id": "AU1-P131-000"
+    },
+    {
+      "resolution": "INTEGRADA_LITERAL_EN:AU2-P160-002",
+      "v1_reason": "NUMERACION_IRREGULAR: LETTERED ['c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'a', 'b', 'c']",
+      "v1_unit_id": "AU1-P161-001"
+    },
+    {
+      "resolution": "INTEGRADA_LITERAL_EN:AU2-P163-001",
+      "v1_reason": "NUMERACION_IRREGULAR: LETTERED ['b', 'c', 'd', 'a', 'b', 'c', 'd']",
+      "v1_unit_id": "AU1-P164-001"
+    },
+    {
+      "resolution": "INTEGRADA_LITERAL_EN:AU2-P166-001",
+      "v1_reason": "NUMERACION_IRREGULAR: LETTERED ['a', 'b', 'c', 'a', 'b']",
+      "v1_unit_id": "AU1-P167-001"
+    },
+    {
+      "resolution": "INTEGRADA_LITERAL_EN:AU2-P178-001",
+      "v1_reason": "NUMERACION_IRREGULAR: NUMBERED ['12', '13', '14', '15', '1']",
+      "v1_unit_id": "AU1-P180-001"
+    },
+    {
+      "resolution": "INTEGRADA_LITERAL_EN:AU2-P178-001",
+      "v1_reason": "NUMERACION_IRREGULAR: NUMBERED ['2', '16', '17']",
+      "v1_unit_id": "AU1-P182-001"
+    },
+    {
+      "resolution": "INTEGRADA_LITERAL_EN:AU2-P230-001",
+      "v1_reason": "NUMERACION_IRREGULAR: NUMBERED ['1', '2', '3', '3', '5', '5', '7', '7', '1', '2', '3', '3', '5', '5', '7', '7', '1', '2', '3', '3', '5', '5', '7', '7', '1', '2', '3', '3', '5', '5', '7', '7', '1', '2', '3', '3', '5', '5', '7', '7', '1', '2', '3', '3', '5', '5', '7', '7', '1', '2', '3', '3', '5', '5', '7', '7']",
+      "v1_unit_id": "AU1-P231-001"
+    },
+    {
+      "resolution": "INTEGRADA_LITERAL_EN:AU2-P231-002",
+      "v1_reason": "NUMERACION_IRREGULAR: NUMBERED ['1', '2', '3', '3', '5', '5', '7', '7', '1', '2', '3', '3', '5', '5', '7', '7', '1', '2', '3', '3', '5', '5', '7', '7', '1', '2', '3', '3', '5', '5', '7', '7', '1', '2', '3', '3', '5', '5', '7', '7', '1', '2', '3', '3', '5', '5', '7', '7', '1', '2', '3', '3', '5', '5', '7', '7']",
+      "v1_unit_id": "AU1-P231-002"
+    },
+    {
+      "resolution": "INTEGRADA_LITERAL_EN:AU2-P259-001",
+      "v1_reason": "NUMERACION_IRREGULAR: NUMBERED ['32', '33', '4', '5']",
+      "v1_unit_id": "AU1-P289-001"
+    },
+    {
+      "resolution": "INTEGRADA_LITERAL_EN:AU2-P259-001",
+      "v1_reason": "NUMERACION_IRREGULAR: LETTERED ['c', 'a', 'b', 'c']",
+      "v1_unit_id": "AU1-P292-001"
+    }
+  ]
+}

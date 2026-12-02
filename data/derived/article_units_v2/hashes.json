@@ -1,0 +1,13 @@
+{
+  "artifacts_sha256": {
+    "excluded.jsonl": "966e0be55755ca0d8a5dc32e8f66491e5d2b7c7e173e92973d8e4e0a33fd71ed",
+    "metadata.json": "281935ac671c6f795c2b7a48eb783b937c057b6cacf7f2728a50860f94259f0d",
+    "stats.json": "ac57fbd2a2e821d859e2f7e287bf812a86d74e5d3cf42ed0e54dde11bc5d7136",
+    "traceability_map.json": "d20f830df8515f009332c16561c135f3d5c5474a5aa74ac4f938baa1d3de1391",
+    "units.jsonl": "be8d82af392fe430f3f3a68d7a75796072214bfc358036c3ef203acf68694b8c",
+    "validation_report.json": "4dd32d5754de904d7f2c91698a396e4c32cf8cfcd02f9b97698a08e193157560"
+  },
+  "input_corpus_file_sha256": "7d4634288997404278e26a5885e5eeedfa707742072b9fa4178e3f56ccc1167b",
+  "input_v1_units_file_sha256": "9c54a9fd8194d9c0895ee457cce7460db5d9ec24d3b5169ac13efdccc945f5f1",
+  "processor_version": "1.0.0"
+}

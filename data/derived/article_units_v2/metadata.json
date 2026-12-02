@@ -1,0 +1,32 @@
+{
+  "build_command": "python scripts/build_clean_units.py --overwrite",
+  "description": "Unidades limpias de recuperacion: sin cabeceras ni portadas vacias y sin articulos partidos por salto de pagina. No es fuente normativa; cada segmento es un corte literal de la pagina.",
+  "id_scheme": "AU2-P<page>-<seq>: hereda el sufijo de la primera unidad v1 que la compone",
+  "input_corpus": "data/processed/rebuild_2026_08_corrected/passages_candidate.json",
+  "input_corpus_file_sha256": "7d4634288997404278e26a5885e5eeedfa707742072b9fa4178e3f56ccc1167b",
+  "input_v1_units": "data/derived/article_units_v1/units.jsonl",
+  "input_v1_units_file_sha256": "9c54a9fd8194d9c0895ee457cce7460db5d9ec24d3b5169ac13efdccc945f5f1",
+  "normative_status": "DERIVADA_NO_NORMATIVA",
+  "processor": "sor_clean_unit_builder",
+  "processor_version": "1.0.0",
+  "segment_joiner": "salto de linea solo si el corte anterior no termina en uno",
+  "unit_fields": [
+    "article_label",
+    "build_method",
+    "cross_refs",
+    "exception_markers",
+    "heading",
+    "inclusion_reason",
+    "merged_continuations",
+    "normative_status",
+    "original_passage_ids",
+    "pages",
+    "relation_to_official",
+    "segments",
+    "text",
+    "text_sha256",
+    "unit_id",
+    "unit_type",
+    "v1_non_segmentation_reasons"
+  ]
+}

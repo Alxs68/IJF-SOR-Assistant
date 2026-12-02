@@ -1,0 +1,268 @@
+{"chars": 20, "original_passage_ids": ["SOR-2026-08-P012-S001"], "page": 12, "reason": "PORTADA_SOLO_TITULO", "unit_type": "COVER", "v1_unit_id": "AU1-P012-001"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P013-S002"], "page": 13, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P013-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P014-S003", "SOR-2026-08-P014-S004", "SOR-2026-08-P014-S005", "SOR-2026-08-P014-S006"], "page": 14, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P014-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P015-S007"], "page": 15, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P015-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P016-S008"], "page": 16, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P016-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P017-S009", "SOR-2026-08-P017-S010"], "page": 17, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P017-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P018-S011", "SOR-2026-08-P018-S012", "SOR-2026-08-P018-S013"], "page": 18, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P018-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P019-S014"], "page": 19, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P019-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P020-S015", "SOR-2026-08-P020-S016"], "page": 20, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P020-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P021-S017", "SOR-2026-08-P021-S018"], "page": 21, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P021-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P022-S019"], "page": 22, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P022-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P023-S020"], "page": 23, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P023-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P024-S021"], "page": 24, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P024-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P025-S022", "SOR-2026-08-P025-S023"], "page": 25, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P025-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P026-S024"], "page": 26, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P026-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P027-S025", "SOR-2026-08-P027-S026"], "page": 27, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P027-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P028-S027"], "page": 28, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P028-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P029-S028"], "page": 29, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P029-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P031-S030", "SOR-2026-08-P031-S031"], "page": 31, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P031-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P032-S032", "SOR-2026-08-P032-S033"], "page": 32, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P032-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P033-S034", "SOR-2026-08-P033-S035"], "page": 33, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P033-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P034-S036", "SOR-2026-08-P034-S037"], "page": 34, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P034-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P035-S038", "SOR-2026-08-P035-S039"], "page": 35, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P035-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P036-S040"], "page": 36, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P036-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P037-S041"], "page": 37, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P037-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P038-S042", "SOR-2026-08-P038-S043", "SOR-2026-08-P038-S044", "SOR-2026-08-P038-S045"], "page": 38, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P038-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P039-S046", "SOR-2026-08-P039-S047"], "page": 39, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P039-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P040-S048", "SOR-2026-08-P040-S049"], "page": 40, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P040-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P041-S050", "SOR-2026-08-P041-S051"], "page": 41, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P041-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P042-S052", "SOR-2026-08-P042-S053", "SOR-2026-08-P042-S054"], "page": 42, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P042-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P043-S054"], "page": 43, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P043-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P044-S054"], "page": 44, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P044-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P045-S055"], "page": 45, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P045-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P046-S055"], "page": 46, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P046-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P047-S056", "SOR-2026-08-P047-S057", "SOR-2026-08-P047-S058"], "page": 47, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P047-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P048-S059"], "page": 48, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P048-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P049-S060", "SOR-2026-08-P049-S061", "SOR-2026-08-P049-S062"], "page": 49, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P049-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P051-S064"], "page": 51, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P051-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P052-S065", "SOR-2026-08-P052-S066"], "page": 52, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P052-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P053-S067"], "page": 53, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P053-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P054-S068"], "page": 54, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P054-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P055-S069", "SOR-2026-08-P055-S070"], "page": 55, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P055-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P056-S071"], "page": 56, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P056-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P057-S072", "SOR-2026-08-P057-S073", "SOR-2026-08-P057-S074"], "page": 57, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P057-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P058-S074"], "page": 58, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P058-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P061-S076", "SOR-2026-08-P061-S077"], "page": 61, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P061-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P062-S077"], "page": 62, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P062-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P063-S078"], "page": 63, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P063-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P064-S079"], "page": 64, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P064-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P065-S079"], "page": 65, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P065-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P066-S079"], "page": 66, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P066-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P067-S080"], "page": 67, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P067-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P068-S080"], "page": 68, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P068-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P071-S082", "SOR-2026-08-P071-S083"], "page": 71, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P071-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P072-S084"], "page": 72, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P072-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P075-S086"], "page": 75, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P075-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P076-S087", "SOR-2026-08-P076-S088", "SOR-2026-08-P076-S089"], "page": 76, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P076-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P077-S090", "SOR-2026-08-P077-S091"], "page": 77, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P077-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P078-S092"], "page": 78, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P078-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P079-S093", "SOR-2026-08-P079-S094", "SOR-2026-08-P079-S095", "SOR-2026-08-P079-S096", "SOR-2026-08-P079-S097"], "page": 79, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P079-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P080-S098"], "page": 80, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P080-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P081-S099", "SOR-2026-08-P081-S100"], "page": 81, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P081-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P082-S100"], "page": 82, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P082-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P083-S101"], "page": 83, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P083-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P084-S102"], "page": 84, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P084-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P085-S102"], "page": 85, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P085-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P086-S102"], "page": 86, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P086-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P089-S104", "SOR-2026-08-P089-S105"], "page": 89, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P089-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P090-S106"], "page": 90, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P090-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P092-S107"], "page": 92, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P092-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P093-S108", "SOR-2026-08-P093-S109"], "page": 93, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P093-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P094-S110", "SOR-2026-08-P094-S111"], "page": 94, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P094-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P095-S112", "SOR-2026-08-P095-S113"], "page": 95, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P095-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P096-S114"], "page": 96, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P096-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P097-S115", "SOR-2026-08-P097-S116"], "page": 97, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P097-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P098-S117"], "page": 98, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P098-000"}
+{"chars": 76, "original_passage_ids": ["SOR-2026-08-P099-S118"], "page": 99, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P099-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P101-S120", "SOR-2026-08-P101-S121", "SOR-2026-08-P101-S122"], "page": 101, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P101-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P102-S123"], "page": 102, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P102-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P103-S124", "SOR-2026-08-P103-S125", "SOR-2026-08-P103-S126", "SOR-2026-08-P103-S127"], "page": 103, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P103-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P104-S127"], "page": 104, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P104-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P105-S128", "SOR-2026-08-P105-S129", "SOR-2026-08-P105-S130", "SOR-2026-08-P105-S131", "SOR-2026-08-P105-S132", "SOR-2026-08-P105-S133", "SOR-2026-08-P105-S134"], "page": 105, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P105-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P106-S135"], "page": 106, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P106-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P109-S137", "SOR-2026-08-P109-S138", "SOR-2026-08-P109-S139"], "page": 109, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P109-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P110-S140", "SOR-2026-08-P110-S141"], "page": 110, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P110-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P111-S142"], "page": 111, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P111-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P112-S143"], "page": 112, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P112-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P113-S144", "SOR-2026-08-P113-S145", "SOR-2026-08-P113-S146", "SOR-2026-08-P113-S147"], "page": 113, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P113-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P115-S149", "SOR-2026-08-P115-S150", "SOR-2026-08-P115-S151", "SOR-2026-08-P115-S152", "SOR-2026-08-P115-S153"], "page": 115, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P115-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P116-S154", "SOR-2026-08-P116-S155"], "page": 116, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P116-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P117-S156"], "page": 117, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P117-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P118-S157"], "page": 118, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P118-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P119-S158"], "page": 119, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P119-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P120-S159"], "page": 120, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P120-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P121-S160", "SOR-2026-08-P121-S161"], "page": 121, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P121-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P122-S162", "SOR-2026-08-P122-S163"], "page": 122, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P122-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P123-S163"], "page": 123, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P123-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P124-S164", "SOR-2026-08-P124-S165"], "page": 124, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P124-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P125-S165"], "page": 125, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P125-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P126-S166", "SOR-2026-08-P126-S167"], "page": 126, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P126-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P127-S168"], "page": 127, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P127-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P128-S168"], "page": 128, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P128-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P129-S169", "SOR-2026-08-P129-S170"], "page": 129, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P129-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P130-S171"], "page": 130, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P130-000"}
+{"chars": 0, "original_passage_ids": ["SOR-2026-08-P131-S171"], "page": 131, "reason": "PAGINA_VACIA", "unit_type": "EMPTY_PAGE", "v1_unit_id": "AU1-P131-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P133-S173"], "page": 133, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P133-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P134-S173"], "page": 134, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P134-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P135-S174"], "page": 135, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P135-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P136-S175"], "page": 136, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P136-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P137-S176", "SOR-2026-08-P137-S177"], "page": 137, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P137-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P138-S177"], "page": 138, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P138-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P139-S177"], "page": 139, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P139-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P140-S177"], "page": 140, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P140-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P141-S177"], "page": 141, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P141-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P142-S177"], "page": 142, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P142-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P143-S177"], "page": 143, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P143-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P144-S177"], "page": 144, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P144-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P145-S177"], "page": 145, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P145-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P146-S177"], "page": 146, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P146-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P147-S177"], "page": 147, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P147-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P148-S177"], "page": 148, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P148-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P149-S177"], "page": 149, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P149-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P150-S177"], "page": 150, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P150-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P151-S178"], "page": 151, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P151-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P152-S179", "SOR-2026-08-P152-S180"], "page": 152, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P152-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P153-S181", "SOR-2026-08-P153-S182"], "page": 153, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P153-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P154-S182"], "page": 154, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P154-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P155-S183"], "page": 155, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P155-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P156-S183"], "page": 156, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P156-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P157-S183"], "page": 157, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P157-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P158-S183"], "page": 158, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P158-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P159-S183"], "page": 159, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P159-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P160-S184"], "page": 160, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P160-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P161-S184"], "page": 161, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P161-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P162-S185"], "page": 162, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P162-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P163-S186"], "page": 163, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P163-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P164-S186"], "page": 164, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P164-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P165-S186"], "page": 165, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P165-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P166-S187"], "page": 166, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P166-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P167-S187"], "page": 167, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P167-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P168-S188"], "page": 168, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P168-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P169-S188"], "page": 169, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P169-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P170-S188"], "page": 170, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P170-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P171-S188"], "page": 171, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P171-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P172-S189"], "page": 172, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P172-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P173-S190"], "page": 173, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P173-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P174-S190"], "page": 174, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P174-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P175-S191"], "page": 175, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P175-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P176-S192"], "page": 176, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P176-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P177-S193"], "page": 177, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P177-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P178-S194"], "page": 178, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P178-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P179-S194"], "page": 179, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P179-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P180-S194"], "page": 180, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P180-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P181-S194"], "page": 181, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P181-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P182-S194"], "page": 182, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P182-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P183-S194"], "page": 183, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P183-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P184-S194"], "page": 184, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P184-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P185-S194"], "page": 185, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P185-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P186-S194"], "page": 186, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P186-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P187-S194"], "page": 187, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P187-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P188-S195", "SOR-2026-08-P188-S196"], "page": 188, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P188-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P189-S196"], "page": 189, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P189-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P190-S197", "SOR-2026-08-P190-S198"], "page": 190, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P190-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P191-S198"], "page": 191, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P191-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P192-S198"], "page": 192, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P192-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P193-S198"], "page": 193, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P193-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P194-S199", "SOR-2026-08-P194-S200", "SOR-2026-08-P194-S201"], "page": 194, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P194-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P195-S202", "SOR-2026-08-P195-S203", "SOR-2026-08-P195-S204"], "page": 195, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P195-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P196-S205", "SOR-2026-08-P196-S206"], "page": 196, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P196-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P197-S207"], "page": 197, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P197-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P198-S208", "SOR-2026-08-P198-S209", "SOR-2026-08-P198-S210"], "page": 198, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P198-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P199-S211"], "page": 199, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P199-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P201-S213", "SOR-2026-08-P201-S214", "SOR-2026-08-P201-S215", "SOR-2026-08-P201-S216"], "page": 201, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P201-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P202-S217", "SOR-2026-08-P202-S218", "SOR-2026-08-P202-S219", "SOR-2026-08-P202-S220"], "page": 202, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P202-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P203-S221", "SOR-2026-08-P203-S222", "SOR-2026-08-P203-S223", "SOR-2026-08-P203-S224", "SOR-2026-08-P203-S225", "SOR-2026-08-P203-S226"], "page": 203, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P203-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P205-S228"], "page": 205, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P205-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P206-S228"], "page": 206, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P206-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P207-S229"], "page": 207, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P207-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P208-S230", "SOR-2026-08-P208-S231"], "page": 208, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P208-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P209-S232"], "page": 209, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P209-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P210-S233"], "page": 210, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P210-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P211-S234"], "page": 211, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P211-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P212-S235"], "page": 212, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P212-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P213-S236"], "page": 213, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P213-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P214-S237"], "page": 214, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P214-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P215-S238"], "page": 215, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P215-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P216-S239"], "page": 216, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P216-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P217-S240"], "page": 217, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P217-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P218-S241"], "page": 218, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P218-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P219-S242"], "page": 219, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P219-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P220-S243"], "page": 220, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P220-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P221-S244"], "page": 221, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P221-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P222-S245"], "page": 222, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P222-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P223-S246"], "page": 223, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P223-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P224-S247"], "page": 224, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P224-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P225-S248"], "page": 225, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P225-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P226-S249"], "page": 226, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P226-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P227-S250"], "page": 227, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P227-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P228-S251"], "page": 228, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P228-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P229-S252"], "page": 229, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P229-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P230-S253"], "page": 230, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P230-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P231-S254"], "page": 231, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P231-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P232-S255"], "page": 232, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P232-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P233-S256"], "page": 233, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P233-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P234-S257"], "page": 234, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P234-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P235-S258"], "page": 235, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P235-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P236-S259"], "page": 236, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P236-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P237-S260"], "page": 237, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P237-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P238-S261"], "page": 238, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P238-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P239-S262"], "page": 239, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P239-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P240-S263"], "page": 240, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P240-000"}
+{"chars": 8, "original_passage_ids": ["SOR-2026-08-P242-S264"], "page": 242, "reason": "PORTADA_SOLO_TITULO", "unit_type": "COVER", "v1_unit_id": "AU1-P242-001"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P243-S265"], "page": 243, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P243-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P244-S265"], "page": 244, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P244-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P245-S265"], "page": 245, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P245-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P246-S265"], "page": 246, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P246-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P247-S265"], "page": 247, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P247-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P248-S265"], "page": 248, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P248-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P249-S265"], "page": 249, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P249-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P250-S266", "SOR-2026-08-P250-S267"], "page": 250, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P250-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P251-S267"], "page": 251, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P251-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P252-S268"], "page": 252, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P252-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P253-S268"], "page": 253, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P253-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P254-S269"], "page": 254, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P254-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P255-S269"], "page": 255, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P255-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P256-S269"], "page": 256, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P256-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P257-S270"], "page": 257, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P257-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P258-S271"], "page": 258, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P258-000"}
+{"chars": 17, "original_passage_ids": ["SOR-2026-08-P258-S271"], "page": 258, "reason": "PORTADA_SOLO_TITULO", "unit_type": "COVER", "v1_unit_id": "AU1-P258-001"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P259-S272"], "page": 259, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P259-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P260-S272"], "page": 260, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P260-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P261-S272"], "page": 261, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P261-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P262-S272"], "page": 262, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P262-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P263-S272"], "page": 263, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P263-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P264-S272"], "page": 264, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P264-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P265-S272"], "page": 265, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P265-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P266-S272"], "page": 266, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P266-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P267-S272"], "page": 267, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P267-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P268-S272"], "page": 268, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P268-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P269-S272"], "page": 269, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P269-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P270-S272"], "page": 270, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P270-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P271-S272"], "page": 271, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P271-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P272-S272"], "page": 272, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P272-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P273-S272"], "page": 273, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P273-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P274-S272"], "page": 274, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P274-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P275-S272"], "page": 275, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P275-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P276-S272"], "page": 276, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P276-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P277-S272"], "page": 277, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P277-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P278-S272"], "page": 278, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P278-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P279-S272"], "page": 279, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P279-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P280-S272"], "page": 280, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P280-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P281-S272"], "page": 281, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P281-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P282-S272"], "page": 282, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P282-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P283-S272"], "page": 283, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P283-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P284-S272"], "page": 284, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P284-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P285-S272"], "page": 285, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P285-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P286-S272"], "page": 286, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P286-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P287-S272"], "page": 287, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P287-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P288-S272"], "page": 288, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P288-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P289-S272"], "page": 289, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P289-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P290-S272"], "page": 290, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P290-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P291-S272"], "page": 291, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P291-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P292-S272"], "page": 292, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P292-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P293-S272"], "page": 293, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P293-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P294-S272"], "page": 294, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P294-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P295-S272"], "page": 295, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P295-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P296-S272"], "page": 296, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P296-000"}
+{"chars": 77, "original_passage_ids": ["SOR-2026-08-P297-S272"], "page": 297, "reason": "CABECERA_DE_PAGINA", "unit_type": "PAGE_HEADER", "v1_unit_id": "AU1-P297-000"}
