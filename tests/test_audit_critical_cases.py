@@ -182,7 +182,10 @@ def test_ada_abstains_when_retrieved_evidence_is_not_certified_sufficient():
 # AUD-02: deterministic fallback and query-expansion contracts (no LLM calls)
 # ---------------------------------------------------------------------------
 import ast
+import hashlib
+import importlib.util
 import re
+import types
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -212,8 +215,8 @@ def _literal_dict_pairs(rel_path, name):
 
 
 @pytest.mark.parametrize("rel_path,name", [
-    ("src/rre_engine.py", "SPANISH_TO_ENGLISH_SYNONYMS"),
-    ("src/response_structurer.py", "SYNONYM_EXPANSIONS"),
+    ("src/domain_lexicon.py", "SPANISH_TO_ENGLISH_SYNONYMS"),
+    ("src/domain_lexicon.py", "SYNONYM_EXPANSIONS"),
 ])
 def test_query_expansion_does_not_inject_normative_outcomes(rel_path, name):
     """Expansions may translate terms, but must not attach sanctions, scores or values to situations."""
@@ -227,6 +230,50 @@ def test_query_expansion_does_not_inject_normative_outcomes(rel_path, name):
         if _OUTCOME.search(text):
             offenders.append((key, text))
     assert offenders == [], f"Expansion entries anticipate normative outcomes: {offenders}"
+
+
+def test_dig_loads_full_es_en_dictionary_from_domain_lexicon():
+    """DIG must never run with a missing, partial or empty ES->EN dictionary."""
+    import decision_integrity
+    from domain_lexicon import SPANISH_TO_ENGLISH_SYNONYMS
+
+    loaded = decision_integrity._es_en_dictionary()
+    expected = {
+        decision_integrity.strip_accents(k.lower()): set(decision_integrity.strip_accents(v.lower()).split())
+        for k, v in SPANISH_TO_ENGLISH_SYNONYMS.items()
+    }
+    assert len(loaded) == 231
+    assert all(k and words for k, words in loaded.items())
+    assert loaded == expected
+
+
+@pytest.mark.parametrize("broken", ["SPANISH_TO_ENGLISH_SYNONYMS = {}", "OTHER = {}"])
+def test_dig_refuses_to_load_without_es_en_dictionary(broken, monkeypatch):
+    """An empty or missing dictionary must raise at import instead of degrading DIG-08 silently."""
+    path = ROOT / "src" / "decision_integrity.py"
+    fake = types.ModuleType("domain_lexicon")
+    exec(broken, fake.__dict__)
+    monkeypatch.setitem(sys.modules, "domain_lexicon", fake)
+    monkeypatch.setitem(sys.modules, "src.domain_lexicon", fake)
+    spec = importlib.util.spec_from_file_location("decision_integrity_broken_lexicon", path)
+    with pytest.raises((RuntimeError, ImportError)):
+        spec.loader.exec_module(importlib.util.module_from_spec(spec))
+
+
+def test_ada_synonym_expansions_are_complete_and_single_sourced():
+    """ADA keeps its 51 entries, unchanged, and holds no local copy of the table."""
+    import ada_assistant
+    from domain_lexicon import ADA_SYNONYM_EXPANSIONS
+
+    assert ada_assistant.ADA_SYNONYM_EXPANSIONS is ADA_SYNONYM_EXPANSIONS
+    assert len(ADA_SYNONYM_EXPANSIONS) == 51
+    assert all(k and v and all(v) for k, v in ADA_SYNONYM_EXPANSIONS.items())
+    digest = hashlib.sha256(
+        json.dumps(ADA_SYNONYM_EXPANSIONS, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    assert digest == "15ec7108d5b3877512fb16fe162a1fe3a254658cacf11a3b37b16824c969d2c3"
+    assert _literal_dict_pairs("src/ada_assistant.py", "SYNONYM_EXPANSIONS") == []
+    assert _literal_dict_pairs("src/ada_assistant.py", "ADA_SYNONYM_EXPANSIONS") == []
 
 
 def test_translation_glossary_does_not_attach_outcomes_to_situations():

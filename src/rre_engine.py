@@ -13,6 +13,7 @@ Key Architectural Pillars:
 
 import os
 import re
+import hashlib
 import json
 import math
 from typing import List, Dict, Any, Optional
@@ -20,6 +21,8 @@ import numpy as np
 from collections import Counter
 import glob
 
+from src.data_context import DataContext
+from src.domain_lexicon import SPANISH_TO_ENGLISH_SYNONYMS
 from src.normative_ontology import NormativeOntology, NormativeDomain
 from src.passage_stitcher import PassageStitcher
 from src.referee_command_disambiguator import RefereeCommandDisambiguator
@@ -70,14 +73,172 @@ STOPWORDS = {
     "se", "su", "sus", "del", "al", "formula", "son", "ocurre", "si", "durante", "corresponde", "accion", "acciones"
 }
 
+# ---------------------------------------------------------------------------------------------------------------
+# Recuperacion por unidades article_units_v2 (Mision 8C; RRE_UNIT_RETRIEVAL=1, desactivada por defecto).
+# Canal adicional sobre las unidades normativas v2 (is_normative: H1.1 queda fuera) y sus ventanas de busqueda.
+# Las unidades no se entregan ni se citan: su puntuacion se agrega a sus original_passage_ids y la evidencia sigue
+# siendo el pasaje SOR. Las remisiones resueltas (cross_refs) propagan parte de la puntuacion a la unidad destino y
+# las unidades alcanzadas con marcadores de excepcion reciben un ligero impulso. Sin reglas por articulo.
+# ---------------------------------------------------------------------------------------------------------------
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+UNIT_RETRIEVAL_DIR = os.path.join(PROJECT_ROOT, "data", "derived", "article_units_v2")
+UNIT_DENSE_MATRIX = "unit_dense_embeddings.npy"       # opcional: si no existe se calcula con el backend activo
+UNIT_DENSE_META = "unit_dense_embeddings_meta.json"   # doc_ids (orden de filas) y hashes de units/ventanas
+UNIT_K_RRF = 60
+UNIT_TOP_DOCS = 30            # documentos (unidades y ventanas) por canal
+UNIT_TOP_UNITS = 8            # unidades ganadoras que aportan puntuacion a sus pasajes
+UNIT_CHANNEL_WEIGHT = 1.0     # peso del canal de unidades en la fusion RRF de pasajes
+UNIT_REF_PROPAGATION = 0.5    # fraccion de la puntuacion de una unidad ganadora que recibe cada unidad a la que remite
+UNIT_EXCEPTION_BONUS = 1.10   # factor para unidades alcanzadas que contienen marcadores de excepcion
+_UNIT_DOC_TOKEN_RE = re.compile(r"[a-zA-Z0-9_\-]+")
+
+
+def unit_retrieval_enabled():
+    return os.environ.get("RRE_UNIT_RETRIEVAL", "0").strip() == "1"
+
+
+def _read_jsonl(path):
+    """Filas del JSONL y sha256 del archivo con finales de linea LF (git puede convertirlos a CRLF en Windows)."""
+    with open(path, "rb") as f:
+        raw = f.read().replace(b"\r\n", b"\n")
+    return [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()], hashlib.sha256(raw).hexdigest()
+
+
+class UnitRetrievalIndex:
+    """Indice lexico y denso de las unidades normativas v2 y sus ventanas; agrega su puntuacion a los pasajes SOR."""
+
+    def __init__(self, units_dir: str, passages_by_id: Dict[str, Any], dense_model=None):
+        self.units_dir = units_dir
+        units, self.units_sha256 = _read_jsonl(os.path.join(units_dir, "units.jsonl"))
+        self.units = {u["unit_id"]: u for u in units if u.get("is_normative") is True}
+        self.non_normative_unit_ids = sorted(u["unit_id"] for u in units if u.get("is_normative") is not True)
+        windows, self.windows_sha256 = _read_jsonl(os.path.join(units_dir, "search_windows.jsonl"))
+        self.docs = [{"doc_id": u["unit_id"], "unit_id": u["unit_id"], "text": u["text"],
+                      "embed_text": u["text"], "passage_ids": list(u["original_passage_ids"])}
+                     for u in self.units.values()]
+        for w in windows:
+            parent = self.units.get(w["unit_id"])
+            if parent is None:
+                continue
+            heading = parent.get("heading") or ""
+            embed = w["text"] if w["char_start"] == 0 or not heading else heading + " " + w["text"]
+            self.docs.append({"doc_id": w["window_id"], "unit_id": w["unit_id"], "text": w["text"],
+                              "embed_text": embed, "passage_ids": list(w["original_passage_ids"])})
+        unknown = sorted({pid for d in self.docs for pid in d["passage_ids"] if pid not in passages_by_id})
+        if unknown:
+            raise ValueError(f"article_units_v2 remite a pasajes que no estan en el corpus: {unknown[:5]}")
+        self.window_count = len(self.docs) - len(self.units)
+        self._build_sparse()
+        self.dense_embeddings, self.dense_source = self._load_or_encode_dense(dense_model)
+
+    def _build_sparse(self):
+        """TF-IDF normalizado, con la misma formula que vector_index_candidate.json."""
+        token_lists = [_UNIT_DOC_TOKEN_RE.findall(d["text"].lower()) for d in self.docs]
+        df = Counter(t for tokens in token_lists for t in set(tokens))
+        n = len(self.docs)
+        self.idf = {t: math.log((n + 1) / (c + 1)) + 1.0 for t, c in df.items()}
+        self.sparse_vectors = []
+        for tokens in token_lists:
+            counts, total = Counter(tokens), (len(tokens) or 1)
+            vec = {t: (c / total) * self.idf[t] for t, c in counts.items()}
+            norm = math.sqrt(sum(w * w for w in vec.values())) or 1.0
+            self.sparse_vectors.append({t: w / norm for t, w in vec.items()})
+
+    def _load_or_encode_dense(self, dense_model):
+        doc_ids = [d["doc_id"] for d in self.docs]
+        matrix_path = os.path.join(self.units_dir, UNIT_DENSE_MATRIX)
+        meta_path = os.path.join(self.units_dir, UNIT_DENSE_META)
+        if os.path.isfile(matrix_path) and os.path.isfile(meta_path):
+            with open(meta_path, "r", encoding="utf-8") as f:
+                meta = json.load(f)
+            matrix = np.load(matrix_path)
+            if (meta.get("doc_ids") == doc_ids and matrix.shape[0] == len(doc_ids)
+                    and meta.get("units_jsonl_sha256") == self.units_sha256
+                    and meta.get("search_windows_jsonl_sha256") == self.windows_sha256):
+                return matrix.astype(np.float32), "precalculada"
+            stale = "matriz en disco desactualizada; "
+        else:
+            stale = ""
+        if dense_model is None:
+            return None, stale + "sin_modelo_denso"
+        matrix = dense_model.encode([d["embed_text"] for d in self.docs], batch_size=32, normalize_embeddings=True)
+        return np.asarray(matrix, dtype=np.float32), stale + "calculada:" + str(getattr(dense_model, "backend", "torch"))
+
+    def _sparse_ranking(self, query_tokens):
+        counts = Counter(query_tokens)
+        if not counts:
+            return []
+        q_vec = {t: (c / len(query_tokens)) * self.idf.get(t, 1.0) for t, c in counts.items()}
+        q_norm = math.sqrt(sum(w * w for w in q_vec.values())) or 1.0
+        scores = []
+        for i, d_vec in enumerate(self.sparse_vectors):
+            dot = sum(w * d_vec.get(t, 0.0) for t, w in q_vec.items()) / q_norm
+            if dot > 0.02:
+                scores.append((i, dot))
+        scores.sort(key=lambda x: (-x[1], x[0]))
+        return scores[:UNIT_TOP_DOCS]
+
+    def _dense_ranking(self, query_embeddings):
+        if self.dense_embeddings is None or not query_embeddings:
+            return []
+        sims = np.max(np.stack([self.dense_embeddings @ q for q in query_embeddings]), axis=0)
+        order = np.argsort(-sims, kind="stable")[:UNIT_TOP_DOCS]
+        return [(int(i), float(sims[i])) for i in order if sims[i] > 0.15]
+
+    def rank_units(self, query_tokens, query_embeddings=()):
+        """Unidades ordenadas por puntuacion: RRF de documentos (unidad o ventana), maximo por unidad, propagacion
+        por remisiones de las unidades ganadoras e impulso por excepciones."""
+        doc_scores = {}
+        for weight, ranking in ((1.2, self._sparse_ranking(query_tokens)), (1.0, self._dense_ranking(query_embeddings))):
+            for rank, (i, _score) in enumerate(ranking, 1):
+                doc_scores[i] = doc_scores.get(i, 0.0) + weight / (UNIT_K_RRF + rank)
+        best = {}
+        for i, score in doc_scores.items():
+            uid = self.docs[i]["unit_id"]
+            if score > best.get(uid, (0.0, None))[0]:
+                best[uid] = (score, i)
+        base = {uid: score for uid, (score, _i) in best.items()}
+        scores = dict(base)
+        reasons = {uid: ["BUSQUEDA"] for uid in base}
+        winners = sorted(base, key=lambda u: (-base[u], u))[:UNIT_TOP_UNITS]
+        for src in winners:
+            targets = {t for ref in self.units[src].get("cross_refs") or [] for t in ref.get("target_unit_ids") or []}
+            for tgt in sorted(targets):
+                if tgt == src or tgt not in self.units:
+                    continue
+                scores[tgt] = scores.get(tgt, 0.0) + UNIT_REF_PROPAGATION * base[src]
+                reasons.setdefault(tgt, []).append("REMISION_DESDE:" + src)
+        for uid in scores:
+            if self.units[uid].get("exception_markers"):
+                scores[uid] *= UNIT_EXCEPTION_BONUS
+                reasons[uid].append("EXCEPCION")
+        ranked = []
+        for uid, score in sorted(scores.items(), key=lambda x: (-x[1], x[0])):
+            doc = self.docs[best[uid][1]] if uid in best else None
+            ranked.append({"unit_id": uid, "score": score, "best_doc": doc["doc_id"] if doc else None,
+                           "passage_ids": doc["passage_ids"] if doc else list(self.units[uid]["original_passage_ids"]),
+                           "reasons": reasons[uid]})
+        return ranked
+
+    @staticmethod
+    def passage_scores(ranked_units, top_units: int = UNIT_TOP_UNITS) -> Dict[str, float]:
+        """Puntuacion RRF de las unidades ganadoras agregada a sus pasajes (si gano una ventana, los de la ventana)."""
+        out = {}
+        for rank, item in enumerate(ranked_units[:top_units], 1):
+            for pid in item["passage_ids"]:
+                out[pid] = max(out.get(pid, 0.0), 1.0 / (UNIT_K_RRF + rank))
+        return out
+
+
 class ReasoningRetrievalEngine:
     """
     RRE: High-precision hybrid neural-lexical retriever with graph expansion
     designed for arbitration and regulatory rules.
     """
 
-    def __init__(self, base_dir="data/processed/rebuild_2026_08_corrected", allow_degraded: bool | None = None, enable_code_matching: bool = True, enable_chunk_stitching: bool | None = None, max_expansion_pages: int = 3, enable_semantic_ranker: bool = False, enable_referee_disambiguation: bool = False, enable_ood_detector: bool = False, enable_negative_domain_anchors: bool = False, shadow_mode_negative_anchors: bool = False, enable_shadow_mode_multisource: bool = False, shadow_log_path: str = "scratch/shadow_multisource_evaluation.jsonl", enable_scope_preference: bool | None = None):
+    def __init__(self, base_dir="data/processed/rebuild_2026_08_corrected", allow_degraded: bool | None = None, enable_code_matching: bool = True, enable_chunk_stitching: bool | None = None, max_expansion_pages: int = 3, enable_semantic_ranker: bool = False, enable_referee_disambiguation: bool = False, enable_ood_detector: bool = False, enable_negative_domain_anchors: bool = False, shadow_mode_negative_anchors: bool = False, enable_shadow_mode_multisource: bool = False, shadow_log_path: str = "scratch/shadow_multisource_evaluation.jsonl", enable_scope_preference: bool | None = None, data_context: Optional[DataContext] = None):
         self.base_dir = base_dir
+        self.data_context = data_context
         if allow_degraded is None:
             allow_degraded = os.environ.get("RRE_ALLOW_DEGRADED_LEXICAL", "").strip().lower() in {"1", "true", "yes", "on"}
         self.allow_degraded = bool(allow_degraded)
@@ -147,6 +308,14 @@ class ReasoningRetrievalEngine:
         # Inicializar componentes Fase 3 si están habilitados
         self.stitcher = PassageStitcher(self.passages_by_id, max_expansion_pages=self.max_expansion_pages) if self.enable_chunk_stitching else None
         self.ood_detector = OODDetector(self.dense_model, self.dense_embeddings) if self.enable_ood_detector else None
+
+        # Mision 8C: canal de unidades article_units_v2 (RRE_UNIT_RETRIEVAL=1; desactivado por defecto)
+        self.last_unit_retrieval = None
+        self.unit_index = None
+        if unit_retrieval_enabled():
+            units_dir = os.environ.get("RRE_UNITS_DIR", "").strip() or UNIT_RETRIEVAL_DIR
+            self.unit_index = UnitRetrievalIndex(units_dir, self.passages_by_id,
+                                                 self.dense_model if self.operating_mode == "HYBRID" else None)
 
         # Fase 11 - R3: preferencia por ambito (desactivada por defecto; RRE_ENABLE_SCOPE_PREFERENCE=1)
         from src.scope_preference import ScopePreference, flag_enabled
@@ -270,22 +439,19 @@ class ReasoningRetrievalEngine:
         if not os.path.exists(self.passages_file):
             raise FileNotFoundError(f"RRE passages file not found: {self.passages_file}")
 
-        with open(self.passages_file, "r", encoding="utf-8") as f:
-            self.passages = json.load(f)
-        self.passages_by_id = {p["passage_id"]: p for p in self.passages}
-
-        if os.path.exists(self.graph_file):
-            with open(self.graph_file, "r", encoding="utf-8") as f:
-                gdata = json.load(f)
-                self.graph_edges = gdata.get("edges", [])
-                for edge in self.graph_edges:
-                    src = edge.get("source")
-                    tgt = edge.get("target")
-                    if src and tgt:
-                        self.graph_adj.setdefault(src, []).append({
-                            "target": tgt,
-                            "relation": edge.get("relation_type", "references_article")
-                        })
+        # Pasajes y aristas compartidos con los demas motores (solo lectura)
+        self.data_context = DataContext.resolve(self.passages_file, self.graph_file, self.data_context)
+        self.passages = self.data_context.passages
+        self.passages_by_id = self.data_context.passages_by_id
+        self.graph_edges = self.data_context.graph_edges
+        for edge in self.graph_edges:
+            src = edge.get("source")
+            tgt = edge.get("target")
+            if src and tgt:
+                self.graph_adj.setdefault(src, []).append({
+                    "target": tgt,
+                    "relation": edge.get("relation_type", "references_article")
+                })
 
         if os.path.exists(self.sparse_index_file):
             with open(self.sparse_index_file, "r", encoding="utf-8") as f:
@@ -434,6 +600,19 @@ class ReasoningRetrievalEngine:
         )
         candidates.extend(sorted(glob.glob(cache_pattern), reverse=True))
 
+        # Backend: RRE_DENSE_BACKEND=auto (por defecto: ONNX si el snapshot trae model.onnx; si no, PyTorch),
+        # onnx (preferir ONNX; si falta el archivo o onnxruntime, PyTorch) o torch (solo PyTorch).
+        backend = os.environ.get("RRE_DENSE_BACKEND", "auto").strip().lower() or "auto"
+        if backend not in {"auto", "onnx", "torch"}:
+            raise ValueError(f"RRE_DENSE_BACKEND no valido: '{backend}' (use auto, onnx o torch)")
+        self.dense_backend = None
+        self.dense_backend_note = None
+        if backend != "torch":
+            if self._init_onnx_dense_model(candidates):
+                return
+            if backend == "onnx":
+                print(f"[LOG] [RRE] RRE_DENSE_BACKEND=onnx no disponible ({self.dense_backend_note}); se usa PyTorch.")
+
         try:
             from sentence_transformers import SentenceTransformer
         except Exception as e:
@@ -455,6 +634,7 @@ class ReasoningRetrievalEngine:
                         f"El modelo local devuelve dimensión {dimension}; se requieren 384."
                     )
                 self.dense_model = model
+                self.dense_backend = "torch"
                 self.degradation_reason = None
                 return
             except Exception as e:
@@ -468,6 +648,32 @@ class ReasoningRetrievalEngine:
         )
         if errors:
             self.degradation_reason += " Errores de carga local: " + " | ".join(errors[:2])
+
+    def _init_onnx_dense_model(self, candidates):
+        """Carga el embedder ONNX del primer snapshot local que traiga model.onnx. Sin PyTorch y sin descargas."""
+        dirs = list(dict.fromkeys(c for c in candidates if os.path.isdir(c)))
+        try:
+            from src.onnx_embedder import OnnxEmbedder, find_onnx_model
+        except Exception as e:
+            self.dense_backend_note = f"onnxruntime/tokenizers no disponibles: {e}"
+            return False
+        errors = []
+        for candidate in dirs:
+            if not find_onnx_model(candidate):
+                continue
+            try:
+                model = OnnxEmbedder(candidate)
+                dimension = model.get_sentence_embedding_dimension()
+                if dimension != 384:
+                    raise ValueError(f"El modelo ONNX devuelve dimensión {dimension}; se requieren 384.")
+                self.dense_model = model
+                self.dense_backend = "onnx"
+                self.degradation_reason = None
+                return True
+            except Exception as e:
+                errors.append(f"{candidate}: {e}")
+        self.dense_backend_note = ("errores ONNX: " + " | ".join(errors[:2])) if errors else "ningún snapshot local trae model.onnx"
+        return False
 
     def _determine_operating_mode(self):
         """Select HYBRID only when dense, sparse and graph resources are coherent."""
@@ -538,248 +744,7 @@ class ReasoningRetrievalEngine:
             self.degradation_reason = "; ".join(missing)
 
     # Mapeo bilingüe de términos técnicos y normativos del judo
-    SPANISH_TO_ENGLISH_SYNONYMS = {
-        "cabeza": "head",
-        "defensa": "defend defence",
-        "defenderse": "defend defence",
-        "defender": "defend defence",
-        "defence": "defend defence",
-        "defense": "defend defence",
-        "clavado": "diving dive",
-        "zambullida": "diving dive",
-        "buceo": "diving dive",
-        "puente": "bridge",
-        "caer": "landing fall",
-        "caida": "landing fall",
-        "sancion": "penalty",
-        "sanciones": "penalties",
-        "sanciona": "penalty",
-        "arbitro": "referee",
-        "arbitraje": "refereeing",
-        "pesaje": "weigh-in",
-        "peso": "weight",
-        "estrangulacion": "shime-waza",
-        "estrangulaciones": "shime-waza",
-        "luxacion": "kansetsu-waza",
-        "luxaciones": "kansetsu-waza",
-        "repesca": "repechage",
-        "combate": "contest",
-        "duracion": "duration",
-        "tiempo": "time",
-        "medico": "medical",
-        "doctor": "doctor",
-        "categoria": "category",
-        "categorias": "categories",
-        "cadetes": "cadet",
-        "cadete": "cadet",
-        "juniors": "junior",
-        "seniors": "senior",
-        "insulto": "derogatory remark remarks gesture spirit",
-        "insultos": "derogatory remarks gestures spirit",
-        "insulta": "derogatory remark remarks gesture spirit",
-        "agresion": "aggression spirit deliberate injury",
-        "agresión": "aggression spirit deliberate injury",
-        "agrede": "aggression spirit deliberate injury",
-        "agredio": "aggression spirit deliberate injury",
-        "golpe": "strike punch kick deliberate injury spirit",
-        "reverse": "reverse seoi-nage",
-        "seoinage": "seoi-nage",
-        "proyeccion": "throw",
-        "proyecciones": "throw",
-        "lanzamiento": "throw",
-        "apoya": "head",
-        "apoyar": "head",
-        "apoyo": "head",
-        "oro": "gold",
-        "puntos": "points",
-        "puntuacion": "scoring",
-        "descalificacion": "disqualification",
-        "descalificaciones": "disqualification",
-        "directa": "direct",
-        "directo": "direct",
-        "sangra": "bleeding",
-        "sangrado": "bleeding",
-        "sangre": "blood",
-        "hemorragia": "bleeding",
-        "entrenador": "coach",
-        "entrenadores": "coaches",
-        "vestimenta": "dress code clothing attire",
-        "veterano": "veteran",
-        "veteranos": "veterans",
-        "master": "veteran",
-        "masters": "veterans",
-        "antidopaje": "doping control anti-doping",
-        "saludo": "bowing bow ceremony rei otagai-ni",
-        "saludos": "bowing bow ceremony rei",
-        "saludar": "bowing bow rei",
-        "reverencia": "bowing bow rei",
-        "equipo": "team teams encounter",
-        "equipos": "team teams encounter",
-        "mixto": "mixed team teams",
-        "mixtos": "mixed team teams",
-        "mixta": "mixed team teams",
-        "mixtas": "mixed team teams",
-        "tolerancia": "tolerance",
-        "presentarse": "appear appearance failure to appear",
-        "presenta": "appear appearance failure to appear",
-        "presentan": "appear appearance failure to appear",
-        "comparecer": "appear appearance failure to appear",
-        "comparecencia": "appear appearance failure to appear",
-        "incomparecencia": "failure to appear",
-        "simultanea": "simultaneous both fall tatami",
-        "simultaneo": "simultaneous both fall tatami",
-        "simultaneas": "simultaneous both fall tatami",
-        "dopaje": "doping control anti-doping",
-        "disciplinario": "disciplinary committee code sanctions",
-        "disciplinaria": "disciplinary committee code sanctions",
-        "dimensiones": "dimensions",
-        "dimension": "dimensions",
-        "inmovilizacion": "osaekomi",
-        "inmovilizaciones": "osaekomi",
-        "actos": "acts",
-        "prohibidos": "prohibited",
-        "prohibido": "prohibited",
-        "suelo": "groundwork ground floor mat",
-        "criterio": "criteria",
-        "criterios": "criteria",
-        "comportamiento": "behaviour conduct",
-        "conducta": "behaviour conduct",
-        "tatami": "tatami competition area",
-        "sistema": "system",
-        "sistemas": "systems",
-        "competicion": "competition",
-        "competiciones": "competitions",
-        "empujar": "pushing push forced out outside contest area",
-        "empuja": "pushing push forced out outside contest area",
-        "empujando": "pushing push forced out outside contest area",
-        "deliberadamente": "intentionally intentional",
-        "deliberada": "intentionally intentional",
-        "convencional": "conventional grip",
-        "inmediato": "immediate attack positive attack",
-        "inmediata": "immediate attack positive attack",
-        "regla": "rules rule",
-        "reglas": "rules",
-        "cuadro": "draw bracket",
-        "cuadros": "draw brackets",
-        "llave": "draw bracket",
-        "llaves": "draw brackets",
-        "diagrama": "diagram draw",
-        "diagramas": "diagrams draw",
-        "plantilla": "form sheet template",
-        "plantillas": "forms sheets templates",
-        "torneo": "tournament contest",
-        "enfrentamiento": "contest match",
-        "enfrentamientos": "contests matches",
-        "distribuyen": "divided draw",
-        "distribucion": "distribution draw",
-        "vendaje": "taping bandage tape",
-        "vendajes": "taping bandage bandages tape",
-        "dedo": "finger toe",
-        "dedos": "finger fingers toe toes",
-        "sokuteiki": "sokuteiki judogi control size",
-        "medida": "size measurement",
-        "medidas": "size measurements",
-        "manga": "sleeve",
-        "mangas": "sleeves",
-        "faldon": "skirt bottom shime-waza",
-        "competidor": "athlete competitor",
-        "competidores": "athletes competitors",
-        "regresa": "return returning",
-        "regresar": "return returning",
-        "posicion": "position",
-        "inicio": "starting start",
-        "corresponde": "assigned correct",
-        "quedandose": "failing stand ground",
-        "perdiendo": "wasting time-wasting",
-        "perder": "wasting time-wasting",
-        "sobrepasa": "goes beyond limit outside",
-        "sobrepasar": "goes beyond limit outside",
-        "alcanza": "beyond limit",
-        "alcanzar": "beyond limit",
-        "limite": "limit",
-        "limites": "limits",
-        "exterior": "outside beyond",
-        "seguridad": "safety",
-        "continuidad": "continue continuing uninterrupted",
-        "continuar": "continue",
-        "agarre": "grip holding",
-        "aterriza": "landing land lands",
-        "aterrizar": "landing land lands",
-        "aterrizaje": "landing land",
-        "cuerpo": "body",
-        "color": "colour color",
-        "colores": "colour colours color colors",
-        "colours": "colour",
-        "cinturon": "belt shime-waza encircle",
-        "cinturones": "belt belts shime-waza encircle",
-        "permitido": "allowed permitted",
-        "permitidos": "allowed permitted",
-        "permitida": "allowed permitted",
-        "permitidas": "allowed permitted",
-        "marca": "brand logo marking",
-        "marcas": "brands logos markings",
-        "parche": "patch backnumber",
-        "parches": "patches backnumbers",
-        "dorsal": "backnumber",
-        "dorsales": "backnumbers",
-        "chaqueta": "jacket",
-        "pantalon": "trousers",
-        "pantalones": "trousers",
-        "cuello": "collar",
-        "solapa": "lapel",
-        "solapas": "lapels",
-        "etiqueta": "label",
-        "etiquetas": "labels",
-        "publicidad": "advertising",
-        "emblema": "emblem",
-        "emblemas": "emblems",
-        "reversible": "reversible",
-        "reversibles": "reversible",
-        "rodilla": "joint knee ashi-garami kansetsu-waza elbow",
-        "rodillas": "joint knee ashi-garami kansetsu-waza elbow",
-        "tobillo": "joint ankle ashi-garami kansetsu-waza elbow",
-        "tobillos": "joint ankle ashi-garami kansetsu-waza elbow",
-        "palanca": "kansetsu-waza joint lock armlock",
-        "palancas": "kansetsu-waza joint lock armlocks",
-        "desatado": "unfastened untied shime-waza",
-        "desatada": "unfastened untied shime-waza",
-        "pretina": "belt shime-waza encircle",
-        "tirarse": "diving head",
-        "zambullirse": "diving dive head",
-        "meter": "insert foot leg belt lapel",
-        "pie": "foot leg belt lapel",
-        "intervencion": "medical treatment assistance occasions doctor",
-        "intervenciones": "medical treatment assistance occasions doctor",
-        "medica": "medical treatment assistance doctor",
-        "medicas": "medical treatment assistance doctor occasions",
-        "medico": "doctor medical treatment",
-        "medicos": "doctor doctors medical",
-        "asistencia": "assistance medical treatment doctor",
-        "atencion": "assistance medical treatment doctor",
-        "doctor": "doctor medical",
-        "cuantas": "occasions times maximum",
-        "cuantos": "occasions times maximum",
-        "permiten": "allowed permitted receive",
-        "permite": "allowed permitted receive",
-        "desmaya": "loses consciousness unconscious shime-waza strangulation",
-        "desmayo": "loss consciousness unconscious shime-waza strangulation",
-        "desmayarse": "lose consciousness unconscious shime-waza strangulation",
-        "estrangulacion": "shime-waza strangulation strangle choke",
-        "estrangulación": "shime-waza strangulation strangle choke",
-        "pesaje": "weigh-in weight official random",
-        "aleatorio": "random weigh-in tolerance",
-        "tolerancia": "tolerance",
-        "fusen": "fusen-gachi default failure to appear",
-        "fusengachi": "fusen-gachi default failure to appear",
-        "comparecencia": "appear contest tatami",
-        "presentarse": "appear contest tatami",
-        "presentacion": "appear contest tatami",
-        "smart": "smart judogi approved optical label chip",
-        "chip": "optical label approved judogi control",
-        "nfc": "optical label approved judogi control",
-        "optica": "optical label judogi control",
-        "optico": "optical label judogi control"
-    }
+    SPANISH_TO_ENGLISH_SYNONYMS = SPANISH_TO_ENGLISH_SYNONYMS
 
     def _tokenize(self, text):
         clean = text.lower().replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u").replace("ñ", "n")
@@ -841,8 +806,25 @@ class ReasoningRetrievalEngine:
         if self.dense_model is None or self.dense_embeddings is None:
             return []
 
-        q_emb = self.dense_model.encode(query, normalize_embeddings=True)
-        sims = np.dot(self.dense_embeddings, q_emb)
+        embeddings = self._query_embeddings(query)
+        sims = np.dot(self.dense_embeddings, embeddings[0])
+        for q_emb_proj in embeddings[1:]:
+            sims = np.maximum(sims, np.dot(self.dense_embeddings, q_emb_proj))
+
+        top_indices = np.argsort(sims)[::-1][:top_k]
+        passage_ids = self.dense_meta.get("passage_ids", [p["passage_id"] for p in self.passages])
+        results = []
+        for idx in top_indices:
+            score = float(sims[idx])
+            if score > 0.15:
+                results.append((passage_ids[idx], score))
+        return results
+
+    def _query_embeddings(self, query):
+        """Vector de la consulta y, si difiere, el de su proyeccion al ingles con los terminos del lexicon."""
+        if self.dense_model is None:
+            return []
+        embeddings = [self.dense_model.encode(query, normalize_embeddings=True)]
 
         # Cross-lingual dense projection for non-English queries containing mapped technical terms
         clean = query.lower().replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u").replace("ñ", "n")
@@ -857,18 +839,8 @@ class ReasoningRetrievalEngine:
         eng_query = " ".join(eng_parts)
 
         if eng_query and eng_query != query:
-            q_emb_proj = self.dense_model.encode(eng_query, normalize_embeddings=True)
-            sims_proj = np.dot(self.dense_embeddings, q_emb_proj)
-            sims = np.maximum(sims, sims_proj)
-
-        top_indices = np.argsort(sims)[::-1][:top_k]
-        passage_ids = self.dense_meta.get("passage_ids", [p["passage_id"] for p in self.passages])
-        results = []
-        for idx in top_indices:
-            score = float(sims[idx])
-            if score > 0.15:
-                results.append((passage_ids[idx], score))
-        return results
+            embeddings.append(self.dense_model.encode(eng_query, normalize_embeddings=True))
+        return embeddings
 
     def _query_requests_document_history(self, query: str) -> bool:
         """Allow the version-history appendix only when the user explicitly asks about revisions."""
@@ -1054,6 +1026,15 @@ class ReasoningRetrievalEngine:
                 rrf_scores[pid] = (rrf_scores[pid] + 0.035) * 1.35
             elif pid in sparse_map and sparse_map[pid] >= 0.20:
                 rrf_scores[pid] += 0.035
+
+        # Mision 8C (RRE_UNIT_RETRIEVAL=1): canal de unidades article_units_v2 agregado a sus pasajes SOR.
+        self.last_unit_retrieval = None
+        if self.unit_index is not None:
+            ranked_units = self.unit_index.rank_units(tokens, self._query_embeddings(query))
+            unit_passages = self.unit_index.passage_scores(ranked_units)
+            for pid, score in unit_passages.items():
+                rrf_scores[pid] = rrf_scores.get(pid, 0.0) + UNIT_CHANNEL_WEIGHT * score
+            self.last_unit_retrieval = {"units": ranked_units[:UNIT_TOP_UNITS], "passage_scores": unit_passages}
 
         # Prioritise substantive operational articles over Appendix H1.1 (Document Version History)
         # when query does not specifically request history/amendments

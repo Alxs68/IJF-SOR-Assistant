@@ -1,0 +1,16 @@
+{
+  "artifacts_sha256": {
+    "excluded.jsonl": "966e0be55755ca0d8a5dc32e8f66491e5d2b7c7e173e92973d8e4e0a33fd71ed",
+    "metadata.json": "177247abb26fa438431f8ae69ac9c5c8e4688027e8be9222f570668db54aaee8",
+    "search_windows.jsonl": "a67a7648986edba1de9327a248b9c7577589340c68842732cd55a3fd2cd41343",
+    "stats.json": "a8fcd0228d4ae2d680d5d2412fa6b5939f18f04ca0d448fad400839a90e9e6ec",
+    "traceability_map.json": "d20f830df8515f009332c16561c135f3d5c5474a5aa74ac4f938baa1d3de1391",
+    "units.jsonl": "d619733031aa8e3fb1c585b0991a511900e2171dcbb7177ca065c11bb48d45a9",
+    "validation_report.json": "8bedf878e8ec04ce7b5ef547a9e05e526b477ba059c39c9bc4709c9b27999e2c"
+  },
+  "input_corpus_file_sha256": "7d4634288997404278e26a5885e5eeedfa707742072b9fa4178e3f56ccc1167b",
+  "input_knowledge_graph_file_sha256": "95d5a67936cf48d3bc79b69bf370bb1a83a255f938a7322e0dae256450dde215",
+  "input_v1_units_file_sha256": "9c54a9fd8194d9c0895ee457cce7460db5d9ec24d3b5169ac13efdccc945f5f1",
+  "processor_version": "1.1.0",
+  "tokenizer_file_sha256": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"
+}

@@ -1,6 +1,5 @@
 import os
 import sys
-import json
 import urllib.request
 import urllib.error
 from typing import Optional, Dict, Any, Tuple
@@ -19,14 +18,34 @@ from graph_manager import KnowledgeGraph
 from vector_store import VectorStore
 from citation_resolver import format_citations
 from corpus_config import get_active_corpus_config, EDITION_2026_08
-from ada_assistant import ArbitrationDecisionAssistant
+from ada_assistant import ArbitrationDecisionAssistant, VISIBLE_FIELDS
+from answer_presentation import used_passage_ids
 from llm_provider import MultiProviderLLMManager
+from src.data_context import DataContext
+
+def cited_traceability(retrieved_data, answer, structured_answer=None):
+    """Trazabilidad final: solo los pasajes recuperados que el texto final de la respuesta cita, en orden de cita.
+
+    RRE y ADA pueden recuperar mas pasajes (excepciones, prohibiciones, remisiones) para razonar; ese contexto no se
+    toca. Lo que se muestra como trazabilidad son los identificadores [SOR-...] presentes en el texto visible final
+    (respuesta plana y campos visibles de la respuesta estructurada, despues del DIG). Un identificador citado que no
+    se recupero no aparece: no esta respaldado. Sin citas en el texto, la lista queda vacia.
+    """
+    texts = [answer]
+    if isinstance(structured_answer, dict):
+        texts.extend(structured_answer.get(field) for field in VISIBLE_FIELDS)
+    by_id = {}
+    for item in retrieved_data or []:
+        by_id.setdefault(item.get("id_conocimiento"), item)
+    return [by_id[pid] for pid in used_passage_ids(texts) if pid in by_id]
+
 
 class RagEngine:
     """Orchestrates RRE / ADA for SOR 2026-08 and maintains isolated legacy fallback for 2026-01."""
 
-    def __init__(self, brain_dir, allow_degraded: bool | None = None, llm_manager: Optional[MultiProviderLLMManager] = None):
+    def __init__(self, brain_dir, allow_degraded: bool | None = None, llm_manager: Optional[MultiProviderLLMManager] = None, data_context: Optional[DataContext] = None):
         self.brain_dir = brain_dir
+        self.data_context = data_context
         self.allow_degraded = allow_degraded
         self.llm_manager = llm_manager or MultiProviderLLMManager()
 
@@ -45,7 +64,7 @@ class RagEngine:
         self.ada = None
         if self.is_2026_08:
             ada_base = os.path.join(brain_dir, self.config.get("data_dir", "data/processed/rebuild_2026_08"))
-            self.ada = ArbitrationDecisionAssistant(base_dir=ada_base, allow_degraded=allow_degraded, llm_manager=self.llm_manager)
+            self.ada = ArbitrationDecisionAssistant(base_dir=ada_base, allow_degraded=allow_degraded, llm_manager=self.llm_manager, data_context=data_context)
             self.rre = self.ada.rre
 
         # Paths based on active edition
@@ -66,65 +85,12 @@ class RagEngine:
         if not os.path.exists(self.passages_path) or not os.path.exists(self.graph_path):
             raise FileNotFoundError(f"Artefactos oficiales de agosto 2026 no encontrados en {self.config['data_dir']}")
 
-        with open(self.passages_path, 'r', encoding='utf-8') as f:
-            passages_data = json.load(f)
-        with open(self.graph_path, 'r', encoding='utf-8') as f:
-            graph_data = json.load(f)
-
-        self.kg.load_from_passages_and_edges(passages_data, graph_data.get('edges', []))
+        # Mismo contexto que ADA/RRE: pasajes y grafo se leen una sola vez
+        self.data_context = DataContext.resolve(self.passages_path, self.graph_path, self.data_context)
+        self.kg = self.data_context.knowledge_graph
         print(f"[LOG] [RAG Engine] Grafo oficial cargado para inspección UI ({len(self.kg.nodes)} nodos).")
         print(f"[LOG] [RAG Engine] Recuperación activa delegada íntegramente a RRE (Híbrido Denso 384d + Sparse + RRF).")
         return
-
-
-        # Legacy 2026-01 Loading Path
-        self.vs = VectorStore()
-        print(f"[LOG] [RAG Engine] Activando Corpus Histórico (Legacy): {self.config['version_label']}")
-        cache_outdated = False
-        if os.path.exists(self.graph_path):
-            cache_mtime = os.path.getmtime(self.graph_path)
-            markdown_dir = os.path.join(self.brain_dir, self.config.get('markdown_dir', 'data/markdown'))
-            if os.path.exists(markdown_dir):
-                for f in os.listdir(markdown_dir):
-                    if f.endswith('.md'):
-                        fpath = os.path.join(markdown_dir, f)
-                        if os.path.getmtime(fpath) > cache_mtime:
-                            cache_outdated = True
-                            print(f"[LOG] [RAG Engine] Archivo de corpus detectado más reciente que el caché: {f}. Invalidando caché del grafo...")
-                            break
-        else:
-            cache_outdated = True
-
-        if not cache_outdated:
-            self.kg.load_from_json(self.graph_path)
-        else:
-            # Recompile on the fly and save graph
-            from graph_manager import compile_graph_from_markdown
-            self.kg = compile_graph_from_markdown(self.brain_dir)
-            os.makedirs(os.path.dirname(self.graph_path), exist_ok=True)
-            self.kg.save_to_json(self.graph_path)
-            print(f"[LOG] [RAG Engine] Grafo de conocimiento recompilado y guardado en {self.graph_path}")
-
-        if not cache_outdated and os.path.exists(self.vector_path):
-            self.vs.load_index(self.vector_path)
-
-            # Check if we need to re-index due to mode mismatch
-            needs_reindex = False
-            if self.api_key and self.vs.mode == "tfidf":
-                print("[LOG] [RAG Engine] API Key detectada pero el índice cargado es TF-IDF. Re-indexando en modo Embeddings...")
-                needs_reindex = True
-            elif not self.api_key and self.vs.mode == "embeddings":
-                print("[LOG] [RAG Engine] Sin API Key pero el índice cargado es Embeddings. Re-indexando en modo TF-IDF...")
-                needs_reindex = True
-
-            if needs_reindex:
-                self.vs.index_kun_corpus(self.kg.nodes, api_key=self.api_key)
-                self.vs.save_index(self.vector_path)
-        else:
-            # Re-index on the fly if cache was outdated or missing
-            print("[LOG] [RAG Engine] Re-indexando buscador local por caché desactualizado o inexistente...")
-            self.vs.index_kun_corpus(self.kg.nodes, api_key=self.api_key)
-            self.vs.save_index(self.vector_path)
 
     def retrieve_context(self, query, k=5, min_score=None, depth=1):
         """Retrieves semantic hits and expands context using graph relations, prioritizing direct evidence."""
@@ -245,6 +211,9 @@ class RagEngine:
                 'structured_answer': ada_res.get('structured_answer'),
                 'retrieved_kuns': retrieved_ids,
                 'retrieved_kuns_data': retrieved_data,
+                # Pasajes citados en la respuesta final (trazabilidad visible); retrieved_kuns_data conserva todo.
+                'traceability_kuns_data': cited_traceability(retrieved_data, ada_res['analysis'],
+                                                             ada_res.get('structured_answer')),
                 'context': "",
                 'rre_operating_mode': ada_res.get('rre_operating_mode', 'HYBRID'),
                 'degradation_reason': ada_res.get('degradation_reason'),

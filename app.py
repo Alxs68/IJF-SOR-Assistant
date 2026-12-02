@@ -2867,7 +2867,8 @@ if query_to_run:
             "query": query_to_run,
             "answer": res['answer'],
             "structured_answer": res.get('structured_answer'),
-            "trazabilidad": retrieved_kuns,
+            # Solo los pasajes citados en la respuesta final (RagEngine); el grafo sigue usando todos los recuperados.
+            "trazabilidad": res.get("traceability_kuns_data", retrieved_kuns),
             "dot_code": dot_code,
             "llm_meta": res.get("llm_meta", {}),
             "response_origin": res.get("response_origin"),

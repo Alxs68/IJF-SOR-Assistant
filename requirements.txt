@@ -6,3 +6,7 @@ sentence-transformers>=3.0.0
 pypdf>=4.0.0
 pytest>=8.0.0
 pydantic>=2.0.0
+# Backend denso ONNX (src/onnx_embedder.py) y exportacion de model.onnx (scripts/export_onnx_snapshot.py)
+onnxruntime>=1.18.0
+tokenizers>=0.15.0
+onnx>=1.16.0
