@@ -174,81 +174,139 @@ F4 se dividió en dos fases para respetar el máximo de 3 archivos de `src/` por
 
 **Limitación:** no hay forma de reproducir las abstenciones de Q06 y Q24 de la A/B, porque entonces no se guardaba el motivo. A partir de F4b, `usage_metrics.json` dirá en producción qué capa y qué motivo vacían cada resumen.
 
+## 2octies. F5 y F6 — reglas fijas del RRE y concurrencia del asistente (sin commit)
+
+### F5 — reglas del RRE por artículo y concepto, no por página ni identificador (`fix/f5-limpieza-reglas-rre`)
+
+Archivos: `src/rre_engine.py` y `src/normative_ontology.py`; test nuevo `tests/test_rre_structural_anchors.py`.
+
+**Medición previa** (benchmark_v2 DEV, las 62 consultas DICT/LLM ya registradas en `data/eval/fase11/diag_retrieval_dev.json`):
+- Sin LLM y sin abrir `test_sealed`. Se usa el mismo método que `scripts/eval_r1_channel_champions.py` (paquete entregado y equivalencia de textos idénticos) con un script del scratchpad. El script del repo no se ejecutó porque su `load_items` lee también el archivo sellado y sobrescribiría `data/eval/fix3/`.
+- **Base `7cfae09`:** R@5 = **0.806** con las reglas y **0.790** con `RRE_TOPIC_BOOSTS=0`. Solo B2‑CAT‑003/DICT depende de las reglas (regla de cadetes, U18).
+- **`pytest` con `RRE_TOPIC_BOOSTS=0`:** fallan 11 tests de reglas concretas: cabeza/puente, head‑diving, cadetes, osaekomi y ne‑waza fuera del área de seguridad, y color del judogi. Se usaron como barrera.
+
+**Qué se penalizaba sin motivo.** El mapa página → artículo muestra que los rangos fijos castigaban artículos válidos:
+
+| Páginas | Artículo real | Antes |
+|---|---|---|
+| 137 | Art. 3 (árbitros sin arbitrar) | ×0,10 (conducta) y ×0,20 (kumikata) |
+| 151 | Art. 5 (zonas válidas) | ×0,10 (conducta) y ×0,20 (kumikata) |
+| 160–161 | Art. 11 (Mate) | ×0,10 en consultas de conducta |
+| 173 / 175 | Art. 17 (osaekomi) / Art. 18 | ×0,10 en consultas de conducta |
+| 138–150 | Art. 4 (gestos) | este sí era el objetivo de la regla |
+
+**Cambio:**
+- **Anclas estructurales** en `normative_ontology.TOPIC_ANCHORS`. Cada regla apunta a un **artículo (o familia de apéndice) más un concepto del texto**. Por ejemplo, conducta → Art. 18.2.2 con «spirit of judo», que da exactamente P190‑S198 y P193‑S198, igual que antes pero sin escribir sus identificadores.
+- `rre_engine` usa `_anchor_pids` / `_boost_anchor`:
+  - las anclas se calculan una vez y quedan en caché;
+  - si dos pasajes tienen el mismo texto por solapamiento de segmentación (P152‑S179 y P152‑S180), cuenta el primero del corpus.
+- **Gestos:** la atenuación se decide por artículo o encabezado (Art. 4, «Gestures»), no por rango de páginas. Así se dejan de penalizar el Art. 3, el Art. 5, el Art. 11, el Art. 17 y el Art. 18.
+- **Kumikata:**
+  - el apéndice del judogi pasa de las pp. 115–127 a la familia `C1`;
+  - el glosario y el historial pasan de las pp. 250–275 a `G1` y `H1`;
+  - la afinidad fina por página (178, 179, 180, 183) pasa a conceptos del texto dentro del Art. 18.1.2: pistol/pocket/cross grip, under the belt, trouser, inside the sleeve/interlock.
+- **Historial de versiones:** de las pp. 259–298 a la familia `H1` (mismo conjunto).
+- **Sin pid ni página literal en el bloque.** Un test comprueba que el bloque de reglas de tema no contiene identificadores de pasaje ni comparaciones de página.
+- `RRE_TOPIC_BOOSTS=0` sigue anulando el bloque, para medir.
+
+**Resultado:**
+- **R@5 DEV = 0.806** (sin pérdidas; B2‑CAT‑003 se mantiene). En 60 de 62 consultas el paquete es idéntico; en B2‑EXC‑005 (DICT y LLM) solo cambia el orden dentro del top‑5 y sigue acertando. Detalle en `data/eval/f5_reglas_rre_2026_12_02/resultados.json`.
+- **Consulta de conducta** «insult to the opponent after mate in ne-waza outside the contest area»:
+  - antes, el top‑8 no tenía ni el Art. 11 (P160/P161) ni el Art. 5 (P151);
+  - ahora P160 y P161 conservan su puntuación (0,112, la misma que sin reglas) y P151 sube por la regla del área de combate;
+  - los gestos siguen atenuados.
+- Los 11 tests barrera pasan.
+- `pytest -k "not test_voice_field_lookup"`: **1055 pasan, 0 fallan** (27 tests nuevos).
+
+**Queda fuera de F5** (fuera del bloque pedido; se proponen para una fase posterior):
+- `rre_engine.py` mantiene la regla de puntuación lateral (P168/P169 del Art. 15);
+- y la tabla `f1_to_sec2` de plantillas F1.3, que responde a una página pedida explícitamente en la consulta.
+
+### F6 — sin estado compartido en el enrutado del asistente (`fix/f6-concurrencia-ada`, sobre F5)
+
+Archivos: `src/ada_assistant.py` y `src/llm_provider.py`. Test nuevo: `tests/test_ada_concurrency.py`. Se adaptan `tests/test_llm_compact_retry_deadline.py`, `tests/test_llm_truncation_diagnostics.py` y `tests/test_multi_event_decomposition.py`.
+
+**Problema (M2), reproducido con el código anterior.** Una consulta simple lanzada mientras otra multi‑evento recorría la cascada analítica salió por **`gemini-flash-latest`** en lugar de `flash-lite`. Además heredó la política `manual`, es decir, sin Groq de respaldo. La causa es que el gestor compartido (caché de Streamlit) y el asistente se mutaban durante la cascada (`gemini_model`, `fallback_policy`, `_active_analytical_routing`, `_llm_deadline`). El plazo global podía además ponerse a `None` cuando terminaba otra consulta.
+
+**Cambio:**
+- **`generate_with_fallback(..., gemini_model=None, fallback_policy=None)`.** El modelo y la política valen solo para esa llamada. `_get_client` crea el cliente con ese modelo, y el gestor no cambia nunca.
+- **`_invoke_with_adaptive_routing(..., analytical, deadline)`** recibe el enrutado y el plazo como parámetros. Los candidatos se llaman con `gemini_model=cand, fallback_policy="manual"`.
+- **`_call_llm(prompt, analytical=None)`:** el plazo global es una variable local que pasa a `_call_analysis_llm`. El reintento compacto ya no conmuta un atributo: recibe `analytical=False` si la cascada ya había caído al modelo base.
+- **`analyze_situation`** marca el enrutado multi‑evento en un `ContextVar`, que es propio de cada hilo o petición. `_call_llm` conserva su firma `(prompt)`, que usan los ~80 sustitutos de prueba.
+- Se eliminan `_active_analytical_routing` y `_llm_deadline` de la instancia.
+
+**Tests:**
+- generar con modelo y política por llamada sin mutar el gestor;
+- dos consultas multi‑evento retenidas dentro de la cascada mientras cuatro simples se resuelven en paralelo, cada una con su modelo;
+- `ContextVar` aislado por hilo;
+- cuatro análisis simultáneos, cada uno con su plazo.
+
+Con el código anterior fallan los 4.
+
+- `pytest -k "not test_voice_field_lookup"`: **1059 pasan, 0 fallan** (4 tests nuevos).
+- **Sin cambio de comportamiento en una sola consulta:** mismos modelos, misma cascada, mismos plazos y mismo `meta`.
+
 ## 2sexies. Commits por fase (para ejecutar a mano en PowerShell)
 
-El permiso de la sesión bloqueó `git commit`. Las versiones de los archivos de `src/` que cambian en más de una fase están en `.git/ijf-fases/<fase>/`; git no versiona esa carpeta. Cada versión es exactamente la que pasó `pytest` en su fase.
+Los commits de test, F1, F2, F1b, F3, F4a, F4b y docs ya están hechos en la rama `fix/f4b-trazabilidad-poda` (`7cfae09`). Quedan F5, F6, este informe y la integración en `main`.
+
+Las versiones verificadas están en `.git/ijf-fases/<fase>/`, que git no versiona. Cada una es exactamente la que pasó `pytest` en su fase:
 
 | Fase | Archivo | SHA‑256 |
 |---|---|---|
-| F1 | `llm_provider.py` / `ada_assistant.py` | `6031fd03…` / `fe8b82ec…` |
-| F2 | `llm_provider.py` (`ada_assistant.py` = F1) | `69850bbb…` |
-| F1b | `usage_tracker.py` | `9184135a…` |
-| F3 | `llm_provider.py` / `ada_assistant.py` | `350f1b30…` / `a37507d9…` |
-| F4a | `llm_provider.py` / `ada_assistant.py` | `0d71fa06…` / `04b33002…` |
-| F4b | `answer_verification.py` / `usage_tracker.py` | `5ab7581c…` / `319e5b12…` |
+| F5 | `rre_engine.py` / `normative_ontology.py` | `8814ddcc…` / `156e62a2…` |
+| F6 | `ada_assistant.py` / `llm_provider.py` | `448affbf…` / `6d691a13…` |
 
-Antes de empezar, el árbol tiene el estado final (F4b). Todas las ramas apuntan a `c04b916`, así que cambiar de rama no altera los archivos. Desde `C:\PROYECTOS\IJF-SOR-Assistant`, en este orden:
+Antes de empezar, el árbol tiene el estado final (F6). Las ramas `fix/f5-limpieza-reglas-rre` y `fix/f6-concurrencia-ada` apuntan a `7cfae09`, así que cambiar de rama no altera los archivos. Los archivos de F5 y de F6 no se solapan. Desde `C:\PROYECTOS\IJF-SOR-Assistant`, en este orden:
 
 ```powershell
-# 0. Test de enrutado (base de F1)
-git switch fix/test-enrutado-analitico
-git add tests/test_multi_event_decomposition.py
-git commit -m "test(ada): align analytical routing test with gemini-flash-latest first" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+# 1. F5 - reglas del RRE por articulo y concepto (sin pid ni pagina fija)
+git switch fix/f5-limpieza-reglas-rre
+Copy-Item .git/ijf-fases/F5/rre_engine.py, .git/ijf-fases/F5/normative_ontology.py src/ -Force
+git add src/rre_engine.py src/normative_ontology.py tests/test_rre_structural_anchors.py data/eval/f5_reglas_rre_2026_12_02/resultados.json
+git commit -m "refactor(rre): F5 replace fixed page/passage topic rules with structural article+concept anchors" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
-# 1. F1 - diagnostico de truncado
-git branch -f fix/f1-diagnostico-truncado HEAD
-git switch fix/f1-diagnostico-truncado
-Copy-Item .git/ijf-fases/F1/llm_provider.py, .git/ijf-fases/F1/ada_assistant.py src/ -Force
-git add src/llm_provider.py src/ada_assistant.py tests/test_llm_truncation_diagnostics.py
-git commit -m "feat(llm,ada): F1 truncation diagnostics (finish_reason, per-call timing, DIG-00_TRUNCADO)" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+# 2. F6 - modelo, politica, plazo y enrutado por llamada (sin estado compartido)
+git branch -f fix/f6-concurrencia-ada HEAD
+git switch fix/f6-concurrencia-ada
+Copy-Item .git/ijf-fases/F6/ada_assistant.py, .git/ijf-fases/F6/llm_provider.py src/ -Force
+git add src/ada_assistant.py src/llm_provider.py tests/test_ada_concurrency.py tests/test_llm_compact_retry_deadline.py tests/test_llm_truncation_diagnostics.py tests/test_multi_event_decomposition.py
+git commit -m "fix(ada,llm): F6 per-call model, fallback policy, deadline and routing; no shared state mutation" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
-# 2. F2 - presupuesto de salida y orden del esquema
-git branch -f fix/f2-presupuesto-esquema HEAD
-git switch fix/f2-presupuesto-esquema
-Copy-Item .git/ijf-fases/F2/llm_provider.py src/ -Force
-git add src/llm_provider.py tests/test_llm_output_budget.py
-git commit -m "feat(llm): F2 configurable output budget, thinking budget, timeouts and schema propertyOrdering" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+# 3. Informe actualizado (F5/F6)
+git add docs/audits/AUDITORIA_TRUNCADO_RRE_VERIFICADOR_2026-12-02.md
+git commit -m "docs(audit): F5/F6 results and commit/merge commands" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
-# 3. F1b - observabilidad en usage_metrics.json
-git branch -f fix/f1b-observabilidad-usage HEAD
-git switch fix/f1b-observabilidad-usage
-Copy-Item .git/ijf-fases/F1b/usage_tracker.py src/ -Force
-git add src/usage_tracker.py tests/test_usage_diagnostics.py
-git commit -m "feat(usage): F1b persist per-query diagnostics in usage_metrics.json" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
-
-# 4. F3 - reintento compacto y plazo global
-git branch -f fix/f3-reintento-compacto-y-plazo-global HEAD
-git switch fix/f3-reintento-compacto-y-plazo-global
-Copy-Item .git/ijf-fases/F3/llm_provider.py, .git/ijf-fases/F3/ada_assistant.py src/ -Force
-git add src/llm_provider.py src/ada_assistant.py tests/test_llm_compact_retry_deadline.py tests/test_llm_schema_rigor.py tests/test_dig_v3_fixes.py
-git commit -m "feat(ada,llm): F3 compact retry on MAX_TOKENS and global analysis deadline" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
-
-# 5. F4a - presupuesto y plazo propios del verificador V4 + timeouts (N1)
-git branch -f fix/f4a-verificador-presupuesto-timeout HEAD
-git switch fix/f4a-verificador-presupuesto-timeout
-Copy-Item .git/ijf-fases/F4a/llm_provider.py, .git/ijf-fases/F4a/ada_assistant.py src/ -Force
-git add src/llm_provider.py src/ada_assistant.py tests/test_verifier_budget_and_timeouts.py
-git commit -m "feat(ada,llm): F4a V4 verifier own output budget and deadline; classify read timeouts as TEMPORARY" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
-
-# 6. F4b - trazabilidad de la poda V4 y referencias normativas en la capa 1c
-git branch -f fix/f4b-trazabilidad-poda HEAD
-git switch fix/f4b-trazabilidad-poda
-Copy-Item .git/ijf-fases/F4b/answer_verification.py, .git/ijf-fases/F4b/usage_tracker.py src/ -Force
-git add src/answer_verification.py src/usage_tracker.py tests/test_verification_prune_trace.py
-git commit -m "feat(verification,usage): F4b prune layer trace, summary_trace and normative locators in layer 1c" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
-
-# 7. Informe y resultados A/B
-git add docs/audits/AUDITORIA_TRUNCADO_RRE_VERIFICADOR_2026-12-02.md data/eval/ab_max_tokens_2026_12_02/resultados.json
-git commit -m "docs(audit): truncation/RRE/verifier audit, production evidence and A/B 4096 vs 8192" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
-
-# Comprobacion final: src/ y tests/ sin cambios pendientes
+# 4. Comprobacion de la rama final (debe dar 0 fallos)
 git status --short src tests
-git log --oneline -9
+git log --oneline -12
+python -m pytest tests -k "not test_voice_field_lookup" -q
 ```
 
-Cada rama contiene la anterior: test → F1 → F2 → F1b → F3 → F4a → F4b (+ docs). `git status` no quedará vacío del todo porque siguen los archivos sin seguimiento que ya existían antes (`data/eval/*`, `experiments/*`, otras auditorías, `CLAUDE.local.md`); no forman parte de esta misión.
+Cada rama contiene la anterior: test → F1 → F2 → F1b → F3 → F4a → F4b (+ docs) → F5 → F6 (+ docs). `git status` mostrará todavía los archivos sin seguimiento que ya existían antes (`data/eval/*`, `experiments/*`, otras auditorías, `CLAUDE.local.md`). No forman parte de esta misión.
 
-**Activación en producción** (decisión del Product Owner; ningún cambio llega a producción sin despliegue autorizado): `LLM_MAX_OUTPUT_TOKENS=8192` en el entorno. Los valores por defecto de F3/F4 (plazo de 90 s, verificador 8192/35 s/60 s) se aplican al desplegar el código.
+**Paso final: integrar en `main`.** Requiere la aprobación expresa del Product Owner, porque `main` es producción. Antes conviene la revisión del `git diff` por el auditor QA (§1 de CLAUDE.md).
+
+```powershell
+# 5. Revisar el diff completo contra main (QA)
+git diff --stat main...fix/f6-concurrencia-ada
+
+# 6. Integrar con un commit de merge (rama protegida: nunca commits directos en main)
+git switch main
+git pull --ff-only
+git merge --no-ff fix/f6-concurrencia-ada -m "merge: F1-F6 truncation diagnostics, output budget, compact retry and deadline, V4 verifier, RRE structural anchors, ADA concurrency" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+python -m pytest tests -k "not test_voice_field_lookup" -q
+
+# 7. Publicar main (solo con autorizacion; el despliegue en Oracle Cloud es un paso aparte)
+git push origin main
+```
+
+Si `git pull --ff-only` trae cambios nuevos de `main`, se debe repetir `pytest` en la rama antes del merge.
+
+**Activación en producción** (decisión del Product Owner; nada llega a producción sin despliegue autorizado):
+- `LLM_MAX_OUTPUT_TOKENS=8192` en el entorno.
+- Los valores por defecto de F3/F4 se aplican al desplegar el código: plazo de 90 s y verificador con 8192 tokens, 35 s por llamada y 60 s en total.
+- F5 y F6 no necesitan variables nuevas.
 
 ## 3. Plan de refactorización (ramas `fix/*`, ≤3 archivos de `src/` por fase, `pytest tests` en cada una)
 
@@ -258,7 +316,7 @@ Cada rama contiene la anterior: test → F1 → F2 → F1b → F3 → F4a → F4
 | **F2 Presupuesto de salida** | `llm_provider.py` | `maxOutputTokens` y `thinkingBudget` configurables por entorno (`LLM_MAX_OUTPUT_TOKENS`, `LLM_THINKING_BUDGET`); valores por defecto actuales para no cambiar comportamiento hasta autorizar. Reordenar el esquema: `answerability`, `evidence_quotes`, `citations` y `summary` **primero**; `extended_analysis` al final (`propertyOrdering`). | Test del payload generado (sin red). A/B solo con Gemini, con autorización aparte. |
 | **F3 Reintento inteligente** | `ada_assistant.py` | Si el primer intento trunca, el reintento usa un contrato **compacto** (límite por campo, `extended_analysis` breve) en vez de repetir el prompt. Plazo global por consulta (p. ej. 60 s) que corta la cascada de modelos. | Tests con mocks: truncado → 2.º prompt distinto; plazo agotado → abstención controlada sin esperar más. |
 | **F4 Verificador** | `answer_verification.py`, `ada_assistant.py` | Veredicto en lotes o con `n` + booleanos compactos; mismo control de `finish_reason`; trazar en `rec` por qué se vació el `summary`. Sin tocar DIG‑05/09. | Tests V4 existentes + caso de veredicto parcial por truncado. |
-| **F5 Reglas fijas RRE** | `rre_engine.py` | Medir antes con `RRE_TOPIC_BOOSTS=0` sobre benchmark dev (no `test_sealed`). Retirar las atenuaciones por rango de página (A3) y sustituirlas por señales genéricas (encabezado/artículo vía `normative_ontology`). | `scripts/eval_r1_channel_champions.py` y la batería de golden sin LLM; R@5 sin pérdidas. |
-| **F6 Concurrencia** | `ada_assistant.py` | Pasar modelo y política por llamada en lugar de mutar `llm_manager`. | Test con dos hilos y mocks. |
+| **F5 Reglas fijas RRE** (hecho, §2octies) | `rre_engine.py`, `normative_ontology.py` | Medir antes con `RRE_TOPIC_BOOSTS=0` sobre benchmark dev (no `test_sealed`). Retirar las atenuaciones por rango de página (A3) y sustituirlas por señales genéricas (encabezado/artículo vía `normative_ontology`). | `scripts/eval_r1_channel_champions.py` y la batería de golden sin LLM; R@5 sin pérdidas. |
+| **F6 Concurrencia** (hecho, §2octies) | `ada_assistant.py`, `llm_provider.py` | Pasar modelo y política por llamada en lugar de mutar `llm_manager`. | Test con dos hilos y mocks. |
 
 Antes de F1: corregir las páginas esperadas de la batería de 28 consultas (A4) y extraer de producción, **con aprobación SSH**, `llm_meta` y `verification` de esas consultas para confirmar las hipótesis C4 y A2.
