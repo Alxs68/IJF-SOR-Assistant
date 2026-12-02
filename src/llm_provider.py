@@ -86,6 +86,9 @@ def _env_int(name: str, default: Optional[int], minimum: int = 0) -> Optional[in
     return val if val >= minimum else default
 
 
+env_int = _env_int   # uso publico (p. ej. presupuesto del verificador V4 en ada_assistant)
+
+
 def max_output_tokens(provider: str = "Gemini") -> int:
     base = _env_int("LLM_MAX_OUTPUT_TOKENS", DEFAULT_MAX_OUTPUT_TOKENS, minimum=1)
     if provider == "Groq":
@@ -131,9 +134,11 @@ def is_truncated(finish_reason: Optional[str]) -> bool:
 
 class LLMProviderError(Exception):
     """Base exception for LLM provider errors."""
-    def __init__(self, message: str, error_type: str, retry_after: Optional[int] = None, status_code: Optional[int] = None):
+    def __init__(self, message: str, error_type: str, retry_after: Optional[int] = None, status_code: Optional[int] = None,
+                 is_timeout: bool = False):
         super().__init__(message)
-        self.error_type = error_type  # 'QUOTA', 'AUTH', 'NOT_FOUND', 'TEMPORARY', 'CONTENT', 'CONFIG'
+        self.is_timeout = is_timeout  # N1 (F4a): timeout de conexion o de lectura (error_type sigue siendo TEMPORARY)
+        self.error_type = error_type  # 'QUOTA', 'AUTH', 'NOT_FOUND', 'TEMPORARY', 'CONTENT', 'CONFIG', 'DEADLINE'
         self.retry_after = retry_after
         self.status_code = status_code
 
@@ -165,7 +170,11 @@ class GeminiClient(BaseLLMClient):
         super().__init__(api_key=key, model=mod)
 
     def generate(self, prompt: str, system_prompt: Optional[str] = None, json_mode: bool = False,
-                 json_schema: bool = False, timeout: Optional[float] = None) -> str:
+                 json_schema: bool = False, timeout: Optional[float] = None,
+                 max_output_tokens_override: Optional[int] = None,
+                 thinking_budget_override: Optional[int] = None) -> str:
+        """*_override (F4a): presupuesto propio de una llamada concreta (p. ej. el verificador V4); sin ellos se usan
+        LLM_MAX_OUTPUT_TOKENS / LLM_THINKING_BUDGET."""
         if not self.api_key:
             raise LLMProviderError("Clave GEMINI_API_KEY ausente o no configurada.", error_type="AUTH")
 
@@ -183,10 +192,10 @@ class GeminiClient(BaseLLMClient):
             "generationConfig": {
                 "temperature": 0.1,
                 "topP": 0.95,
-                "maxOutputTokens": max_output_tokens("Gemini")
+                "maxOutputTokens": max_output_tokens_override or max_output_tokens("Gemini")
             }
         }
-        budget = thinking_budget()
+        budget = thinking_budget_override if thinking_budget_override is not None else thinking_budget()
         if budget is not None:
             payload["generationConfig"]["thinkingConfig"] = {"thinkingBudget": budget}
         if json_mode:
@@ -262,7 +271,12 @@ class GeminiClient(BaseLLMClient):
 
             raise LLMProviderError(f"Error Gemini HTTP {code}: {msg}", error_type=err_type, retry_after=retry_after, status_code=code)
         except urllib.error.URLError as e:
+            if isinstance(e.reason, TimeoutError):
+                raise LLMProviderError(f"Tiempo de espera agotado con Gemini: {e.reason}", error_type="TEMPORARY", is_timeout=True)
             raise LLMProviderError(f"Error de conexión con Gemini: {e.reason}", error_type="TEMPORARY")
+        except TimeoutError as e:
+            # N1: un timeout durante la lectura de la respuesta no es URLError; antes caia en CONTENT.
+            raise LLMProviderError(f"Tiempo de espera agotado con Gemini: {e}", error_type="TEMPORARY", is_timeout=True)
         except Exception as e:
             raise LLMProviderError(f"Fallo inesperado de Gemini: {e}", error_type="CONTENT")
 
@@ -366,7 +380,11 @@ class GroqClient(BaseLLMClient):
 
             raise LLMProviderError(f"Error Groq HTTP {code}: {msg}", error_type=err_type, retry_after=retry_after, status_code=code)
         except urllib.error.URLError as e:
+            if isinstance(e.reason, TimeoutError):
+                raise LLMProviderError(f"Tiempo de espera agotado con Groq: {e.reason}", error_type="TEMPORARY", is_timeout=True)
             raise LLMProviderError(f"Error de conexión con Groq: {e.reason}", error_type="TEMPORARY")
+        except TimeoutError as e:
+            raise LLMProviderError(f"Tiempo de espera agotado con Groq: {e}", error_type="TEMPORARY", is_timeout=True)
         except Exception as e:
             raise LLMProviderError(f"Fallo inesperado de Groq: {e}", error_type="CONTENT")
 
@@ -553,6 +571,8 @@ class MultiProviderLLMManager:
             except LLMProviderError as e:
                 call["secs"] = round(time.time() - t0, 2)
                 call["error_type"] = e.error_type
+                if getattr(e, "is_timeout", False):
+                    call["timeout"] = True
                 meta["errors"][prov] = {
                     "error_type": e.error_type,
                     "message": str(e),

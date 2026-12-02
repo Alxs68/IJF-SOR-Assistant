@@ -26,7 +26,20 @@ from corpus_config import get_active_corpus_config
 import time
 from llm_provider import (MultiProviderLLMManager, is_truncated as _is_truncated, query_budget_secs as _query_budget_secs,
                           request_timeout as _request_timeout, remaining_secs as _remaining_secs,
-                          MIN_CALL_SECS as _MIN_CALL_SECS)
+                          MIN_CALL_SECS as _MIN_CALL_SECS, env_int as _env_int)
+# F4a: presupuesto y plazos PROPIOS del verificador V4 (su veredicto JSON juzga cada frase; un veredicto cortado deja
+# frases sin juicio y la verificacion cae al modo REDUCIDA). Ajustables por entorno.
+VERIFIER_DEFAULT_MAX_OUTPUT_TOKENS = 8192
+VERIFIER_DEFAULT_TIMEOUT_SECS = 35
+VERIFIER_DEFAULT_TOTAL_SECS = 60
+
+
+def verifier_budget():
+    """(max_output_tokens, thinking_budget|None, timeout_por_llamada, plazo_total) del verificador V4."""
+    return (_env_int("ADA_VERIFIER_MAX_OUTPUT_TOKENS", VERIFIER_DEFAULT_MAX_OUTPUT_TOKENS, minimum=1),
+            _env_int("ADA_VERIFIER_THINKING_BUDGET", None, minimum=0),
+            _env_int("ADA_VERIFIER_TIMEOUT_SECS", VERIFIER_DEFAULT_TIMEOUT_SECS, minimum=1),
+            _env_int("ADA_VERIFIER_TOTAL_SECS", VERIFIER_DEFAULT_TOTAL_SECS, minimum=1))
 
 from response_structurer import (
     StructuredAnswer,
@@ -1964,11 +1977,30 @@ class ArbitrationDecisionAssistant:
         Cualquier error se propaga: answer_verification activa entonces el modo degradado."""
         from llm_provider import GeminiClient
         client = GeminiClient(model=_v4.verifier_model())
-        text = client.generate(prompt, json_mode=True)
-        usage = dict(getattr(client, "last_usage", {}) or {})
+        max_out, thinking, timeout, total = verifier_budget()
+        deadline = time.time() + total
+        usage, attempts = {}, []
+        text = None
+        for attempt in range(2):
+            left = deadline - time.time()
+            if attempt and left < _MIN_CALL_SECS:
+                break
+            # Reintento (F4a) solo si el veredicto se corto: doble presupuesto de salida, dentro del plazo total.
+            budget = max_out if attempt == 0 else min(max_out * 2, 32768)
+            text = client.generate(prompt, json_mode=True, timeout=min(float(timeout), max(1.0, left)),
+                                   max_output_tokens_override=budget, thinking_budget_override=thinking)
+            last = dict(getattr(client, "last_usage", {}) or {})
+            for k, v in last.items():
+                if isinstance(v, (int, float)):
+                    usage[k] = usage.get(k, 0) + v
+            finish = getattr(client, "last_finish_reason", None)
+            attempts.append({"max_output_tokens": budget, "finish_reason": finish})
+            if not _is_truncated(finish):
+                break
         # F1: el veredicto truncado deja frases sin juicio (modo REDUCIDA); queda registrado en verification.verifier.
-        usage["finish_reason"] = getattr(client, "last_finish_reason", None)
+        usage["finish_reason"] = attempts[-1]["finish_reason"] if attempts else None
         usage["truncated"] = _is_truncated(usage["finish_reason"])
+        usage["attempts"] = attempts
         return text, usage, getattr(client, "last_model_version", None) or client.model
 
     def _decision_integrity_gate(self) -> DecisionIntegrityGate:
