@@ -1,9 +1,11 @@
 {
   "chars": {
     "max": 89831,
-    "median": 817,
     "min": 23,
-    "p90": 3108
+    "n": 271,
+    "p50": 817,
+    "p90": 3108,
+    "p99": 8782
   },
   "excluded_v1_units": {
     "CABECERA_DE_PAGINA": 264,
@@ -13,6 +15,137 @@
   "max_pages_per_unit": 40,
   "merged_continuations": 171,
   "multi_page_units": 80,
+  "non_normative_units": [
+    {
+      "article_label": "H1.1",
+      "pages": 40,
+      "reason": "CONTROL_DOCUMENTAL_HISTORIAL_DE_VERSIONES",
+      "tokens": 20277,
+      "unit_id": "AU2-P259-001"
+    }
+  ],
+  "normative_units": 270,
+  "normative_units_over_240_tokens": 117,
+  "relations": {
+    "cross_refs": {
+      "by_resolution": {
+        "NO_APLICA_FIGURA": 139,
+        "RESUELTA": 64,
+        "RESUELTA_INICIO_DE_APENDICE": 14,
+        "RESUELTA_POR_PREFIJO": 2
+      },
+      "by_type": {
+        "APPENDIX": 15,
+        "APPENDIX_SECTION": 9,
+        "ARTICLE": 33,
+        "FIGURE": 139,
+        "SECTION": 22,
+        "TABLE": 1
+      },
+      "crossing_page_break": 0,
+      "new_vs_v1": 15,
+      "new_vs_v1_by_type": {
+        "APPENDIX": 14,
+        "ARTICLE": 1
+      },
+      "new_vs_v1_crossing_page_break": 0,
+      "units_with": 65,
+      "v1_lost": 0,
+      "v1_retained": 204,
+      "v1_total": 204,
+      "v2_total": 219
+    },
+    "exception_markers": {
+      "by_marker": {
+        "although": 4,
+        "can only": 7,
+        "does not apply": 1,
+        "except": 14,
+        "exception": 5,
+        "exceptions": 6,
+        "however": 19,
+        "nevertheless": 2,
+        "no score or penalty": 1,
+        "only if": 7,
+        "only when": 1,
+        "provided that": 3,
+        "subject to": 10,
+        "unless": 17,
+        "will not be awarded if": 1
+      },
+      "crossing_page_break": 0,
+      "new_vs_v1": 15,
+      "new_vs_v1_crossing_page_break": 0,
+      "units_with": 59,
+      "v1_lost": 0,
+      "v1_retained": 83,
+      "v1_total": 83,
+      "v2_total": 98
+    },
+    "knowledge_graph": {
+      "edges": 68,
+      "edges_found_in_v2": 29,
+      "edges_not_found_by_reason": {
+        "ENCABEZADO_DE_ARTICULO_VECINO_EN_LA_PAGINA": 6,
+        "ETIQUETA_JERARQUICA_EN_ENCABEZADO": 15,
+        "NO_DETECTADA_EN_V2": 1,
+        "ORIGEN_NO_NORMATIVO": 15,
+        "REMISION_DE_OTRA_UNIDAD_DE_LA_MISMA_PAGINA": 2
+      },
+      "edges_unmapped_to_v2_units": 0,
+      "relation_types": {
+        "references_article": 68
+      },
+      "v2_resolved_unit_pairs": 75,
+      "v2_unit_pairs_not_in_kg": 50,
+      "v2_unit_pairs_not_in_kg_crossing_page_break": 0
+    },
+    "non_normative_units": 1,
+    "normative_units": 270,
+    "prohibition_markers": {
+      "by_kind": {
+        "PROHIBITION": 57,
+        "SANCTION": 208
+      },
+      "by_marker": {
+        "disqualification": 7,
+        "disqualified": 11,
+        "forbidden": 9,
+        "hansoku make": 1,
+        "hansoku-make": 81,
+        "not allowed": 23,
+        "prohibited": 25,
+        "shido": 108
+      },
+      "crossing_page_break": 0,
+      "units_with": 56,
+      "v1_total": 0,
+      "v2_total": 265
+    }
+  },
+  "search_windows": {
+    "overlap_tokens": 40,
+    "threshold_tokens": 240,
+    "tokens": {
+      "max": 220,
+      "min": 41,
+      "n": 441,
+      "p50": 220,
+      "p90": 220,
+      "p99": 220
+    },
+    "total": 441,
+    "units_with_windows": 117,
+    "window_tokens": 220
+  },
+  "tokens_normative_units": {
+    "max": 2714,
+    "min": 7,
+    "n": 270,
+    "p50": 185,
+    "p90": 777,
+    "p99": 1901
+  },
   "unit_types": {
     "ARTICLE": 258,
     "SECTION_INTRO": 13

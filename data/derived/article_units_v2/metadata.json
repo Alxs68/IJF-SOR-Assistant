@@ -1,15 +1,27 @@
 {
   "build_command": "python scripts/build_clean_units.py --overwrite",
   "description": "Unidades limpias de recuperacion: sin cabeceras ni portadas vacias y sin articulos partidos por salto de pagina. No es fuente normativa; cada segmento es un corte literal de la pagina.",
-  "id_scheme": "AU2-P<page>-<seq>: hereda el sufijo de la primera unidad v1 que la compone",
+  "id_scheme": "AU2-P<page>-<seq>: hereda el sufijo de la primera unidad v1; ventanas <unit_id>-W<nn>",
   "input_corpus": "data/processed/rebuild_2026_08_corrected/passages_candidate.json",
   "input_corpus_file_sha256": "7d4634288997404278e26a5885e5eeedfa707742072b9fa4178e3f56ccc1167b",
+  "input_knowledge_graph": "data/processed/rebuild_2026_08_corrected/knowledge_graph_candidate.json",
+  "input_knowledge_graph_file_sha256": "95d5a67936cf48d3bc79b69bf370bb1a83a255f938a7322e0dae256450dde215",
   "input_v1_units": "data/derived/article_units_v1/units.jsonl",
   "input_v1_units_file_sha256": "9c54a9fd8194d9c0895ee457cce7460db5d9ec24d3b5169ac13efdccc945f5f1",
+  "non_normative_label_prefixes": {
+    "H1": "CONTROL_DOCUMENTAL_HISTORIAL_DE_VERSIONES"
+  },
   "normative_status": "DERIVADA_NO_NORMATIVA",
   "processor": "sor_clean_unit_builder",
-  "processor_version": "1.0.0",
+  "processor_version": "1.1.0",
+  "search_windows": {
+    "overlap_tokens": 40,
+    "threshold_tokens": 240,
+    "window_tokens": 220
+  },
   "segment_joiner": "salto de linea solo si el corte anterior no termina en uno",
+  "tokenizer": "sentence-transformers/all-MiniLM-L6-v2 tokenizer.json (sin truncado ni especiales)",
+  "tokenizer_file_sha256": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037",
   "unit_fields": [
     "article_label",
     "build_method",
@@ -17,16 +29,35 @@
     "exception_markers",
     "heading",
     "inclusion_reason",
+    "is_normative",
     "merged_continuations",
+    "non_normative_reason",
     "normative_status",
     "original_passage_ids",
     "pages",
+    "prohibition_markers",
     "relation_to_official",
+    "search_window_ids",
     "segments",
     "text",
     "text_sha256",
+    "token_count",
     "unit_id",
     "unit_type",
     "v1_non_segmentation_reasons"
+  ],
+  "window_fields": [
+    "article_label",
+    "char_end",
+    "char_start",
+    "normative_status",
+    "original_passage_ids",
+    "pages",
+    "text",
+    "text_sha256",
+    "token_end",
+    "token_start",
+    "unit_id",
+    "window_id"
   ]
 }
