@@ -475,12 +475,12 @@ class MultiProviderLLMManager:
             }
         }
 
-    def _get_client(self, provider_name: str) -> BaseLLMClient:
+    def _get_client(self, provider_name: str, gemini_model: Optional[str] = None) -> BaseLLMClient:
         prov = provider_name.capitalize()
         if prov == "Groq":
             return GroqClient(api_key=self.groq_api_key, model=self.groq_model)
         elif prov == "Gemini":
-            return GeminiClient(api_key=self.gemini_api_key, model=self.gemini_model)
+            return GeminiClient(api_key=self.gemini_api_key, model=gemini_model or self.gemini_model)
         else:
             raise ValueError(f"Proveedor desconocido: '{provider_name}'")
 
@@ -490,18 +490,23 @@ class MultiProviderLLMManager:
         system_prompt: Optional[str] = None,
         json_mode: bool = False,
         json_schema: bool = False,
-        deadline: Optional[float] = None
+        deadline: Optional[float] = None,
+        gemini_model: Optional[str] = None,
+        fallback_policy: Optional[str] = None
     ) -> Tuple[Optional[str], Dict[str, Any]]:
         """
         Executes generation following the configured provider and fallback policy.
         deadline (F3, epoch en segundos, opcional): ninguna llamada se inicia con menos de MIN_CALL_SECS restantes y
         el timeout de cada llamada se recorta al tiempo restante. Sin deadline, comportamiento anterior.
+        gemini_model / fallback_policy (F6, opcionales): modelo Gemini y politica de fallback SOLO para esta llamada.
+        El gestor es compartido entre consultas concurrentes, asi que nunca se muta su configuracion por llamada.
         Returns:
             Tuple of (generated_text, execution_metadata)
         """
+        policy = fallback_policy or self.fallback_policy
         meta = {
             "primary_provider": self.primary_provider,
-            "fallback_policy": self.fallback_policy,
+            "fallback_policy": policy,
             "attempted_providers": [],
             "successful_provider": None,
             "successful_model": None,
@@ -517,18 +522,18 @@ class MultiProviderLLMManager:
         # Candidate order
         candidates = [self.primary_provider]
         alternate = "Groq" if self.primary_provider == "Gemini" else "Gemini"
-        if self.fallback_policy == "automatic":
+        if policy == "automatic":
             candidates.append(alternate)
 
         for i, prov in enumerate(candidates):
             meta["attempted_providers"].append(prov)
-            client = self._get_client(prov)
+            client = self._get_client(prov, gemini_model=gemini_model)
 
             # Check key availability beforehand
             if not client.api_key:
                 err_msg = f"Clave de API ausente para {prov}."
                 meta["errors"][prov] = {"error_type": "AUTH", "message": err_msg}
-                if i == 0 and self.fallback_policy == "automatic":
+                if i == 0 and policy == "automatic":
                     meta["fallback_attempted"] = True
                     meta["fallback_reason"] = f"Clave ausente en {prov}"
                     continue
@@ -581,7 +586,7 @@ class MultiProviderLLMManager:
                 }
 
                 # In automatic mode, any failure of primary provider triggers fallback to secondary provider
-                if self.fallback_policy == "automatic" and i == 0:
+                if policy == "automatic" and i == 0:
                     meta["fallback_attempted"] = True
                     meta["fallback_reason"] = f"{e.error_type} en {prov}: {e}"
                     continue

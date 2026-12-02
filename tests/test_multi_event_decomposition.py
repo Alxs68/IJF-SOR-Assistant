@@ -501,28 +501,23 @@ def test_adaptive_model_routing_escalates_multi_event_and_keeps_simple_on_lite(m
     called_models: list[str] = []
 
     def _mock_generate(prompt: str, **kwargs):
-        called_models.append(mgr.gemini_model)
+        called_models.append(kwargs.get("gemini_model") or mgr.gemini_model)
         return json.dumps({"summary": "ok", "answerability": "RESPALDADA"}), {
             "successful_provider": "Gemini",
-            "successful_model": mgr.gemini_model,
+            "successful_model": kwargs.get("gemini_model") or mgr.gemini_model,
             "token_usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
         }
 
     monkeypatch.setattr(mgr, "generate_with_fallback", _mock_generate)
 
     # 1. Consulta simple / traduccion: mantiene modelo ligero
-    ada._active_analytical_routing = False
     _txt1, meta1 = ada._call_llm("simple query")
     assert called_models[-1] == "gemini-flash-lite-latest"
     assert not (meta1.get("analytical_routing") or {}).get("enabled")
 
     # 2. Consulta multi-evento: prioriza gemini-flash-latest
     called_models.clear()
-    ada._active_analytical_routing = True
-    try:
-        _txt2, meta2 = ada._call_llm("complex multi-event prompt")
-    finally:
-        ada._active_analytical_routing = False
+    _txt2, meta2 = ada._call_llm("complex multi-event prompt", analytical=True)
     assert called_models == ["gemini-flash-latest"]
     assert (meta2.get("analytical_routing") or {}).get("selected_model") == "gemini-flash-latest"
     # El modelo configurado del manager debe quedar restaurado tras la llamada
@@ -534,21 +529,17 @@ def test_adaptive_model_routing_escalates_multi_event_and_keeps_simple_on_lite(m
     called_models.clear()
 
     def _mock_fallback(prompt: str, **kwargs):
-        called_models.append(mgr.gemini_model)
-        if mgr.gemini_model in analytical:
+        called_models.append(kwargs.get("gemini_model") or mgr.gemini_model)
+        if (kwargs.get("gemini_model") or mgr.gemini_model) in analytical:
             return None, {"errors": {"Gemini": {"error_type": "QUOTA", "message": "429"}}}
         return json.dumps({"summary": "ok-fallback", "answerability": "RESPALDADA"}), {
             "successful_provider": "Gemini",
-            "successful_model": mgr.gemini_model,
+            "successful_model": kwargs.get("gemini_model") or mgr.gemini_model,
             "token_usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
         }
 
     monkeypatch.setattr(mgr, "generate_with_fallback", _mock_fallback)
-    ada._active_analytical_routing = True
-    try:
-        txt3, meta3 = ada._call_llm("complex multi-event prompt")
-    finally:
-        ada._active_analytical_routing = False
+    txt3, meta3 = ada._call_llm("complex multi-event prompt", analytical=True)
     assert txt3 is not None
     assert called_models == analytical + ["gemini-flash-lite-latest"]
     assert meta3["analytical_routing"]["fallback_to_base"] is True

@@ -87,7 +87,7 @@ def test_analytical_routing_keeps_calls_of_whole_cascade(monkeypatch):
     analytical = list(ArbitrationDecisionAssistant.ANALYTICAL_GEMINI_CANDIDATES)
 
     def _mock(prompt, **kwargs):
-        model = mgr.gemini_model
+        model = kwargs.get("gemini_model") or mgr.gemini_model
         if model in analytical:
             return None, {"errors": {"Gemini": {"error_type": "TEMPORARY"}},
                           "calls": [{"provider": "Gemini", "model": model, "secs": 35.0, "error_type": "TEMPORARY"}]}
@@ -95,11 +95,7 @@ def test_analytical_routing_keeps_calls_of_whole_cascade(monkeypatch):
                       "calls": [{"provider": "Gemini", "model": model, "secs": 2.0, "finish_reason": "STOP"}]}
 
     monkeypatch.setattr(mgr, "generate_with_fallback", _mock)
-    ada._active_analytical_routing = True
-    try:
-        _text, meta = ada._call_llm("multi-event prompt")
-    finally:
-        ada._active_analytical_routing = False
+    _text, meta = ada._call_llm("multi-event prompt", analytical=True)
     assert [c["model"] for c in meta["calls"]] == analytical + ["gemini-flash-lite-latest"]
     assert sum(c["secs"] for c in meta["calls"]) == pytest.approx(35.0 * len(analytical) + 2.0)
 
