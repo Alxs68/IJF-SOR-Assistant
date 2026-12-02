@@ -1,0 +1,2864 @@
+{
+ "descripcion": "F5: recuperacion DEV (benchmark_v2, 62 consultas DICT/LLM de fase11) sin LLM ni test_sealed. 'on' = reglas de tema activas; 'off' = RRE_TOPIC_BOOSTS=0.",
+ "base_7cfae09": {
+  "etiqueta": "baseline 7cfae09",
+  "consultas": 62,
+  "respondibles": 62,
+  "R@5_on": 0.806,
+  "R@5_off": 0.79,
+  "bundle_on": 0.806,
+  "bundle_off": 0.79,
+  "R@5_ganadas_sin_reglas": [],
+  "R@5_perdidas_sin_reglas": [
+   "B2-CAT-003/DICT"
+  ],
+  "bundle_perdidas_sin_reglas": [
+   "B2-CAT-003/DICT"
+  ],
+  "paquetes_cambiados": 10,
+  "estado_cambiado": []
+ },
+ "f5_anclas_estructurales": {
+  "etiqueta": "F5",
+  "consultas": 62,
+  "respondibles": 62,
+  "R@5_on": 0.806,
+  "R@5_off": 0.79,
+  "bundle_on": 0.806,
+  "bundle_off": 0.79,
+  "R@5_ganadas_sin_reglas": [],
+  "R@5_perdidas_sin_reglas": [
+   "B2-CAT-003/DICT"
+  ],
+  "bundle_perdidas_sin_reglas": [
+   "B2-CAT-003/DICT"
+  ],
+  "paquetes_cambiados": 10,
+  "estado_cambiado": []
+ },
+ "paquetes_distintos_base_vs_f5": [
+  {
+   "id": "B2-EXC-005",
+   "form": "DICT",
+   "antes": [
+    "SOR-2026-08-P190-S197",
+    "SOR-2026-08-P199-S211",
+    "SOR-2026-08-P197-S207",
+    "SOR-2026-08-P021-S017",
+    "SOR-2026-08-P202-S220"
+   ],
+   "despues": [
+    "SOR-2026-08-P190-S197",
+    "SOR-2026-08-P199-S211",
+    "SOR-2026-08-P202-S220",
+    "SOR-2026-08-P197-S207",
+    "SOR-2026-08-P021-S017"
+   ],
+   "hit5_antes": true,
+   "hit5_despues": true
+  },
+  {
+   "id": "B2-EXC-005",
+   "form": "LLM",
+   "antes": [
+    "SOR-2026-08-P190-S197",
+    "SOR-2026-08-P199-S211",
+    "SOR-2026-08-P197-S207",
+    "SOR-2026-08-P021-S017",
+    "SOR-2026-08-P202-S220"
+   ],
+   "despues": [
+    "SOR-2026-08-P190-S197",
+    "SOR-2026-08-P199-S211",
+    "SOR-2026-08-P202-S220",
+    "SOR-2026-08-P197-S207",
+    "SOR-2026-08-P021-S017"
+   ],
+   "hit5_antes": true,
+   "hit5_despues": true
+  }
+ ],
+ "rows_f5": [
+  {
+   "id": "B2-CAT-001",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P076-S088",
+     "SOR-2026-08-P075-S086",
+     "SOR-2026-08-P034-S036",
+     "SOR-2026-08-P033-S035",
+     "SOR-2026-08-P036-S040"
+    ],
+    "bundle": [
+     "SOR-2026-08-P076-S088",
+     "SOR-2026-08-P075-S086",
+     "SOR-2026-08-P034-S036",
+     "SOR-2026-08-P033-S035",
+     "SOR-2026-08-P036-S040"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P076-S088",
+     "SOR-2026-08-P075-S086",
+     "SOR-2026-08-P034-S036",
+     "SOR-2026-08-P033-S035",
+     "SOR-2026-08-P036-S040"
+    ],
+    "bundle": [
+     "SOR-2026-08-P076-S088",
+     "SOR-2026-08-P075-S086",
+     "SOR-2026-08-P034-S036",
+     "SOR-2026-08-P033-S035",
+     "SOR-2026-08-P036-S040"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-CAT-001",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P124-S164",
+     "SOR-2026-08-P075-S086",
+     "SOR-2026-08-P076-S088",
+     "SOR-2026-08-P084-S102",
+     "SOR-2026-08-P128-S168"
+    ],
+    "bundle": [
+     "SOR-2026-08-P124-S164",
+     "SOR-2026-08-P075-S086",
+     "SOR-2026-08-P076-S088",
+     "SOR-2026-08-P084-S102",
+     "SOR-2026-08-P128-S168"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P124-S164",
+     "SOR-2026-08-P075-S086",
+     "SOR-2026-08-P076-S088",
+     "SOR-2026-08-P084-S102",
+     "SOR-2026-08-P128-S168"
+    ],
+    "bundle": [
+     "SOR-2026-08-P124-S164",
+     "SOR-2026-08-P075-S086",
+     "SOR-2026-08-P076-S088",
+     "SOR-2026-08-P084-S102",
+     "SOR-2026-08-P128-S168"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-CAT-003",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P188-S196",
+     "SOR-2026-08-P184-S194",
+     "SOR-2026-08-P109-S138",
+     "SOR-2026-08-P113-S145",
+     "SOR-2026-08-P192-S198"
+    ],
+    "bundle": [
+     "SOR-2026-08-P188-S196",
+     "SOR-2026-08-P184-S194",
+     "SOR-2026-08-P109-S138",
+     "SOR-2026-08-P113-S145",
+     "SOR-2026-08-P192-S198",
+     "SOR-2026-08-P175-S191"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P184-S194",
+     "SOR-2026-08-P109-S138",
+     "SOR-2026-08-P192-S198",
+     "SOR-2026-08-P255-S269",
+     "SOR-2026-08-P108-S136"
+    ],
+    "bundle": [
+     "SOR-2026-08-P184-S194",
+     "SOR-2026-08-P109-S138",
+     "SOR-2026-08-P192-S198",
+     "SOR-2026-08-P255-S269",
+     "SOR-2026-08-P108-S136"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "changed": true
+  },
+  {
+   "id": "B2-CAT-003",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P188-S196",
+     "SOR-2026-08-P113-S145",
+     "SOR-2026-08-P115-S149",
+     "SOR-2026-08-P109-S138",
+     "SOR-2026-08-P118-S157"
+    ],
+    "bundle": [
+     "SOR-2026-08-P188-S196",
+     "SOR-2026-08-P113-S145",
+     "SOR-2026-08-P115-S149",
+     "SOR-2026-08-P109-S138",
+     "SOR-2026-08-P118-S157",
+     "SOR-2026-08-P175-S191"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P109-S138",
+     "SOR-2026-08-P113-S145",
+     "SOR-2026-08-P118-S157",
+     "SOR-2026-08-P125-S165",
+     "SOR-2026-08-P111-S142"
+    ],
+    "bundle": [
+     "SOR-2026-08-P109-S138",
+     "SOR-2026-08-P113-S145",
+     "SOR-2026-08-P118-S157",
+     "SOR-2026-08-P125-S165",
+     "SOR-2026-08-P111-S142"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": true
+  },
+  {
+   "id": "B2-CAT-007",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P188-S196",
+     "SOR-2026-08-P055-S070",
+     "SOR-2026-08-P054-S068",
+     "SOR-2026-08-P052-S065",
+     "SOR-2026-08-P066-S079"
+    ],
+    "bundle": [
+     "SOR-2026-08-P188-S196",
+     "SOR-2026-08-P055-S070",
+     "SOR-2026-08-P054-S068",
+     "SOR-2026-08-P052-S065",
+     "SOR-2026-08-P066-S079",
+     "SOR-2026-08-P175-S191"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P055-S070",
+     "SOR-2026-08-P054-S068",
+     "SOR-2026-08-P052-S065",
+     "SOR-2026-08-P066-S079",
+     "SOR-2026-08-P053-S067"
+    ],
+    "bundle": [
+     "SOR-2026-08-P055-S070",
+     "SOR-2026-08-P054-S068",
+     "SOR-2026-08-P052-S065",
+     "SOR-2026-08-P066-S079",
+     "SOR-2026-08-P053-S067"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": true
+  },
+  {
+   "id": "B2-CAT-007",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P188-S196",
+     "SOR-2026-08-P055-S070",
+     "SOR-2026-08-P054-S068",
+     "SOR-2026-08-P052-S065",
+     "SOR-2026-08-P066-S079"
+    ],
+    "bundle": [
+     "SOR-2026-08-P188-S196",
+     "SOR-2026-08-P055-S070",
+     "SOR-2026-08-P054-S068",
+     "SOR-2026-08-P052-S065",
+     "SOR-2026-08-P066-S079",
+     "SOR-2026-08-P175-S191"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P055-S070",
+     "SOR-2026-08-P054-S068",
+     "SOR-2026-08-P052-S065",
+     "SOR-2026-08-P066-S079",
+     "SOR-2026-08-P053-S067"
+    ],
+    "bundle": [
+     "SOR-2026-08-P055-S070",
+     "SOR-2026-08-P054-S068",
+     "SOR-2026-08-P052-S065",
+     "SOR-2026-08-P066-S079",
+     "SOR-2026-08-P053-S067"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": true
+  },
+  {
+   "id": "B2-DIR-005",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P129-S169",
+     "SOR-2026-08-P130-S171",
+     "SOR-2026-08-P124-S165",
+     "SOR-2026-08-P125-S165",
+     "SOR-2026-08-P231-S254"
+    ],
+    "bundle": [
+     "SOR-2026-08-P129-S169",
+     "SOR-2026-08-P130-S171",
+     "SOR-2026-08-P124-S165",
+     "SOR-2026-08-P125-S165",
+     "SOR-2026-08-P231-S254"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P129-S169",
+     "SOR-2026-08-P130-S171",
+     "SOR-2026-08-P124-S165",
+     "SOR-2026-08-P125-S165",
+     "SOR-2026-08-P231-S254"
+    ],
+    "bundle": [
+     "SOR-2026-08-P129-S169",
+     "SOR-2026-08-P130-S171",
+     "SOR-2026-08-P124-S165",
+     "SOR-2026-08-P125-S165",
+     "SOR-2026-08-P231-S254"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-DIR-005",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P129-S169",
+     "SOR-2026-08-P130-S171",
+     "SOR-2026-08-P124-S165",
+     "SOR-2026-08-P125-S165",
+     "SOR-2026-08-P231-S254"
+    ],
+    "bundle": [
+     "SOR-2026-08-P129-S169",
+     "SOR-2026-08-P130-S171",
+     "SOR-2026-08-P124-S165",
+     "SOR-2026-08-P125-S165",
+     "SOR-2026-08-P231-S254"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P129-S169",
+     "SOR-2026-08-P130-S171",
+     "SOR-2026-08-P124-S165",
+     "SOR-2026-08-P125-S165",
+     "SOR-2026-08-P231-S254"
+    ],
+    "bundle": [
+     "SOR-2026-08-P129-S169",
+     "SOR-2026-08-P130-S171",
+     "SOR-2026-08-P124-S165",
+     "SOR-2026-08-P125-S165",
+     "SOR-2026-08-P231-S254"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-DIR-007",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P106-S135",
+     "SOR-2026-08-P118-S157",
+     "SOR-2026-08-P203-S226"
+    ],
+    "bundle": [
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P106-S135",
+     "SOR-2026-08-P118-S157",
+     "SOR-2026-08-P203-S226"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P106-S135",
+     "SOR-2026-08-P118-S157",
+     "SOR-2026-08-P203-S226"
+    ],
+    "bundle": [
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P106-S135",
+     "SOR-2026-08-P118-S157",
+     "SOR-2026-08-P203-S226"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-DIR-007",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P106-S135",
+     "SOR-2026-08-P118-S157",
+     "SOR-2026-08-P203-S226"
+    ],
+    "bundle": [
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P106-S135",
+     "SOR-2026-08-P118-S157",
+     "SOR-2026-08-P203-S226"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P106-S135",
+     "SOR-2026-08-P118-S157",
+     "SOR-2026-08-P203-S226"
+    ],
+    "bundle": [
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P106-S135",
+     "SOR-2026-08-P118-S157",
+     "SOR-2026-08-P203-S226"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-DIR-008",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P136-S175",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P026-S024",
+     "SOR-2026-08-P174-S190",
+     "SOR-2026-08-P137-S176"
+    ],
+    "bundle": [
+     "SOR-2026-08-P136-S175",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P026-S024",
+     "SOR-2026-08-P174-S190",
+     "SOR-2026-08-P137-S176",
+     "SOR-2026-08-P175-S191",
+     "SOR-2026-08-P196-S205",
+     "SOR-2026-08-P137-S177"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P136-S175",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P026-S024",
+     "SOR-2026-08-P174-S190",
+     "SOR-2026-08-P137-S176"
+    ],
+    "bundle": [
+     "SOR-2026-08-P136-S175",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P026-S024",
+     "SOR-2026-08-P174-S190",
+     "SOR-2026-08-P137-S176",
+     "SOR-2026-08-P175-S191",
+     "SOR-2026-08-P196-S205",
+     "SOR-2026-08-P137-S177"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-DIR-008",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P136-S175",
+     "SOR-2026-08-P137-S177",
+     "SOR-2026-08-P163-S186",
+     "SOR-2026-08-P134-S173",
+     "SOR-2026-08-P147-S177"
+    ],
+    "bundle": [
+     "SOR-2026-08-P136-S175",
+     "SOR-2026-08-P137-S177",
+     "SOR-2026-08-P163-S186",
+     "SOR-2026-08-P134-S173",
+     "SOR-2026-08-P147-S177",
+     "SOR-2026-08-P175-S191",
+     "SOR-2026-08-P137-S176"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P136-S175",
+     "SOR-2026-08-P137-S177",
+     "SOR-2026-08-P163-S186",
+     "SOR-2026-08-P134-S173",
+     "SOR-2026-08-P147-S177"
+    ],
+    "bundle": [
+     "SOR-2026-08-P136-S175",
+     "SOR-2026-08-P137-S177",
+     "SOR-2026-08-P163-S186",
+     "SOR-2026-08-P134-S173",
+     "SOR-2026-08-P147-S177",
+     "SOR-2026-08-P175-S191",
+     "SOR-2026-08-P137-S176"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-DIR-011",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P105-S130"
+    ],
+    "bundle": [
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P105-S130"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P105-S130"
+    ],
+    "bundle": [
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P105-S130"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-DIR-011",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P105-S130"
+    ],
+    "bundle": [
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P105-S130"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P105-S130"
+    ],
+    "bundle": [
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P105-S130"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-DIR-015",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P096-S114",
+     "SOR-2026-08-P095-S113",
+     "SOR-2026-08-P201-S214",
+     "SOR-2026-08-P154-S182"
+    ],
+    "bundle": [
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P096-S114",
+     "SOR-2026-08-P095-S113",
+     "SOR-2026-08-P201-S214",
+     "SOR-2026-08-P154-S182",
+     "SOR-2026-08-P195-S202",
+     "SOR-2026-08-P196-S205"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P096-S114",
+     "SOR-2026-08-P095-S113",
+     "SOR-2026-08-P201-S214",
+     "SOR-2026-08-P154-S182"
+    ],
+    "bundle": [
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P096-S114",
+     "SOR-2026-08-P095-S113",
+     "SOR-2026-08-P201-S214",
+     "SOR-2026-08-P154-S182",
+     "SOR-2026-08-P195-S202",
+     "SOR-2026-08-P196-S205"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-DIR-015",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P096-S114",
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P095-S113",
+     "SOR-2026-08-P097-S115",
+     "SOR-2026-08-P154-S182"
+    ],
+    "bundle": [
+     "SOR-2026-08-P096-S114",
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P095-S113",
+     "SOR-2026-08-P097-S115",
+     "SOR-2026-08-P154-S182",
+     "SOR-2026-08-P195-S202",
+     "SOR-2026-08-P196-S205"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P096-S114",
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P095-S113",
+     "SOR-2026-08-P097-S115",
+     "SOR-2026-08-P154-S182"
+    ],
+    "bundle": [
+     "SOR-2026-08-P096-S114",
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P095-S113",
+     "SOR-2026-08-P097-S115",
+     "SOR-2026-08-P154-S182",
+     "SOR-2026-08-P195-S202",
+     "SOR-2026-08-P196-S205"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-DIR-017",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P089-S104",
+     "SOR-2026-08-P058-S074",
+     "SOR-2026-08-P014-S006",
+     "SOR-2026-08-P116-S155"
+    ],
+    "bundle": [
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P089-S104",
+     "SOR-2026-08-P058-S074",
+     "SOR-2026-08-P014-S006",
+     "SOR-2026-08-P116-S155"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P089-S104",
+     "SOR-2026-08-P058-S074",
+     "SOR-2026-08-P014-S006",
+     "SOR-2026-08-P116-S155"
+    ],
+    "bundle": [
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P089-S104",
+     "SOR-2026-08-P058-S074",
+     "SOR-2026-08-P014-S006",
+     "SOR-2026-08-P116-S155"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-DIR-017",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P089-S104",
+     "SOR-2026-08-P058-S074",
+     "SOR-2026-08-P014-S006",
+     "SOR-2026-08-P116-S155"
+    ],
+    "bundle": [
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P089-S104",
+     "SOR-2026-08-P058-S074",
+     "SOR-2026-08-P014-S006",
+     "SOR-2026-08-P116-S155"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P089-S104",
+     "SOR-2026-08-P058-S074",
+     "SOR-2026-08-P014-S006",
+     "SOR-2026-08-P116-S155"
+    ],
+    "bundle": [
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P089-S104",
+     "SOR-2026-08-P058-S074",
+     "SOR-2026-08-P014-S006",
+     "SOR-2026-08-P116-S155"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-DIR-018",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P190-S197",
+     "SOR-2026-08-P136-S175",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P165-S186",
+     "SOR-2026-08-P163-S186"
+    ],
+    "bundle": [
+     "SOR-2026-08-P190-S197",
+     "SOR-2026-08-P136-S175",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P165-S186",
+     "SOR-2026-08-P163-S186",
+     "SOR-2026-08-P176-S192",
+     "SOR-2026-08-P175-S191",
+     "SOR-2026-08-P188-S196"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P136-S175",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P165-S186",
+     "SOR-2026-08-P199-S211",
+     "SOR-2026-08-P163-S186"
+    ],
+    "bundle": [
+     "SOR-2026-08-P136-S175",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P165-S186",
+     "SOR-2026-08-P199-S211",
+     "SOR-2026-08-P163-S186",
+     "SOR-2026-08-P175-S191",
+     "SOR-2026-08-P196-S205",
+     "SOR-2026-08-P137-S177"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": true
+  },
+  {
+   "id": "B2-DIR-018",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P190-S197",
+     "SOR-2026-08-P198-S208",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P196-S205",
+     "SOR-2026-08-P199-S211"
+    ],
+    "bundle": [
+     "SOR-2026-08-P190-S197",
+     "SOR-2026-08-P198-S208",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P196-S205",
+     "SOR-2026-08-P199-S211",
+     "SOR-2026-08-P176-S192",
+     "SOR-2026-08-P175-S191",
+     "SOR-2026-08-P188-S196"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P198-S208",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P196-S205",
+     "SOR-2026-08-P202-S217",
+     "SOR-2026-08-P199-S211"
+    ],
+    "bundle": [
+     "SOR-2026-08-P198-S208",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P196-S205",
+     "SOR-2026-08-P202-S217",
+     "SOR-2026-08-P199-S211"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": true
+  },
+  {
+   "id": "B2-EXC-003",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P021-S017",
+     "SOR-2026-08-P025-S022",
+     "SOR-2026-08-P023-S020",
+     "SOR-2026-08-P020-S015",
+     "SOR-2026-08-P024-S021"
+    ],
+    "bundle": [
+     "SOR-2026-08-P021-S017",
+     "SOR-2026-08-P025-S022",
+     "SOR-2026-08-P023-S020",
+     "SOR-2026-08-P020-S015",
+     "SOR-2026-08-P024-S021"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P021-S017",
+     "SOR-2026-08-P025-S022",
+     "SOR-2026-08-P023-S020",
+     "SOR-2026-08-P020-S015",
+     "SOR-2026-08-P024-S021"
+    ],
+    "bundle": [
+     "SOR-2026-08-P021-S017",
+     "SOR-2026-08-P025-S022",
+     "SOR-2026-08-P023-S020",
+     "SOR-2026-08-P020-S015",
+     "SOR-2026-08-P024-S021"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-EXC-003",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P021-S017",
+     "SOR-2026-08-P025-S022",
+     "SOR-2026-08-P023-S020",
+     "SOR-2026-08-P020-S015",
+     "SOR-2026-08-P024-S021"
+    ],
+    "bundle": [
+     "SOR-2026-08-P021-S017",
+     "SOR-2026-08-P025-S022",
+     "SOR-2026-08-P023-S020",
+     "SOR-2026-08-P020-S015",
+     "SOR-2026-08-P024-S021"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P021-S017",
+     "SOR-2026-08-P025-S022",
+     "SOR-2026-08-P023-S020",
+     "SOR-2026-08-P020-S015",
+     "SOR-2026-08-P024-S021"
+    ],
+    "bundle": [
+     "SOR-2026-08-P021-S017",
+     "SOR-2026-08-P025-S022",
+     "SOR-2026-08-P023-S020",
+     "SOR-2026-08-P020-S015",
+     "SOR-2026-08-P024-S021"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-EXC-005",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P190-S197",
+     "SOR-2026-08-P199-S211",
+     "SOR-2026-08-P202-S220",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P021-S017"
+    ],
+    "bundle": [
+     "SOR-2026-08-P190-S197",
+     "SOR-2026-08-P199-S211",
+     "SOR-2026-08-P202-S220",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P021-S017",
+     "SOR-2026-08-P176-S192",
+     "SOR-2026-08-P175-S191",
+     "SOR-2026-08-P188-S196"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P199-S211",
+     "SOR-2026-08-P202-S220",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P021-S017",
+     "SOR-2026-08-P038-S042"
+    ],
+    "bundle": [
+     "SOR-2026-08-P199-S211",
+     "SOR-2026-08-P202-S220",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P021-S017",
+     "SOR-2026-08-P038-S042",
+     "SOR-2026-08-P196-S205"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": true
+  },
+  {
+   "id": "B2-EXC-005",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P190-S197",
+     "SOR-2026-08-P199-S211",
+     "SOR-2026-08-P202-S220",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P021-S017"
+    ],
+    "bundle": [
+     "SOR-2026-08-P190-S197",
+     "SOR-2026-08-P199-S211",
+     "SOR-2026-08-P202-S220",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P021-S017",
+     "SOR-2026-08-P176-S192",
+     "SOR-2026-08-P175-S191",
+     "SOR-2026-08-P188-S196"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P199-S211",
+     "SOR-2026-08-P202-S220",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P021-S017",
+     "SOR-2026-08-P038-S042"
+    ],
+    "bundle": [
+     "SOR-2026-08-P199-S211",
+     "SOR-2026-08-P202-S220",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P021-S017",
+     "SOR-2026-08-P038-S042",
+     "SOR-2026-08-P196-S205"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": true
+  },
+  {
+   "id": "B2-EXC-006",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P043-S054",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P081-S100"
+    ],
+    "bundle": [
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P043-S054",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P081-S100"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P043-S054",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P081-S100"
+    ],
+    "bundle": [
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P043-S054",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P081-S100"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-EXC-006",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P081-S100",
+     "SOR-2026-08-P085-S102"
+    ],
+    "bundle": [
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P081-S100",
+     "SOR-2026-08-P085-S102"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P081-S100",
+     "SOR-2026-08-P085-S102"
+    ],
+    "bundle": [
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P081-S100",
+     "SOR-2026-08-P085-S102"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-EXC-009",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P106-S135",
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P195-S202",
+     "SOR-2026-08-P038-S045"
+    ],
+    "bundle": [
+     "SOR-2026-08-P106-S135",
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P195-S202",
+     "SOR-2026-08-P038-S045"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P106-S135",
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P195-S202",
+     "SOR-2026-08-P038-S045"
+    ],
+    "bundle": [
+     "SOR-2026-08-P106-S135",
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P195-S202",
+     "SOR-2026-08-P038-S045"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-EXC-009",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P106-S135",
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P195-S202",
+     "SOR-2026-08-P038-S045"
+    ],
+    "bundle": [
+     "SOR-2026-08-P106-S135",
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P195-S202",
+     "SOR-2026-08-P038-S045"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P106-S135",
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P195-S202",
+     "SOR-2026-08-P038-S045"
+    ],
+    "bundle": [
+     "SOR-2026-08-P106-S135",
+     "SOR-2026-08-P098-S117",
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P195-S202",
+     "SOR-2026-08-P038-S045"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-MLG-002",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P251-S267",
+     "SOR-2026-08-P192-S198",
+     "SOR-2026-08-P162-S185",
+     "SOR-2026-08-P252-S268",
+     "SOR-2026-08-P141-S177"
+    ],
+    "bundle": [
+     "SOR-2026-08-P251-S267",
+     "SOR-2026-08-P192-S198",
+     "SOR-2026-08-P162-S185",
+     "SOR-2026-08-P252-S268",
+     "SOR-2026-08-P141-S177",
+     "SOR-2026-08-P137-S177"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P251-S267",
+     "SOR-2026-08-P192-S198",
+     "SOR-2026-08-P162-S185",
+     "SOR-2026-08-P252-S268",
+     "SOR-2026-08-P141-S177"
+    ],
+    "bundle": [
+     "SOR-2026-08-P251-S267",
+     "SOR-2026-08-P192-S198",
+     "SOR-2026-08-P162-S185",
+     "SOR-2026-08-P252-S268",
+     "SOR-2026-08-P141-S177",
+     "SOR-2026-08-P137-S177"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-MLG-002",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P251-S267",
+     "SOR-2026-08-P192-S198",
+     "SOR-2026-08-P162-S185",
+     "SOR-2026-08-P252-S268",
+     "SOR-2026-08-P141-S177"
+    ],
+    "bundle": [
+     "SOR-2026-08-P251-S267",
+     "SOR-2026-08-P192-S198",
+     "SOR-2026-08-P162-S185",
+     "SOR-2026-08-P252-S268",
+     "SOR-2026-08-P141-S177",
+     "SOR-2026-08-P137-S177"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P251-S267",
+     "SOR-2026-08-P192-S198",
+     "SOR-2026-08-P162-S185",
+     "SOR-2026-08-P252-S268",
+     "SOR-2026-08-P141-S177"
+    ],
+    "bundle": [
+     "SOR-2026-08-P251-S267",
+     "SOR-2026-08-P192-S198",
+     "SOR-2026-08-P162-S185",
+     "SOR-2026-08-P252-S268",
+     "SOR-2026-08-P141-S177",
+     "SOR-2026-08-P137-S177"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-MLG-003",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P100-S119",
+     "SOR-2026-08-P103-S124",
+     "SOR-2026-08-P105-S132",
+     "SOR-2026-08-P106-S135",
+     "SOR-2026-08-P102-S123"
+    ],
+    "bundle": [
+     "SOR-2026-08-P100-S119",
+     "SOR-2026-08-P103-S124",
+     "SOR-2026-08-P105-S132",
+     "SOR-2026-08-P106-S135",
+     "SOR-2026-08-P102-S123"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P100-S119",
+     "SOR-2026-08-P103-S124",
+     "SOR-2026-08-P105-S132",
+     "SOR-2026-08-P106-S135",
+     "SOR-2026-08-P102-S123"
+    ],
+    "bundle": [
+     "SOR-2026-08-P100-S119",
+     "SOR-2026-08-P103-S124",
+     "SOR-2026-08-P105-S132",
+     "SOR-2026-08-P106-S135",
+     "SOR-2026-08-P102-S123"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-MLG-003",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P105-S130",
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P077-S090"
+    ],
+    "bundle": [
+     "SOR-2026-08-P105-S130",
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P077-S090"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P105-S130",
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P077-S090"
+    ],
+    "bundle": [
+     "SOR-2026-08-P105-S130",
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P077-S090"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-MUL-004",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P055-S069",
+     "SOR-2026-08-P043-S054",
+     "SOR-2026-08-P042-S053",
+     "SOR-2026-08-P044-S054",
+     "SOR-2026-08-P153-S182"
+    ],
+    "bundle": [
+     "SOR-2026-08-P055-S069",
+     "SOR-2026-08-P043-S054",
+     "SOR-2026-08-P042-S053",
+     "SOR-2026-08-P044-S054",
+     "SOR-2026-08-P153-S182",
+     "SOR-2026-08-P153-S181"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P055-S069",
+     "SOR-2026-08-P043-S054",
+     "SOR-2026-08-P042-S053",
+     "SOR-2026-08-P044-S054",
+     "SOR-2026-08-P153-S182"
+    ],
+    "bundle": [
+     "SOR-2026-08-P055-S069",
+     "SOR-2026-08-P043-S054",
+     "SOR-2026-08-P042-S053",
+     "SOR-2026-08-P044-S054",
+     "SOR-2026-08-P153-S182",
+     "SOR-2026-08-P153-S181"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-MUL-004",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P042-S053",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P046-S055",
+     "SOR-2026-08-P044-S054",
+     "SOR-2026-08-P043-S054"
+    ],
+    "bundle": [
+     "SOR-2026-08-P042-S053",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P046-S055",
+     "SOR-2026-08-P044-S054",
+     "SOR-2026-08-P043-S054"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P042-S053",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P046-S055",
+     "SOR-2026-08-P044-S054",
+     "SOR-2026-08-P043-S054"
+    ],
+    "bundle": [
+     "SOR-2026-08-P042-S053",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P046-S055",
+     "SOR-2026-08-P044-S054",
+     "SOR-2026-08-P043-S054"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-REF-001",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P105-S131",
+     "SOR-2026-08-P101-S121",
+     "SOR-2026-08-P115-S150",
+     "SOR-2026-08-P127-S168",
+     "SOR-2026-08-P100-S119"
+    ],
+    "bundle": [
+     "SOR-2026-08-P105-S131",
+     "SOR-2026-08-P101-S121",
+     "SOR-2026-08-P115-S150",
+     "SOR-2026-08-P127-S168",
+     "SOR-2026-08-P100-S119"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P105-S131",
+     "SOR-2026-08-P101-S121",
+     "SOR-2026-08-P115-S150",
+     "SOR-2026-08-P127-S168",
+     "SOR-2026-08-P100-S119"
+    ],
+    "bundle": [
+     "SOR-2026-08-P105-S131",
+     "SOR-2026-08-P101-S121",
+     "SOR-2026-08-P115-S150",
+     "SOR-2026-08-P127-S168",
+     "SOR-2026-08-P100-S119"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-REF-001",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P105-S131",
+     "SOR-2026-08-P101-S121",
+     "SOR-2026-08-P115-S150",
+     "SOR-2026-08-P127-S168",
+     "SOR-2026-08-P100-S119"
+    ],
+    "bundle": [
+     "SOR-2026-08-P105-S131",
+     "SOR-2026-08-P101-S121",
+     "SOR-2026-08-P115-S150",
+     "SOR-2026-08-P127-S168",
+     "SOR-2026-08-P100-S119"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P105-S131",
+     "SOR-2026-08-P101-S121",
+     "SOR-2026-08-P115-S150",
+     "SOR-2026-08-P127-S168",
+     "SOR-2026-08-P100-S119"
+    ],
+    "bundle": [
+     "SOR-2026-08-P105-S131",
+     "SOR-2026-08-P101-S121",
+     "SOR-2026-08-P115-S150",
+     "SOR-2026-08-P127-S168",
+     "SOR-2026-08-P100-S119"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-REF-005",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P105-S129",
+     "SOR-2026-08-P103-S125",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P033-S035",
+     "SOR-2026-08-P100-S119"
+    ],
+    "bundle": [
+     "SOR-2026-08-P105-S129",
+     "SOR-2026-08-P103-S125",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P033-S035",
+     "SOR-2026-08-P100-S119"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P105-S129",
+     "SOR-2026-08-P103-S125",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P033-S035",
+     "SOR-2026-08-P100-S119"
+    ],
+    "bundle": [
+     "SOR-2026-08-P105-S129",
+     "SOR-2026-08-P103-S125",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P033-S035",
+     "SOR-2026-08-P100-S119"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-REF-005",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P105-S129",
+     "SOR-2026-08-P103-S125",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P033-S035",
+     "SOR-2026-08-P100-S119"
+    ],
+    "bundle": [
+     "SOR-2026-08-P105-S129",
+     "SOR-2026-08-P103-S125",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P033-S035",
+     "SOR-2026-08-P100-S119"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P105-S129",
+     "SOR-2026-08-P103-S125",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P033-S035",
+     "SOR-2026-08-P100-S119"
+    ],
+    "bundle": [
+     "SOR-2026-08-P105-S129",
+     "SOR-2026-08-P103-S125",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P033-S035",
+     "SOR-2026-08-P100-S119"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-009",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P086-S102"
+    ],
+    "bundle": [
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P086-S102"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P086-S102"
+    ],
+    "bundle": [
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P086-S102"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-009",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P086-S102"
+    ],
+    "bundle": [
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P086-S102"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P086-S102"
+    ],
+    "bundle": [
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P086-S102"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-010",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P105-S130",
+     "SOR-2026-08-P079-S096",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P080-S098"
+    ],
+    "bundle": [
+     "SOR-2026-08-P105-S130",
+     "SOR-2026-08-P079-S096",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P080-S098"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P105-S130",
+     "SOR-2026-08-P079-S096",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P080-S098"
+    ],
+    "bundle": [
+     "SOR-2026-08-P105-S130",
+     "SOR-2026-08-P079-S096",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P080-S098"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-010",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P105-S128",
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P103-S125",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P100-S119"
+    ],
+    "bundle": [
+     "SOR-2026-08-P105-S128",
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P103-S125",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P100-S119"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P105-S128",
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P103-S125",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P100-S119"
+    ],
+    "bundle": [
+     "SOR-2026-08-P105-S128",
+     "SOR-2026-08-P079-S093",
+     "SOR-2026-08-P103-S125",
+     "SOR-2026-08-P074-S085",
+     "SOR-2026-08-P100-S119"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-013",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P111-S142",
+     "SOR-2026-08-P110-S140",
+     "SOR-2026-08-P065-S079",
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P096-S114"
+    ],
+    "bundle": [
+     "SOR-2026-08-P111-S142",
+     "SOR-2026-08-P110-S140",
+     "SOR-2026-08-P065-S079",
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P096-S114"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P111-S142",
+     "SOR-2026-08-P110-S140",
+     "SOR-2026-08-P065-S079",
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P096-S114"
+    ],
+    "bundle": [
+     "SOR-2026-08-P111-S142",
+     "SOR-2026-08-P110-S140",
+     "SOR-2026-08-P065-S079",
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P096-S114"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-013",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P111-S142",
+     "SOR-2026-08-P110-S140",
+     "SOR-2026-08-P096-S114",
+     "SOR-2026-08-P109-S138",
+     "SOR-2026-08-P108-S136"
+    ],
+    "bundle": [
+     "SOR-2026-08-P111-S142",
+     "SOR-2026-08-P110-S140",
+     "SOR-2026-08-P096-S114",
+     "SOR-2026-08-P109-S138",
+     "SOR-2026-08-P108-S136"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P111-S142",
+     "SOR-2026-08-P110-S140",
+     "SOR-2026-08-P096-S114",
+     "SOR-2026-08-P109-S138",
+     "SOR-2026-08-P108-S136"
+    ],
+    "bundle": [
+     "SOR-2026-08-P111-S142",
+     "SOR-2026-08-P110-S140",
+     "SOR-2026-08-P096-S114",
+     "SOR-2026-08-P109-S138",
+     "SOR-2026-08-P108-S136"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-014",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P109-S138",
+     "SOR-2026-08-P096-S114",
+     "SOR-2026-08-P095-S112",
+     "SOR-2026-08-P151-S178",
+     "SOR-2026-08-P108-S136"
+    ],
+    "bundle": [
+     "SOR-2026-08-P109-S138",
+     "SOR-2026-08-P096-S114",
+     "SOR-2026-08-P095-S112",
+     "SOR-2026-08-P151-S178",
+     "SOR-2026-08-P108-S136",
+     "SOR-2026-08-P195-S202"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P109-S138",
+     "SOR-2026-08-P096-S114",
+     "SOR-2026-08-P095-S112",
+     "SOR-2026-08-P151-S178",
+     "SOR-2026-08-P108-S136"
+    ],
+    "bundle": [
+     "SOR-2026-08-P109-S138",
+     "SOR-2026-08-P096-S114",
+     "SOR-2026-08-P095-S112",
+     "SOR-2026-08-P151-S178",
+     "SOR-2026-08-P108-S136",
+     "SOR-2026-08-P195-S202"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-014",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P111-S142",
+     "SOR-2026-08-P109-S138",
+     "SOR-2026-08-P110-S140",
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P096-S114"
+    ],
+    "bundle": [
+     "SOR-2026-08-P111-S142",
+     "SOR-2026-08-P109-S138",
+     "SOR-2026-08-P110-S140",
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P096-S114"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P111-S142",
+     "SOR-2026-08-P109-S138",
+     "SOR-2026-08-P110-S140",
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P096-S114"
+    ],
+    "bundle": [
+     "SOR-2026-08-P111-S142",
+     "SOR-2026-08-P109-S138",
+     "SOR-2026-08-P110-S140",
+     "SOR-2026-08-P113-S144",
+     "SOR-2026-08-P096-S114"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-019",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P188-S196",
+     "SOR-2026-08-P079-S096",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P085-S102",
+     "SOR-2026-08-P080-S098"
+    ],
+    "bundle": [
+     "SOR-2026-08-P188-S196",
+     "SOR-2026-08-P079-S096",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P085-S102",
+     "SOR-2026-08-P080-S098",
+     "SOR-2026-08-P175-S191"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P079-S096",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P085-S102",
+     "SOR-2026-08-P080-S098"
+    ],
+    "bundle": [
+     "SOR-2026-08-P079-S096",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P085-S102",
+     "SOR-2026-08-P080-S098"
+    ],
+    "hit5": false,
+    "hitB": false
+   },
+   "changed": true
+  },
+  {
+   "id": "B2-SCO-019",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P188-S196",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P075-S086",
+     "SOR-2026-08-P085-S102"
+    ],
+    "bundle": [
+     "SOR-2026-08-P188-S196",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P075-S086",
+     "SOR-2026-08-P085-S102",
+     "SOR-2026-08-P175-S191"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P075-S086",
+     "SOR-2026-08-P085-S102"
+    ],
+    "bundle": [
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P075-S086",
+     "SOR-2026-08-P085-S102"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": true
+  },
+  {
+   "id": "B2-SCO-020",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P075-S086"
+    ],
+    "bundle": [
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P075-S086"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P075-S086"
+    ],
+    "bundle": [
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P075-S086"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-020",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P075-S086"
+    ],
+    "bundle": [
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P075-S086"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P075-S086"
+    ],
+    "bundle": [
+     "SOR-2026-08-P086-S102",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P077-S090",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P075-S086"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-021",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P045-S055",
+     "SOR-2026-08-P046-S055",
+     "SOR-2026-08-P084-S102",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P042-S053"
+    ],
+    "bundle": [
+     "SOR-2026-08-P045-S055",
+     "SOR-2026-08-P046-S055",
+     "SOR-2026-08-P084-S102",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P042-S053"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P045-S055",
+     "SOR-2026-08-P046-S055",
+     "SOR-2026-08-P084-S102",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P042-S053"
+    ],
+    "bundle": [
+     "SOR-2026-08-P045-S055",
+     "SOR-2026-08-P046-S055",
+     "SOR-2026-08-P084-S102",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P042-S053"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-021",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P045-S055",
+     "SOR-2026-08-P046-S055",
+     "SOR-2026-08-P084-S102",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P042-S053"
+    ],
+    "bundle": [
+     "SOR-2026-08-P045-S055",
+     "SOR-2026-08-P046-S055",
+     "SOR-2026-08-P084-S102",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P042-S053"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P045-S055",
+     "SOR-2026-08-P046-S055",
+     "SOR-2026-08-P084-S102",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P042-S053"
+    ],
+    "bundle": [
+     "SOR-2026-08-P045-S055",
+     "SOR-2026-08-P046-S055",
+     "SOR-2026-08-P084-S102",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P042-S053"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-022",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P042-S053",
+     "SOR-2026-08-P055-S069",
+     "SOR-2026-08-P044-S054",
+     "SOR-2026-08-P043-S054",
+     "SOR-2026-08-P153-S182"
+    ],
+    "bundle": [
+     "SOR-2026-08-P042-S053",
+     "SOR-2026-08-P055-S069",
+     "SOR-2026-08-P044-S054",
+     "SOR-2026-08-P043-S054",
+     "SOR-2026-08-P153-S182",
+     "SOR-2026-08-P153-S181"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P042-S053",
+     "SOR-2026-08-P055-S069",
+     "SOR-2026-08-P044-S054",
+     "SOR-2026-08-P043-S054",
+     "SOR-2026-08-P153-S182"
+    ],
+    "bundle": [
+     "SOR-2026-08-P042-S053",
+     "SOR-2026-08-P055-S069",
+     "SOR-2026-08-P044-S054",
+     "SOR-2026-08-P043-S054",
+     "SOR-2026-08-P153-S182",
+     "SOR-2026-08-P153-S181"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-022",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P042-S053",
+     "SOR-2026-08-P043-S054",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P235-S258"
+    ],
+    "bundle": [
+     "SOR-2026-08-P042-S053",
+     "SOR-2026-08-P043-S054",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P235-S258"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P042-S053",
+     "SOR-2026-08-P043-S054",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P235-S258"
+    ],
+    "bundle": [
+     "SOR-2026-08-P042-S053",
+     "SOR-2026-08-P043-S054",
+     "SOR-2026-08-P082-S100",
+     "SOR-2026-08-P083-S101",
+     "SOR-2026-08-P235-S258"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-023",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P053-S067",
+     "SOR-2026-08-P056-S071",
+     "SOR-2026-08-P050-S063",
+     "SOR-2026-08-P052-S065",
+     "SOR-2026-08-P054-S068"
+    ],
+    "bundle": [
+     "SOR-2026-08-P053-S067",
+     "SOR-2026-08-P056-S071",
+     "SOR-2026-08-P050-S063",
+     "SOR-2026-08-P052-S065",
+     "SOR-2026-08-P054-S068"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P053-S067",
+     "SOR-2026-08-P056-S071",
+     "SOR-2026-08-P050-S063",
+     "SOR-2026-08-P052-S065",
+     "SOR-2026-08-P054-S068"
+    ],
+    "bundle": [
+     "SOR-2026-08-P053-S067",
+     "SOR-2026-08-P056-S071",
+     "SOR-2026-08-P050-S063",
+     "SOR-2026-08-P052-S065",
+     "SOR-2026-08-P054-S068"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-023",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P053-S067",
+     "SOR-2026-08-P056-S071",
+     "SOR-2026-08-P050-S063",
+     "SOR-2026-08-P052-S065",
+     "SOR-2026-08-P054-S068"
+    ],
+    "bundle": [
+     "SOR-2026-08-P053-S067",
+     "SOR-2026-08-P056-S071",
+     "SOR-2026-08-P050-S063",
+     "SOR-2026-08-P052-S065",
+     "SOR-2026-08-P054-S068"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P053-S067",
+     "SOR-2026-08-P056-S071",
+     "SOR-2026-08-P050-S063",
+     "SOR-2026-08-P052-S065",
+     "SOR-2026-08-P054-S068"
+    ],
+    "bundle": [
+     "SOR-2026-08-P053-S067",
+     "SOR-2026-08-P056-S071",
+     "SOR-2026-08-P050-S063",
+     "SOR-2026-08-P052-S065",
+     "SOR-2026-08-P054-S068"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-024",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P111-S142",
+     "SOR-2026-08-P110-S141",
+     "SOR-2026-08-P051-S064",
+     "SOR-2026-08-P056-S071",
+     "SOR-2026-08-P057-S073"
+    ],
+    "bundle": [
+     "SOR-2026-08-P111-S142",
+     "SOR-2026-08-P110-S141",
+     "SOR-2026-08-P051-S064",
+     "SOR-2026-08-P056-S071",
+     "SOR-2026-08-P057-S073"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P111-S142",
+     "SOR-2026-08-P110-S141",
+     "SOR-2026-08-P051-S064",
+     "SOR-2026-08-P056-S071",
+     "SOR-2026-08-P057-S073"
+    ],
+    "bundle": [
+     "SOR-2026-08-P111-S142",
+     "SOR-2026-08-P110-S141",
+     "SOR-2026-08-P051-S064",
+     "SOR-2026-08-P056-S071",
+     "SOR-2026-08-P057-S073"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-024",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P113-S145",
+     "SOR-2026-08-P111-S142",
+     "SOR-2026-08-P110-S141",
+     "SOR-2026-08-P051-S064",
+     "SOR-2026-08-P056-S071"
+    ],
+    "bundle": [
+     "SOR-2026-08-P113-S145",
+     "SOR-2026-08-P111-S142",
+     "SOR-2026-08-P110-S141",
+     "SOR-2026-08-P051-S064",
+     "SOR-2026-08-P056-S071"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P113-S145",
+     "SOR-2026-08-P111-S142",
+     "SOR-2026-08-P110-S141",
+     "SOR-2026-08-P051-S064",
+     "SOR-2026-08-P056-S071"
+    ],
+    "bundle": [
+     "SOR-2026-08-P113-S145",
+     "SOR-2026-08-P111-S142",
+     "SOR-2026-08-P110-S141",
+     "SOR-2026-08-P051-S064",
+     "SOR-2026-08-P056-S071"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-025",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P113-S145",
+     "SOR-2026-08-P196-S205",
+     "SOR-2026-08-P198-S210",
+     "SOR-2026-08-P108-S136",
+     "SOR-2026-08-P109-S138"
+    ],
+    "bundle": [
+     "SOR-2026-08-P113-S145",
+     "SOR-2026-08-P196-S205",
+     "SOR-2026-08-P198-S210",
+     "SOR-2026-08-P108-S136",
+     "SOR-2026-08-P109-S138"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P113-S145",
+     "SOR-2026-08-P196-S205",
+     "SOR-2026-08-P198-S210",
+     "SOR-2026-08-P108-S136",
+     "SOR-2026-08-P109-S138"
+    ],
+    "bundle": [
+     "SOR-2026-08-P113-S145",
+     "SOR-2026-08-P196-S205",
+     "SOR-2026-08-P198-S210",
+     "SOR-2026-08-P108-S136",
+     "SOR-2026-08-P109-S138"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-025",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P113-S145",
+     "SOR-2026-08-P196-S205",
+     "SOR-2026-08-P198-S210",
+     "SOR-2026-08-P108-S136",
+     "SOR-2026-08-P109-S138"
+    ],
+    "bundle": [
+     "SOR-2026-08-P113-S145",
+     "SOR-2026-08-P196-S205",
+     "SOR-2026-08-P198-S210",
+     "SOR-2026-08-P108-S136",
+     "SOR-2026-08-P109-S138"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P113-S145",
+     "SOR-2026-08-P196-S205",
+     "SOR-2026-08-P198-S210",
+     "SOR-2026-08-P108-S136",
+     "SOR-2026-08-P109-S138"
+    ],
+    "bundle": [
+     "SOR-2026-08-P113-S145",
+     "SOR-2026-08-P196-S205",
+     "SOR-2026-08-P198-S210",
+     "SOR-2026-08-P108-S136",
+     "SOR-2026-08-P109-S138"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-026",
+   "form": "DICT",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P198-S208",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P196-S206",
+     "SOR-2026-08-P199-S211",
+     "SOR-2026-08-P201-S214"
+    ],
+    "bundle": [
+     "SOR-2026-08-P198-S208",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P196-S206",
+     "SOR-2026-08-P199-S211",
+     "SOR-2026-08-P201-S214",
+     "SOR-2026-08-P196-S205"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P198-S208",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P196-S206",
+     "SOR-2026-08-P199-S211",
+     "SOR-2026-08-P201-S214"
+    ],
+    "bundle": [
+     "SOR-2026-08-P198-S208",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P196-S206",
+     "SOR-2026-08-P199-S211",
+     "SOR-2026-08-P201-S214",
+     "SOR-2026-08-P196-S205"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  },
+  {
+   "id": "B2-SCO-026",
+   "form": "LLM",
+   "expected": "RESPONDER",
+   "on": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P198-S208",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P201-S213",
+     "SOR-2026-08-P196-S205",
+     "SOR-2026-08-P113-S146"
+    ],
+    "bundle": [
+     "SOR-2026-08-P198-S208",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P201-S213",
+     "SOR-2026-08-P196-S205",
+     "SOR-2026-08-P113-S146"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "off": {
+    "status": "SUCCESS",
+    "evidence": [
+     "SOR-2026-08-P198-S208",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P201-S213",
+     "SOR-2026-08-P196-S205",
+     "SOR-2026-08-P113-S146"
+    ],
+    "bundle": [
+     "SOR-2026-08-P198-S208",
+     "SOR-2026-08-P197-S207",
+     "SOR-2026-08-P201-S213",
+     "SOR-2026-08-P196-S205",
+     "SOR-2026-08-P113-S146"
+    ],
+    "hit5": true,
+    "hitB": true
+   },
+   "changed": false
+  }
+ ]
+}

@@ -176,3 +176,61 @@ class NormativeOntology:
         for dom in detected_domains:
             articles.extend(cls.FAMILY_LEMMAS.get(dom, {}).get("priority_articles", []))
         return list(dict.fromkeys(articles))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# F5: anclas estructurales de las senales de tema del RRE. Cada ancla describe un pasaje por su ARTICULO (o familia
+# de apendice) y por CONCEPTOS de su texto, nunca por identificador de pasaje ni por numero de pagina. Asi una regla
+# de tema sigue apuntando al articulo correcto aunque el corpus se re-segmente o cambie la paginacion.
+#   articles: article_id exactos; families: prefijo de apendice ("E1" -> E1.2, E1.3...);
+#   any / all / none: conceptos (minusculas) que el texto del pasaje debe contener.
+# ---------------------------------------------------------------------------------------------------------------
+GESTURE_ARTICLES: Tuple[str, ...] = ("Article 4",)
+
+TOPIC_ANCHORS: Dict[str, Dict[str, Tuple[str, ...]]] = {
+    "osaekomi_safety_area": {"articles": ("Article 17",), "all": ("safety area",)},
+    "newaza_outside_safety_area": {"all": ("ne-waza", "go out of the safety area")},
+    "newaza_outside_contest_area": {"articles": ("Article 5",), "all": ("outside the contest area",)},
+    "uke_bridge": {"articles": ("Article 14",), "any": ("bridge", "voluntarily makes a", "cervical")},
+    "head_diving": {"articles": ("Article 18.2.1", "Article 18.2.2"), "any": ("head diving",)},
+    "cadet_reverse_seoi": {"articles": ("Article 18.1.4",), "any": ("reverse seoi",)},
+    "cadet_head": {"articles": ("Article 18.1.4",), "none": ("reverse seoi",)},
+    "spirit_of_judo": {"articles": ("Article 18.2.2",), "any": ("spirit of judo",)},
+    "concussion_medical": {"families": ("E1",), "any": ("concussion",)},
+    "grip_pistol_pocket_cross": {"articles": ("Article 18.1.2",), "any": ("pistol", "pocket", "cross grip", "bending")},
+    "grip_under_belt": {"articles": ("Article 18.1.2",), "any": ("under the belt",)},
+    "grip_leg_trousers": {"articles": ("Article 18.1.2",), "any": ("trouser",)},
+    "grip_break_inside_interlock": {"articles": ("Article 18.1.2",), "any": ("inside the sleeve", "interlock")},
+}
+
+# Familias de apendice (prefijo del article_id): reglamento del judogi, glosario/terminologia e historial de versiones.
+JUDOGI_APPENDIX = "C1"
+GLOSSARY_APPENDIX = "G1"
+HISTORY_APPENDIX = "H1"
+
+
+def article_family(article_id) -> str:
+    """'C1.10' -> 'C1'; 'E1.2' -> 'E1'; 'Article 18.1.2' -> 'Article 18'."""
+    return str(article_id or "").strip().split(".")[0]
+
+
+def is_gesture_passage(passage: dict) -> bool:
+    """Pasaje del articulo de gestos arbitrales (por article_id o por encabezado, no por pagina)."""
+    if str(passage.get("article_id") or "").strip() in GESTURE_ARTICLES:
+        return True
+    return "gestures" in " ".join(passage.get("heading_path") or []).lower()
+
+
+def matches_anchor(passage: dict, anchor: str) -> bool:
+    spec = TOPIC_ANCHORS[anchor]
+    art = str(passage.get("article_id") or "").strip()
+    if spec.get("articles") and art not in spec["articles"]:
+        return False
+    if spec.get("families") and article_family(art) not in spec["families"]:
+        return False
+    text = str(passage.get("text_original") or "").lower()
+    if spec.get("any") and not any(t in text for t in spec["any"]):
+        return False
+    if spec.get("all") and not all(t in text for t in spec["all"]):
+        return False
+    return not any(t in text for t in spec.get("none", ()))
