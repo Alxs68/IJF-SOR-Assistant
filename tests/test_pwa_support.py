@@ -43,15 +43,16 @@ def test_pwa_manifest_exists_and_is_valid():
     assert manifest["background_color"] == "#0B1F3A"
     assert manifest["theme_color"] == "#0B1F3A"
 
-    icons_by_src = {icon["src"]: icon for icon in manifest["icons"]}
-    assert "/icon-192.png" in icons_by_src
-    assert "/icon-512.png" in icons_by_src
-    assert icons_by_src["/icon-192.png"]["sizes"] == "192x192"
-    assert icons_by_src["/icon-192.png"]["type"] == "image/png"
-    assert "maskable" in icons_by_src["/icon-192.png"]["purpose"]
-    assert icons_by_src["/icon-512.png"]["sizes"] == "512x512"
-    assert icons_by_src["/icon-512.png"]["type"] == "image/png"
-    assert icons_by_src["/icon-512.png"]["purpose"] == "any maskable"
+    icons = manifest["icons"]
+    assert len(icons) == 4
+    icon_tuples = {(i["src"], i["sizes"], i["type"], i["purpose"]) for i in icons}
+    assert icon_tuples == {
+        ("/icon-192.png", "192x192", "image/png", "any"),
+        ("/icon-512.png", "512x512", "image/png", "any"),
+        ("/icon-192.png", "192x192", "image/png", "maskable"),
+        ("/icon-512.png", "512x512", "image/png", "maskable"),
+    }
+    assert all(i["purpose"] in {"any", "maskable"} for i in icons)
 
 
 def test_service_worker_exists_and_protects_streamlit_websockets():
@@ -59,6 +60,7 @@ def test_service_worker_exists_and_protects_streamlit_websockets():
     assert sw_path.is_file(), "Falta static/pwa/service-worker.js"
     sw = sw_path.read_text(encoding="utf-8")
 
+    assert 'ijf-sor-pwa-v2' in sw
     assert 'addEventListener("install"' in sw or "addEventListener('install'" in sw
     assert "skipWaiting" in sw
     assert 'addEventListener("activate"' in sw or "addEventListener('activate'" in sw

@@ -1,5 +1,5 @@
 /* IJF SOR 2026 Assistant — Service Worker (Network-First, WebSocket-safe) */
-const CACHE_NAME = "ijf-sor-pwa-v1";
+const CACHE_NAME = "ijf-sor-pwa-v2";
 const PRECACHE_URLS = [
   "/manifest.json",
   "/icon-192.png",
