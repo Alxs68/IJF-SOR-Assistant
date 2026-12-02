@@ -197,7 +197,7 @@ class ArbitrationDecisionAssistant:
             return bool(rre_obj.enable_shadow_mode_multisource)
         return False
 
-    ANALYTICAL_GEMINI_CANDIDATES = ("gemini-2.5-flash", "gemini-1.5-flash")
+    ANALYTICAL_GEMINI_CANDIDATES = ("gemini-flash-latest", "gemini-2.5-flash", "gemini-3.5-flash", "gemini-1.5-flash")
 
     def _invoke_with_adaptive_routing(
         self, prompt: str, json_mode: bool = False, json_schema: bool = False
@@ -1627,7 +1627,7 @@ class ArbitrationDecisionAssistant:
             "abstractas sin resolver cada punto preguntado.\n"
             "- DESGLOSE CRONOLÓGICO POR ESTADOS ('extended_analysis'): Estructura explícitamente el análisis en orden "
             "cronológico paso a paso (Estado 1, Estado 2, Estado 3, ...). En cada estado y transición verifica: "
-            "(a) validez temporal y señales de inicio, interrupción o finalización, "
+            "(a) estado exacto del reloj reglamentario en ese instante (si el tiempo regular sigue corriendo o ya expiró) y si cada acción es una técnica iniciada antes de la señal de tiempo o una nueva acción posterior a la expiración del reloj o a una llamada de interrupción, "
             "(b) validez espacial respecto a las zonas del área de combate o seguridad, "
             "(c) continuidad técnica, interrupciones o intervención de los oficiales de mesa/supervisión, y "
             "(d) efecto acumulado en el marcador o en las sanciones hasta alcanzar la decisión final, apoyándote "
@@ -1745,12 +1745,12 @@ class ArbitrationDecisionAssistant:
         query: str = "",
         search_query_en: str = "",
         sub_queries: Optional[List[str]] = None,
-        max_words: int = 320,
+        max_words: int = 440,
     ) -> str:
         """Extrae dinamicamente la ventana estructural centrada en las secciones/encabezados
-        de un pasaje extenso (>450 palabras) que mejor coinciden con la consulta y sus sub-consultas,
+        de un pasaje extenso (>650 palabras) que mejor coinciden con la consulta y sus sub-consultas,
         preservando titulos e incisos completos como subcadenas literales del texto original."""
-        if not text or len(text.split()) <= 450:
+        if not text or len(text.split()) <= 650:
             return text
 
         stop = {

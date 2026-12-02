@@ -237,7 +237,41 @@ _TEMPLATE = r"""<!doctype html>
     el.dispatchEvent(new W.Event("input", { bubbles: true }));
     const touch = (W.matchMedia && W.matchMedia("(pointer: coarse)").matches);
     if (!touch) { try { el.focus(); el.setSelectionRange(next.length, next.length); } catch (e) { /* noop */ } }
+    autoResizeQuery(el);
     return true;
+  }
+
+  function autoResizeQuery(target) {
+    const el = target || queryInput();
+    if (!el || el.tagName !== "TEXTAREA") return;
+    const minH = 68, maxH = 240;
+    el.style.whiteSpace = "pre-wrap";
+    el.style.overflowWrap = "break-word";
+    el.style.resize = "vertical";
+    el.style.minHeight = minH + "px";
+    el.style.maxHeight = maxH + "px";
+    el.style.height = minH + "px";
+    const nextH = Math.min(maxH, Math.max(minH, el.scrollHeight + 2));
+    el.style.height = nextH + "px";
+    el.style.overflowY = el.scrollHeight > maxH ? "auto" : "hidden";
+  }
+
+  (function bindAutoResize() {
+    let boundEl = null;
+    function attach() {
+      const el = queryInput();
+      if (!el || el === boundEl) { if (el) autoResizeQuery(el); return; }
+      boundEl = el;
+      if (!el.dataset.ijfAutoResize) {
+        el.dataset.ijfAutoResize = "1";
+        el.addEventListener("input", function () { autoResizeQuery(el); });
+        el.addEventListener("change", function () { autoResizeQuery(el); });
+      }
+      autoResizeQuery(el);
+    }
+    attach();
+    setInterval(attach, 700);
+  })();
   }
 
   // Si el texto no puede escribirse en el campo, se muestra con un boton para copiarlo y pegarlo a mano.

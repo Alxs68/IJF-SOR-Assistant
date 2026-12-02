@@ -2845,10 +2845,11 @@ with st.container():
     with st.form(key="chat_form", clear_on_submit=True, border=False):
         col1, col2 = st.columns([0.85, 0.15])
         with col1:
-            user_input = st.text_input(
+            user_input = st.text_area(
                 _voice.QUERY_INPUT_LABEL,
                 value=default_input_val,
                 placeholder=t("chat_input_placeholder", lang),
+                height=68,
                 label_visibility="collapsed"
             )
         with col2:
