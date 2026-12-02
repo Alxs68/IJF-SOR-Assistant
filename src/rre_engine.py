@@ -72,6 +72,156 @@ STOPWORDS = {
     "se", "su", "sus", "del", "al", "formula", "son", "ocurre", "si", "durante", "corresponde", "accion", "acciones"
 }
 
+# ---------------------------------------------------------------------------------------------------------------
+# Recuperacion por unidades article_units_v2 (Mision 8C; RRE_UNIT_RETRIEVAL=1, desactivada por defecto).
+# Canal adicional sobre las unidades normativas v2 (is_normative: H1.1 queda fuera) y sus ventanas de busqueda.
+# Las unidades no se entregan ni se citan: su puntuacion se agrega a sus original_passage_ids y la evidencia sigue
+# siendo el pasaje SOR. Las remisiones resueltas (cross_refs) propagan parte de la puntuacion a la unidad destino y
+# las unidades alcanzadas con marcadores de excepcion reciben un ligero impulso. Sin reglas por articulo.
+# ---------------------------------------------------------------------------------------------------------------
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+UNIT_RETRIEVAL_DIR = os.path.join(PROJECT_ROOT, "data", "derived", "article_units_v2")
+UNIT_DENSE_MATRIX = "unit_dense_embeddings.npy"       # opcional: si no existe se calcula con el backend activo
+UNIT_DENSE_META = "unit_dense_embeddings_meta.json"   # {"doc_ids": [...]} en el orden de las filas
+UNIT_K_RRF = 60
+UNIT_TOP_DOCS = 30            # documentos (unidades y ventanas) por canal
+UNIT_TOP_UNITS = 8            # unidades ganadoras que aportan puntuacion a sus pasajes
+UNIT_CHANNEL_WEIGHT = 1.0     # peso del canal de unidades en la fusion RRF de pasajes
+UNIT_REF_PROPAGATION = 0.5    # fraccion de la puntuacion de una unidad ganadora que recibe cada unidad a la que remite
+UNIT_EXCEPTION_BONUS = 1.10   # factor para unidades alcanzadas que contienen marcadores de excepcion
+_UNIT_DOC_TOKEN_RE = re.compile(r"[a-zA-Z0-9_\-]+")
+
+
+def unit_retrieval_enabled():
+    return os.environ.get("RRE_UNIT_RETRIEVAL", "0").strip() == "1"
+
+
+def _read_jsonl(path):
+    with open(path, "r", encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+class UnitRetrievalIndex:
+    """Indice lexico y denso de las unidades normativas v2 y sus ventanas; agrega su puntuacion a los pasajes SOR."""
+
+    def __init__(self, units_dir: str, passages_by_id: Dict[str, Any], dense_model=None):
+        self.units_dir = units_dir
+        units = _read_jsonl(os.path.join(units_dir, "units.jsonl"))
+        self.units = {u["unit_id"]: u for u in units if u.get("is_normative") is True}
+        self.non_normative_unit_ids = sorted(u["unit_id"] for u in units if u.get("is_normative") is not True)
+        windows = _read_jsonl(os.path.join(units_dir, "search_windows.jsonl"))
+        self.docs = [{"doc_id": u["unit_id"], "unit_id": u["unit_id"], "text": u["text"],
+                      "embed_text": u["text"], "passage_ids": list(u["original_passage_ids"])}
+                     for u in self.units.values()]
+        for w in windows:
+            parent = self.units.get(w["unit_id"])
+            if parent is None:
+                continue
+            heading = parent.get("heading") or ""
+            embed = w["text"] if w["char_start"] == 0 or not heading else heading + " " + w["text"]
+            self.docs.append({"doc_id": w["window_id"], "unit_id": w["unit_id"], "text": w["text"],
+                              "embed_text": embed, "passage_ids": list(w["original_passage_ids"])})
+        unknown = sorted({pid for d in self.docs for pid in d["passage_ids"] if pid not in passages_by_id})
+        if unknown:
+            raise ValueError(f"article_units_v2 remite a pasajes que no estan en el corpus: {unknown[:5]}")
+        self.window_count = len(self.docs) - len(self.units)
+        self._build_sparse()
+        self.dense_embeddings, self.dense_source = self._load_or_encode_dense(dense_model)
+
+    def _build_sparse(self):
+        """TF-IDF normalizado, con la misma formula que vector_index_candidate.json."""
+        token_lists = [_UNIT_DOC_TOKEN_RE.findall(d["text"].lower()) for d in self.docs]
+        df = Counter(t for tokens in token_lists for t in set(tokens))
+        n = len(self.docs)
+        self.idf = {t: math.log((n + 1) / (c + 1)) + 1.0 for t, c in df.items()}
+        self.sparse_vectors = []
+        for tokens in token_lists:
+            counts, total = Counter(tokens), (len(tokens) or 1)
+            vec = {t: (c / total) * self.idf[t] for t, c in counts.items()}
+            norm = math.sqrt(sum(w * w for w in vec.values())) or 1.0
+            self.sparse_vectors.append({t: w / norm for t, w in vec.items()})
+
+    def _load_or_encode_dense(self, dense_model):
+        doc_ids = [d["doc_id"] for d in self.docs]
+        matrix_path = os.path.join(self.units_dir, UNIT_DENSE_MATRIX)
+        meta_path = os.path.join(self.units_dir, UNIT_DENSE_META)
+        if os.path.isfile(matrix_path) and os.path.isfile(meta_path):
+            with open(meta_path, "r", encoding="utf-8") as f:
+                meta = json.load(f)
+            matrix = np.load(matrix_path)
+            if meta.get("doc_ids") == doc_ids and matrix.shape[0] == len(doc_ids):
+                return matrix.astype(np.float32), "precalculada"
+        if dense_model is None:
+            return None, "sin_modelo_denso"
+        matrix = dense_model.encode([d["embed_text"] for d in self.docs], batch_size=32, normalize_embeddings=True)
+        return np.asarray(matrix, dtype=np.float32), "calculada:" + str(getattr(dense_model, "backend", "torch"))
+
+    def _sparse_ranking(self, query_tokens):
+        counts = Counter(query_tokens)
+        if not counts:
+            return []
+        q_vec = {t: (c / len(query_tokens)) * self.idf.get(t, 1.0) for t, c in counts.items()}
+        q_norm = math.sqrt(sum(w * w for w in q_vec.values())) or 1.0
+        scores = []
+        for i, d_vec in enumerate(self.sparse_vectors):
+            dot = sum(w * d_vec.get(t, 0.0) for t, w in q_vec.items()) / q_norm
+            if dot > 0.02:
+                scores.append((i, dot))
+        scores.sort(key=lambda x: (-x[1], x[0]))
+        return scores[:UNIT_TOP_DOCS]
+
+    def _dense_ranking(self, query_embeddings):
+        if self.dense_embeddings is None or not query_embeddings:
+            return []
+        sims = np.max(np.stack([self.dense_embeddings @ q for q in query_embeddings]), axis=0)
+        order = np.argsort(-sims, kind="stable")[:UNIT_TOP_DOCS]
+        return [(int(i), float(sims[i])) for i in order if sims[i] > 0.15]
+
+    def rank_units(self, query_tokens, query_embeddings=()):
+        """Unidades ordenadas por puntuacion: RRF de documentos (unidad o ventana), maximo por unidad, propagacion
+        por remisiones de las unidades ganadoras e impulso por excepciones."""
+        doc_scores = {}
+        for weight, ranking in ((1.2, self._sparse_ranking(query_tokens)), (1.0, self._dense_ranking(query_embeddings))):
+            for rank, (i, _score) in enumerate(ranking, 1):
+                doc_scores[i] = doc_scores.get(i, 0.0) + weight / (UNIT_K_RRF + rank)
+        best = {}
+        for i, score in doc_scores.items():
+            uid = self.docs[i]["unit_id"]
+            if score > best.get(uid, (0.0, None))[0]:
+                best[uid] = (score, i)
+        base = {uid: score for uid, (score, _i) in best.items()}
+        scores = dict(base)
+        reasons = {uid: ["BUSQUEDA"] for uid in base}
+        winners = sorted(base, key=lambda u: (-base[u], u))[:UNIT_TOP_UNITS]
+        for src in winners:
+            targets = {t for ref in self.units[src].get("cross_refs") or [] for t in ref.get("target_unit_ids") or []}
+            for tgt in sorted(targets):
+                if tgt == src or tgt not in self.units:
+                    continue
+                scores[tgt] = scores.get(tgt, 0.0) + UNIT_REF_PROPAGATION * base[src]
+                reasons.setdefault(tgt, []).append("REMISION_DESDE:" + src)
+        for uid in scores:
+            if self.units[uid].get("exception_markers"):
+                scores[uid] *= UNIT_EXCEPTION_BONUS
+                reasons[uid].append("EXCEPCION")
+        ranked = []
+        for uid, score in sorted(scores.items(), key=lambda x: (-x[1], x[0])):
+            doc = self.docs[best[uid][1]] if uid in best else None
+            ranked.append({"unit_id": uid, "score": score, "best_doc": doc["doc_id"] if doc else None,
+                           "passage_ids": doc["passage_ids"] if doc else list(self.units[uid]["original_passage_ids"]),
+                           "reasons": reasons[uid]})
+        return ranked
+
+    @staticmethod
+    def passage_scores(ranked_units, top_units: int = UNIT_TOP_UNITS) -> Dict[str, float]:
+        """Puntuacion RRF de las unidades ganadoras agregada a sus pasajes (si gano una ventana, los de la ventana)."""
+        out = {}
+        for rank, item in enumerate(ranked_units[:top_units], 1):
+            for pid in item["passage_ids"]:
+                out[pid] = max(out.get(pid, 0.0), 1.0 / (UNIT_K_RRF + rank))
+        return out
+
+
 class ReasoningRetrievalEngine:
     """
     RRE: High-precision hybrid neural-lexical retriever with graph expansion
@@ -150,6 +300,14 @@ class ReasoningRetrievalEngine:
         # Inicializar componentes Fase 3 si están habilitados
         self.stitcher = PassageStitcher(self.passages_by_id, max_expansion_pages=self.max_expansion_pages) if self.enable_chunk_stitching else None
         self.ood_detector = OODDetector(self.dense_model, self.dense_embeddings) if self.enable_ood_detector else None
+
+        # Mision 8C: canal de unidades article_units_v2 (RRE_UNIT_RETRIEVAL=1; desactivado por defecto)
+        self.last_unit_retrieval = None
+        self.unit_index = None
+        if unit_retrieval_enabled():
+            units_dir = os.environ.get("RRE_UNITS_DIR", "").strip() or UNIT_RETRIEVAL_DIR
+            self.unit_index = UnitRetrievalIndex(units_dir, self.passages_by_id,
+                                                 self.dense_model if self.operating_mode == "HYBRID" else None)
 
         # Fase 11 - R3: preferencia por ambito (desactivada por defecto; RRE_ENABLE_SCOPE_PREFERENCE=1)
         from src.scope_preference import ScopePreference, flag_enabled
@@ -640,8 +798,25 @@ class ReasoningRetrievalEngine:
         if self.dense_model is None or self.dense_embeddings is None:
             return []
 
-        q_emb = self.dense_model.encode(query, normalize_embeddings=True)
-        sims = np.dot(self.dense_embeddings, q_emb)
+        embeddings = self._query_embeddings(query)
+        sims = np.dot(self.dense_embeddings, embeddings[0])
+        for q_emb_proj in embeddings[1:]:
+            sims = np.maximum(sims, np.dot(self.dense_embeddings, q_emb_proj))
+
+        top_indices = np.argsort(sims)[::-1][:top_k]
+        passage_ids = self.dense_meta.get("passage_ids", [p["passage_id"] for p in self.passages])
+        results = []
+        for idx in top_indices:
+            score = float(sims[idx])
+            if score > 0.15:
+                results.append((passage_ids[idx], score))
+        return results
+
+    def _query_embeddings(self, query):
+        """Vector de la consulta y, si difiere, el de su proyeccion al ingles con los terminos del lexicon."""
+        if self.dense_model is None:
+            return []
+        embeddings = [self.dense_model.encode(query, normalize_embeddings=True)]
 
         # Cross-lingual dense projection for non-English queries containing mapped technical terms
         clean = query.lower().replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u").replace("ñ", "n")
@@ -656,18 +831,8 @@ class ReasoningRetrievalEngine:
         eng_query = " ".join(eng_parts)
 
         if eng_query and eng_query != query:
-            q_emb_proj = self.dense_model.encode(eng_query, normalize_embeddings=True)
-            sims_proj = np.dot(self.dense_embeddings, q_emb_proj)
-            sims = np.maximum(sims, sims_proj)
-
-        top_indices = np.argsort(sims)[::-1][:top_k]
-        passage_ids = self.dense_meta.get("passage_ids", [p["passage_id"] for p in self.passages])
-        results = []
-        for idx in top_indices:
-            score = float(sims[idx])
-            if score > 0.15:
-                results.append((passage_ids[idx], score))
-        return results
+            embeddings.append(self.dense_model.encode(eng_query, normalize_embeddings=True))
+        return embeddings
 
     def _query_requests_document_history(self, query: str) -> bool:
         """Allow the version-history appendix only when the user explicitly asks about revisions."""
@@ -853,6 +1018,15 @@ class ReasoningRetrievalEngine:
                 rrf_scores[pid] = (rrf_scores[pid] + 0.035) * 1.35
             elif pid in sparse_map and sparse_map[pid] >= 0.20:
                 rrf_scores[pid] += 0.035
+
+        # Mision 8C (RRE_UNIT_RETRIEVAL=1): canal de unidades article_units_v2 agregado a sus pasajes SOR.
+        self.last_unit_retrieval = None
+        if self.unit_index is not None:
+            ranked_units = self.unit_index.rank_units(tokens, self._query_embeddings(query))
+            unit_passages = self.unit_index.passage_scores(ranked_units)
+            for pid, score in unit_passages.items():
+                rrf_scores[pid] = rrf_scores.get(pid, 0.0) + UNIT_CHANNEL_WEIGHT * score
+            self.last_unit_retrieval = {"units": ranked_units[:UNIT_TOP_UNITS], "passage_scores": unit_passages}
 
         # Prioritise substantive operational articles over Appendix H1.1 (Document Version History)
         # when query does not specifically request history/amendments

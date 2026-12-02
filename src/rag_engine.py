@@ -18,9 +18,27 @@ from graph_manager import KnowledgeGraph
 from vector_store import VectorStore
 from citation_resolver import format_citations
 from corpus_config import get_active_corpus_config, EDITION_2026_08
-from ada_assistant import ArbitrationDecisionAssistant
+from ada_assistant import ArbitrationDecisionAssistant, VISIBLE_FIELDS
+from answer_presentation import used_passage_ids
 from llm_provider import MultiProviderLLMManager
 from src.data_context import DataContext
+
+def cited_traceability(retrieved_data, answer, structured_answer=None):
+    """Trazabilidad final: solo los pasajes recuperados que el texto final de la respuesta cita, en orden de cita.
+
+    RRE y ADA pueden recuperar mas pasajes (excepciones, prohibiciones, remisiones) para razonar; ese contexto no se
+    toca. Lo que se muestra como trazabilidad son los identificadores [SOR-...] presentes en el texto visible final
+    (respuesta plana y campos visibles de la respuesta estructurada, despues del DIG). Un identificador citado que no
+    se recupero no aparece: no esta respaldado. Sin citas en el texto, la lista queda vacia.
+    """
+    texts = [answer]
+    if isinstance(structured_answer, dict):
+        texts.extend(structured_answer.get(field) for field in VISIBLE_FIELDS)
+    by_id = {}
+    for item in retrieved_data or []:
+        by_id.setdefault(item.get("id_conocimiento"), item)
+    return [by_id[pid] for pid in used_passage_ids(texts) if pid in by_id]
+
 
 class RagEngine:
     """Orchestrates RRE / ADA for SOR 2026-08 and maintains isolated legacy fallback for 2026-01."""
@@ -193,6 +211,9 @@ class RagEngine:
                 'structured_answer': ada_res.get('structured_answer'),
                 'retrieved_kuns': retrieved_ids,
                 'retrieved_kuns_data': retrieved_data,
+                # Pasajes citados en la respuesta final (trazabilidad visible); retrieved_kuns_data conserva todo.
+                'traceability_kuns_data': cited_traceability(retrieved_data, ada_res['analysis'],
+                                                             ada_res.get('structured_answer')),
                 'context': "",
                 'rre_operating_mode': ada_res.get('rre_operating_mode', 'HYBRID'),
                 'degradation_reason': ada_res.get('degradation_reason'),
