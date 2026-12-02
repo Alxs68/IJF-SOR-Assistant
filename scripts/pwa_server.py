@@ -1,10 +1,18 @@
 #!/usr/bin/env python3
-"""Lanzador PWA para Streamlit (compatible con Starlette/Uvicorn y Tornado).
+"""Lanzador PWA para Streamlit (Starlette / Uvicorn ASGI).
 
-Sirve los archivos PWA directamente desde la raiz del servidor con su
-Content-Type oficial y cabeceras de cache adecuadas, e inyecta las etiquetas
-<head> PWA (manifest, theme-color, apple-touch-icon y registro del Service Worker)
-en el documento HTML principal servido por Streamlit.
+Envuelve la aplicacion ASGI de Streamlit mediante un middleware ASGI 3 puro
+(PwaAsgiMiddleware) que:
+  - Sirve /manifest.json, /service-worker.js, /icon-192.png, /icon-512.png y
+    /apple-touch-icon.png directamente desde la raiz con su Content-Type oficial
+    y cabeceras de cache adecuadas.
+  - Inyecta las etiquetas <head> PWA y el registro del Service Worker en / y
+    /index.html.
+  - Deja pasar intactos los WebSockets (/_stcore/stream), lifespan, /_stcore/*,
+    /media/*, /static/* y cualquier peticion no GET/HEAD.
+
+No depende de atributos privados obsoletos de Tornado (como Server._create_app),
+por lo que es plenamente compatible con Streamlit >= 1.53 (Starlette + Uvicorn).
 
 Uso:
   - En produccion / Docker:
@@ -15,10 +23,9 @@ Uso:
 
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
-from typing import Any, Callable, List, Sequence
+from typing import Any, Callable, Dict, List, Mapping, Sequence
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
@@ -45,25 +52,114 @@ def _read_injected_index(index_path: Path | None = None) -> str:
     return inject_pwa_head(target.read_text(encoding="utf-8"))
 
 
+async def _send_asgi_response(
+    send: Any,
+    status: int,
+    body: bytes,
+    content_type: str,
+    extra_headers: Mapping[str, str],
+    method: str,
+) -> None:
+    headers: list[tuple[bytes, bytes]] = [
+        (b"content-type", content_type.encode("latin-1")),
+        (b"content-length", str(len(body)).encode("latin-1")),
+    ]
+    for key, val in extra_headers.items():
+        headers.append((key.lower().encode("latin-1"), val.encode("latin-1")))
+
+    await send({"type": "http.response.start", "status": status, "headers": headers})
+    await send({"type": "http.response.body", "body": b"" if method == "HEAD" else body})
+
+
+class PwaAsgiMiddleware:
+    """Middleware ASGI 3 puro que sirve los activos PWA en raiz e inyecta <head>."""
+
+    def __init__(
+        self,
+        app: Any,
+        pwa_dir: Path = PWA_STATIC_DIR,
+        index_path: Path | None = None,
+        base_url: str | None = None,
+    ) -> None:
+        self.app = app
+        self.pwa_dir = Path(pwa_dir)
+        self.index_path = Path(index_path) if index_path is not None else None
+        self.prefix = _normalize_prefix(base_url)
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        # Dejar pasar sin tocar WebSockets (/_stcore/stream), lifespan y otros protocolos
+        if scope.get("type") != "http":
+            await self.app(scope, receive, send)
+            return
+
+        method = (scope.get("method") or "GET").upper()
+        if method not in ("GET", "HEAD"):
+            await self.app(scope, receive, send)
+            return
+
+        path = scope.get("path") or "/"
+        rel_path = path
+        if self.prefix:
+            if path == self.prefix:
+                rel_path = "/"
+            elif path.startswith(self.prefix + "/"):
+                rel_path = path[len(self.prefix) :]
+            else:
+                await self.app(scope, receive, send)
+                return
+
+        if rel_path in PWA_ASSETS:
+            filename, content_type, extra_headers = PWA_ASSETS[rel_path]
+            file_path = self.pwa_dir / filename
+            if not file_path.is_file():
+                await _send_asgi_response(
+                    send, 404, b"Not Found", "text/plain; charset=utf-8", {}, method
+                )
+                return
+            await _send_asgi_response(
+                send, 200, file_path.read_bytes(), content_type, extra_headers, method
+            )
+            return
+
+        if rel_path in ("/", "/index.html"):
+            html_bytes = _read_injected_index(index_path=self.index_path).encode("utf-8")
+            await _send_asgi_response(
+                send,
+                200,
+                html_bytes,
+                "text/html; charset=utf-8",
+                {"Cache-Control": "no-cache"},
+                method,
+            )
+            return
+
+        await self.app(scope, receive, send)
+
+
 def create_pwa_starlette_routes(
     pwa_dir: Path = PWA_STATIC_DIR,
     index_path: Path | None = None,
     base_url: str | None = None,
 ) -> List[Any]:
-    """Crea rutas Starlette para activos PWA en la raiz y el HTML principal."""
+    """Crea rutas Starlette equivalentes para activos PWA en la raiz y el HTML principal."""
     from starlette.responses import HTMLResponse, Response
     from starlette.routing import Route
 
     prefix = _normalize_prefix(base_url)
     routes: List[Any] = []
 
-    def _make_asset_endpoint(file_path: Path, media_type: str, extra_headers: dict[str, str]) -> Callable[..., Any]:
+    def _make_asset_endpoint(
+        file_path: Path, media_type: str, extra_headers: Dict[str, str]
+    ) -> Callable[..., Any]:
         async def _serve_asset(request: Any) -> Response:
             if not file_path.is_file():
                 return Response(content="Not Found", status_code=404, media_type="text/plain")
-            data = file_path.read_bytes()
-            headers = dict(extra_headers)
-            return Response(content=data, status_code=200, media_type=media_type, headers=headers)
+            return Response(
+                content=file_path.read_bytes(),
+                status_code=200,
+                media_type=media_type,
+                headers=dict(extra_headers),
+            )
 
         return _serve_asset
 
@@ -72,9 +168,8 @@ def create_pwa_starlette_routes(
         routes.append(Route(f"{prefix}{route_path}", endpoint, methods=["GET", "HEAD"]))
 
     async def _serve_index(request: Any) -> Response:
-        html_content = _read_injected_index(index_path=index_path)
         return HTMLResponse(
-            content=html_content,
+            content=_read_injected_index(index_path=index_path),
             status_code=200,
             headers={"Cache-Control": "no-cache"},
         )
@@ -85,121 +180,59 @@ def create_pwa_starlette_routes(
     return routes
 
 
-def create_pwa_tornado_routes(
-    pwa_dir: Path = PWA_STATIC_DIR,
-    index_path: Path | None = None,
-    base_url: str | None = None,
-) -> List[Any]:
-    """Crea rutas Tornado equivalentes para versiones anteriores de Streamlit."""
-    import tornado.web
+def _get_base_url_safe() -> str | None:
+    try:
+        from streamlit import config
 
-    prefix = _normalize_prefix(base_url)
-    routes: List[Any] = []
-
-    class _PwaAssetHandler(tornado.web.RequestHandler):
-        def initialize(self, file_path: Path, content_type: str, extra_headers: dict[str, str]) -> None:
-            self._file_path = file_path
-            self._content_type = content_type
-            self._extra_headers = extra_headers
-
-        def _send(self, include_body: bool) -> None:
-            if not self._file_path.is_file():
-                self.set_status(404)
-                if include_body:
-                    self.write("Not Found")
-                return
-            self.set_header("Content-Type", self._content_type)
-            for k, v in self._extra_headers.items():
-                self.set_header(k, v)
-            if include_body:
-                self.write(self._file_path.read_bytes())
-
-        def get(self) -> None:
-            self._send(include_body=True)
-
-        def head(self) -> None:
-            self._send(include_body=False)
-
-    class _PwaIndexHandler(tornado.web.RequestHandler):
-        def initialize(self, idx_path: Path | None) -> None:
-            self._idx_path = idx_path
-
-        def _send(self, include_body: bool) -> None:
-            self.set_header("Content-Type", "text/html; charset=utf-8")
-            self.set_header("Cache-Control", "no-cache")
-            if include_body:
-                self.write(_read_injected_index(index_path=self._idx_path))
-
-        def get(self) -> None:
-            self._send(include_body=True)
-
-        def head(self) -> None:
-            self._send(include_body=False)
-
-    for route_path, (filename, content_type, extra_headers) in PWA_ASSETS.items():
-        routes.append(
-            (
-                rf"^{prefix}{route_path}$",
-                _PwaAssetHandler,
-                {
-                    "file_path": pwa_dir / filename,
-                    "content_type": content_type,
-                    "extra_headers": dict(extra_headers),
-                },
-            )
-        )
-
-    root_regex = rf"^{prefix}/?$" if prefix else r"^/$"
-    routes.append((root_regex, _PwaIndexHandler, {"idx_path": index_path}))
-    routes.append((rf"^{prefix}/index\.html$", _PwaIndexHandler, {"idx_path": index_path}))
-    return routes
+        return config.get_option("server.baseUrlPath")
+    except Exception:
+        return None
 
 
 def install_pwa_server_hooks(pwa_dir: Path = PWA_STATIC_DIR) -> None:
-    """Engancha las rutas PWA en Starlette (Streamlit >= 1.53) y Tornado (fallback)."""
+    """Instala envoltorios ASGI idempotentes sobre Starlette y Uvicorn (sin tocar Tornado)."""
     global _HOOKS_INSTALLED
     if _HOOKS_INSTALLED:
         return
 
-    from streamlit import config
-
-    # 1. Hook Starlette / Uvicorn (Streamlit >= 1.53)
+    # 1. Envoltorio sobre uvicorn.Config.load (API publica de Uvicorn; cubre cualquier version ASGI de Streamlit)
     try:
-        from streamlit.web.server.starlette import starlette_app
+        import uvicorn
 
-        orig_create_routes = starlette_app.create_streamlit_routes
+        orig_load = uvicorn.Config.load
 
-        def _create_routes_with_pwa(runtime: Any) -> list[Any]:
-            base_url = config.get_option("server.baseUrlPath")
-            pwa_routes = create_pwa_starlette_routes(pwa_dir=pwa_dir, base_url=base_url)
-            return pwa_routes + list(orig_create_routes(runtime))
+        def _load_with_pwa(self: Any) -> None:
+            orig_load(self)
+            loaded = getattr(self, "loaded_app", None)
+            if loaded is not None and not isinstance(loaded, PwaAsgiMiddleware):
+                self.loaded_app = PwaAsgiMiddleware(
+                    loaded,
+                    pwa_dir=pwa_dir,
+                    base_url=_get_base_url_safe(),
+                )
 
-        starlette_app.create_streamlit_routes = _create_routes_with_pwa
+        uvicorn.Config.load = _load_with_pwa  # type: ignore[method-assign]
     except ImportError:
         pass
 
-    # 2. Hook Tornado (Streamlit < 1.53 o server.useStarlette=false)
+    # 2. Envoltorio adicional sobre create_starlette_app (cuando el modulo Starlette de Streamlit existe)
     try:
-        from streamlit.web.server import server as st_server
+        from streamlit.web.server.starlette import starlette_app
 
-        orig_create_app = st_server.Server._create_app
+        orig_create_app = getattr(starlette_app, "create_starlette_app", None)
+        if callable(orig_create_app):
 
-        def _create_tornado_app_with_pwa(self: Any) -> Any:
-            app = orig_create_app(self)
-            base_url = config.get_option("server.baseUrlPath")
-            pwa_routes = create_pwa_tornado_routes(pwa_dir=pwa_dir, base_url=base_url)
-            # Insertar reglas PWA con mayor prioridad en el router por defecto de Tornado
-            if hasattr(app, "wildcard_router") and hasattr(app.wildcard_router, "rules"):
-                import tornado.routing
+            def _create_starlette_app_with_pwa(runtime: Any) -> Any:
+                app = orig_create_app(runtime)
+                if not isinstance(app, PwaAsgiMiddleware):
+                    return PwaAsgiMiddleware(
+                        app,
+                        pwa_dir=pwa_dir,
+                        base_url=_get_base_url_safe(),
+                    )
+                return app
 
-                new_rules = [
-                    tornado.routing.Rule(tornado.routing.PathMatches(pattern), handler, target_kwargs=kwargs)
-                    for pattern, handler, kwargs in pwa_routes
-                ]
-                app.wildcard_router.rules[:0] = new_rules
-            return app
-
-        st_server.Server._create_app = _create_tornado_app_with_pwa
+            starlette_app.create_starlette_app = _create_starlette_app_with_pwa  # type: ignore[assignment]
     except ImportError:
         pass
 

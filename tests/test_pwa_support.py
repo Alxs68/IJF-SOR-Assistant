@@ -159,19 +159,96 @@ def test_starlette_pwa_routes_serve_root_assets_with_correct_content_types(tmp_p
     assert '.register("/service-worker.js"' in r_root.text
 
 
-def test_tornado_pwa_routes_registered():
-    pytest.importorskip("tornado")
-    routes = pwa_server.create_pwa_tornado_routes(pwa_dir=PWA_DIR)
-    patterns = [pattern for pattern, _, _ in routes]
-    for expected in (
-        "^/manifest.json$",
-        "^/service-worker.js$",
-        "^/icon-192.png$",
-        "^/icon-512.png$",
-        "^/apple-touch-icon.png$",
-        "^/$",
-    ):
-        assert expected in patterns
+def test_asgi_middleware_serves_pwa_assets_and_passes_through_streamlit_routes(tmp_path: Path):
+    starlette_apps = pytest.importorskip("starlette.applications")
+    starlette_responses = pytest.importorskip("starlette.responses")
+    starlette_routing = pytest.importorskip("starlette.routing")
+    testclient = pytest.importorskip("starlette.testclient")
+
+    async def _health(request):
+        return starlette_responses.PlainTextResponse("ok")
+
+    inner_app = starlette_apps.Starlette(
+        routes=[starlette_routing.Route("/_stcore/health", _health)]
+    )
+    fake_index = tmp_path / "index.html"
+    fake_index.write_text(
+        "<!DOCTYPE html><html><head><title>Inner</title></head><body></body></html>",
+        encoding="utf-8",
+    )
+
+    wrapped = pwa_server.PwaAsgiMiddleware(inner_app, pwa_dir=PWA_DIR, index_path=fake_index)
+    client = testclient.TestClient(wrapped)
+
+    # Rutas PWA en la raiz
+    r_manifest = client.get("/manifest.json")
+    assert r_manifest.status_code == 200
+    assert r_manifest.headers["content-type"].startswith("application/manifest+json")
+    assert r_manifest.json()["short_name"] == "IJF SOR"
+
+    r_sw = client.get("/service-worker.js")
+    assert r_sw.status_code == 200
+    assert r_sw.headers["content-type"].startswith("application/javascript")
+    assert r_sw.headers.get("service-worker-allowed") == "/"
+
+    for icon_url in ("/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"):
+        r_icon = client.get(icon_url)
+        assert r_icon.status_code == 200
+        assert r_icon.headers["content-type"].startswith("image/png")
+        assert r_icon.content[:8] == b"\x89PNG\r\n\x1a\n"
+
+    # HEAD tambien soportado
+    r_head = client.head("/manifest.json")
+    assert r_head.status_code == 200
+    assert r_head.content == b""
+
+    # Inyeccion <head> en / y /index.html
+    for html_url in ("/", "/index.html"):
+        r_html = client.get(html_url)
+        assert r_html.status_code == 200
+        assert r_html.headers["content-type"].startswith("text/html")
+        assert '<link rel="manifest" href="/manifest.json"' in r_html.text
+        assert '.register("/service-worker.js"' in r_html.text
+
+    # Las rutas internas de Streamlit pasan sin interferencia
+    r_health = client.get("/_stcore/health")
+    assert r_health.status_code == 200
+    assert r_health.text == "ok"
+
+
+def test_install_pwa_server_hooks_real_streamlit_without_private_tornado_attrs(monkeypatch):
+    """Verifica que install_pwa_server_hooks() funciona contra streamlit.web.server real sin AttributeError."""
+    uvicorn = pytest.importorskip("uvicorn")
+    starlette_apps = pytest.importorskip("starlette.applications")
+    testclient = pytest.importorskip("starlette.testclient")
+    import streamlit.web.server.server as st_server  # noqa: F401
+    from streamlit.web.server.starlette import starlette_app
+
+    # Guardar originales para restaurar al finalizar el test
+    monkeypatch.setattr(pwa_server, "_HOOKS_INSTALLED", False)
+    monkeypatch.setattr(uvicorn.Config, "load", uvicorn.Config.load)
+    if hasattr(starlette_app, "create_starlette_app"):
+        monkeypatch.setattr(starlette_app, "create_starlette_app", starlette_app.create_starlette_app)
+
+    # Simular Streamlit >= 1.54 donde Server ya no tiene _create_app
+    if hasattr(st_server.Server, "_create_app"):
+        monkeypatch.delattr(st_server.Server, "_create_app")
+
+    # No debe lanzar AttributeError ni ninguna excepcion
+    pwa_server.install_pwa_server_hooks(pwa_dir=PWA_DIR)
+    # Llamada idempotente
+    pwa_server.install_pwa_server_hooks(pwa_dir=PWA_DIR)
+
+    # Comprobar que uvicorn.Config.load() envuelve la app ASGI con PwaAsgiMiddleware
+    dummy_app = starlette_apps.Starlette()
+    cfg = uvicorn.Config(dummy_app)
+    cfg.load()
+    assert isinstance(cfg.loaded_app, pwa_server.PwaAsgiMiddleware)
+
+    client = testclient.TestClient(cfg.loaded_app)
+    r = client.get("/manifest.json")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("application/manifest+json")
 
 
 def test_install_button_and_app_integration():
