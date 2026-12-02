@@ -20,6 +20,7 @@ import numpy as np
 from collections import Counter
 import glob
 
+from src.data_context import DataContext
 from src.domain_lexicon import SPANISH_TO_ENGLISH_SYNONYMS
 from src.normative_ontology import NormativeOntology, NormativeDomain
 from src.passage_stitcher import PassageStitcher
@@ -77,8 +78,9 @@ class ReasoningRetrievalEngine:
     designed for arbitration and regulatory rules.
     """
 
-    def __init__(self, base_dir="data/processed/rebuild_2026_08_corrected", allow_degraded: bool | None = None, enable_code_matching: bool = True, enable_chunk_stitching: bool | None = None, max_expansion_pages: int = 3, enable_semantic_ranker: bool = False, enable_referee_disambiguation: bool = False, enable_ood_detector: bool = False, enable_negative_domain_anchors: bool = False, shadow_mode_negative_anchors: bool = False, enable_shadow_mode_multisource: bool = False, shadow_log_path: str = "scratch/shadow_multisource_evaluation.jsonl", enable_scope_preference: bool | None = None):
+    def __init__(self, base_dir="data/processed/rebuild_2026_08_corrected", allow_degraded: bool | None = None, enable_code_matching: bool = True, enable_chunk_stitching: bool | None = None, max_expansion_pages: int = 3, enable_semantic_ranker: bool = False, enable_referee_disambiguation: bool = False, enable_ood_detector: bool = False, enable_negative_domain_anchors: bool = False, shadow_mode_negative_anchors: bool = False, enable_shadow_mode_multisource: bool = False, shadow_log_path: str = "scratch/shadow_multisource_evaluation.jsonl", enable_scope_preference: bool | None = None, data_context: Optional[DataContext] = None):
         self.base_dir = base_dir
+        self.data_context = data_context
         if allow_degraded is None:
             allow_degraded = os.environ.get("RRE_ALLOW_DEGRADED_LEXICAL", "").strip().lower() in {"1", "true", "yes", "on"}
         self.allow_degraded = bool(allow_degraded)
@@ -271,22 +273,19 @@ class ReasoningRetrievalEngine:
         if not os.path.exists(self.passages_file):
             raise FileNotFoundError(f"RRE passages file not found: {self.passages_file}")
 
-        with open(self.passages_file, "r", encoding="utf-8") as f:
-            self.passages = json.load(f)
-        self.passages_by_id = {p["passage_id"]: p for p in self.passages}
-
-        if os.path.exists(self.graph_file):
-            with open(self.graph_file, "r", encoding="utf-8") as f:
-                gdata = json.load(f)
-                self.graph_edges = gdata.get("edges", [])
-                for edge in self.graph_edges:
-                    src = edge.get("source")
-                    tgt = edge.get("target")
-                    if src and tgt:
-                        self.graph_adj.setdefault(src, []).append({
-                            "target": tgt,
-                            "relation": edge.get("relation_type", "references_article")
-                        })
+        # Pasajes y aristas compartidos con los demas motores (solo lectura)
+        self.data_context = DataContext.resolve(self.passages_file, self.graph_file, self.data_context)
+        self.passages = self.data_context.passages
+        self.passages_by_id = self.data_context.passages_by_id
+        self.graph_edges = self.data_context.graph_edges
+        for edge in self.graph_edges:
+            src = edge.get("source")
+            tgt = edge.get("target")
+            if src and tgt:
+                self.graph_adj.setdefault(src, []).append({
+                    "target": tgt,
+                    "relation": edge.get("relation_type", "references_article")
+                })
 
         if os.path.exists(self.sparse_index_file):
             with open(self.sparse_index_file, "r", encoding="utf-8") as f:

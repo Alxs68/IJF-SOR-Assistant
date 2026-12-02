@@ -36,6 +36,7 @@ from answer_presentation import evidence_used_enabled as _evidence_used_enabled,
 import evidence_attribution as _attr
 import evidence_reassembly as _reasm
 import answer_verification as _v4
+from src.data_context import DataContext
 try:
     from domain_lexicon import ADA_SYNONYM_EXPANSIONS
 except ImportError:  # ejecucion como paquete src
@@ -162,7 +163,8 @@ class ArbitrationDecisionAssistant:
         base_dir="data/processed/rebuild_2026_08_corrected",
         allow_degraded: bool | None = None,
         llm_manager: Optional[MultiProviderLLMManager] = None,
-        enable_shadow_mode_multisource: bool = False
+        enable_shadow_mode_multisource: bool = False,
+        data_context: Optional[DataContext] = None
     ):
         self.base_dir = base_dir
         self.rre = ReasoningRetrievalEngine(
@@ -172,8 +174,10 @@ class ArbitrationDecisionAssistant:
             enable_referee_disambiguation=True,
             enable_ood_detector=True,
             enable_negative_domain_anchors=True,
-            enable_shadow_mode_multisource=enable_shadow_mode_multisource
+            enable_shadow_mode_multisource=enable_shadow_mode_multisource,
+            data_context=data_context
         )
+        self.data_context = self.rre.data_context
         self.enable_shadow_mode_multisource = bool(self.rre.enable_shadow_mode_multisource)
         self.config = get_active_corpus_config()
         self.llm_manager = llm_manager or MultiProviderLLMManager()

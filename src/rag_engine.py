@@ -1,6 +1,5 @@
 import os
 import sys
-import json
 import urllib.request
 import urllib.error
 from typing import Optional, Dict, Any, Tuple
@@ -21,12 +20,14 @@ from citation_resolver import format_citations
 from corpus_config import get_active_corpus_config, EDITION_2026_08
 from ada_assistant import ArbitrationDecisionAssistant
 from llm_provider import MultiProviderLLMManager
+from src.data_context import DataContext
 
 class RagEngine:
     """Orchestrates RRE / ADA for SOR 2026-08 and maintains isolated legacy fallback for 2026-01."""
 
-    def __init__(self, brain_dir, allow_degraded: bool | None = None, llm_manager: Optional[MultiProviderLLMManager] = None):
+    def __init__(self, brain_dir, allow_degraded: bool | None = None, llm_manager: Optional[MultiProviderLLMManager] = None, data_context: Optional[DataContext] = None):
         self.brain_dir = brain_dir
+        self.data_context = data_context
         self.allow_degraded = allow_degraded
         self.llm_manager = llm_manager or MultiProviderLLMManager()
 
@@ -45,7 +46,7 @@ class RagEngine:
         self.ada = None
         if self.is_2026_08:
             ada_base = os.path.join(brain_dir, self.config.get("data_dir", "data/processed/rebuild_2026_08"))
-            self.ada = ArbitrationDecisionAssistant(base_dir=ada_base, allow_degraded=allow_degraded, llm_manager=self.llm_manager)
+            self.ada = ArbitrationDecisionAssistant(base_dir=ada_base, allow_degraded=allow_degraded, llm_manager=self.llm_manager, data_context=data_context)
             self.rre = self.ada.rre
 
         # Paths based on active edition
@@ -66,12 +67,9 @@ class RagEngine:
         if not os.path.exists(self.passages_path) or not os.path.exists(self.graph_path):
             raise FileNotFoundError(f"Artefactos oficiales de agosto 2026 no encontrados en {self.config['data_dir']}")
 
-        with open(self.passages_path, 'r', encoding='utf-8') as f:
-            passages_data = json.load(f)
-        with open(self.graph_path, 'r', encoding='utf-8') as f:
-            graph_data = json.load(f)
-
-        self.kg.load_from_passages_and_edges(passages_data, graph_data.get('edges', []))
+        # Mismo contexto que ADA/RRE: pasajes y grafo se leen una sola vez
+        self.data_context = DataContext.resolve(self.passages_path, self.graph_path, self.data_context)
+        self.kg = self.data_context.knowledge_graph
         print(f"[LOG] [RAG Engine] Grafo oficial cargado para inspección UI ({len(self.kg.nodes)} nodos).")
         print(f"[LOG] [RAG Engine] Recuperación activa delegada íntegramente a RRE (Híbrido Denso 384d + Sparse + RRF).")
         return
