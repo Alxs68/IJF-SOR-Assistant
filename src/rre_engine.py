@@ -457,6 +457,8 @@ class ReasoningRetrievalEngine:
             with open(self.sparse_index_file, "r", encoding="utf-8") as f:
                 self.sparse_index = json.load(f)
 
+        self.clause_index = self._build_clause_index()
+
         if os.path.exists(self.dense_embeddings_file):
             try:
                 self.dense_embeddings = np.load(self.dense_embeddings_file)
@@ -802,6 +804,120 @@ class ReasoningRetrievalEngine:
         scores.sort(key=lambda x: x[1], reverse=True)
         return scores[:top_k]
 
+    @staticmethod
+    def _split_passage_clauses(text: str) -> List[str]:
+        """Divide un pasaje largo en sus apartados numerados, literales o bloques normativos naturales."""
+        cleaned = _PDF_HEADER_ELEMENT_RE.sub("", text or "")
+        # Unir saltos de linea de flujo continuo preservando inicios de item numerado/literal o parrafo
+        raw_blocks = re.split(r"(?=(?:^|\n)\s*(?:\d{1,2}\.\s+[A-Z]|[a-z]\)\s+|•\s+))", cleaned)
+        clauses: List[str] = []
+        for blk in raw_blocks:
+            compact = re.sub(r"\s+", " ", blk).strip()
+            if len(compact) < 35:
+                continue
+            if len(compact) <= 420:
+                clauses.append(compact)
+            else:
+                # Dividir bloques extensos (p. ej. Art. 18.1 multi-regla) por oraciones para evitar dilucion TF-IDF
+                sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z\"“(\[])", compact)
+                buf = ""
+                for sent in sentences:
+                    sent = sent.strip()
+                    if not sent:
+                        continue
+                    if not buf:
+                        buf = sent
+                    elif len(buf) + 1 + len(sent) <= 360:
+                        buf = f"{buf} {sent}"
+                    else:
+                        if len(buf) >= 35:
+                            clauses.append(buf)
+                        buf = sent
+                if len(buf) >= 35:
+                    clauses.append(buf)
+        return clauses
+
+    def _build_clause_index(self):
+        """Indice disperso en memoria por clausula/apartado (sin modificar el corpus oficial)."""
+        if not self.sparse_index or not self.passages:
+            return []
+        idf = self.sparse_index.get("idf", {})
+        entries = []
+        for p in self.passages:
+            pid = p["passage_id"]
+            heading = " ".join(str(h) for h in p.get("heading_path", []))
+            for clause in self._split_passage_clauses(p.get("text_original", "")):
+                raw_toks = re.findall(r"\b[a-zA-Z0-9_\-]{2,}\b", f"{heading} {clause}".lower())
+                toks = []
+                for tok in raw_toks:
+                    if tok not in STOPWORDS:
+                        toks.append(tok)
+                        if "-" in tok:
+                            toks.extend(part for part in tok.split("-") if len(part) >= 2 and part not in STOPWORDS)
+                if len(toks) < 5:
+                    continue
+                counts = Counter(toks)
+                total = len(toks)
+                vec = {}
+                norm_sq = 0.0
+                for tok, cnt in counts.items():
+                    w = (cnt / total) * idf.get(tok, 1.0)
+                    vec[tok] = w
+                    norm_sq += w * w
+                norm = math.sqrt(norm_sq) or 1.0
+                entries.append((pid, {t: w / norm for t, w in vec.items()}, set(counts.keys())))
+        return entries
+
+    def _clause_sparse_search(self, query: str, top_k: int = 25, exclude_history: bool = True):
+        """Recupera pasajes cuyos apartados o viñetas individuales tienen alta concordancia lexica."""
+        if not getattr(self, "clause_index", None) or not self.sparse_index:
+            return []
+        idf = self.sparse_index.get("idf", {})
+        clean = query.lower().replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u").replace("ñ", "n")
+        raw_direct = re.findall(r"\b[a-zA-Z0-9_\-]{2,}\b", clean)
+        direct_tokens = []
+        for t in raw_direct:
+            if t not in STOPWORDS:
+                direct_tokens.append(t)
+                if "-" in t:
+                    direct_tokens.extend(p for p in t.split("-") if len(p) >= 2 and p not in STOPWORDS)
+                if t in self.SPANISH_TO_ENGLISH_SYNONYMS:
+                    direct_tokens.extend(self.SPANISH_TO_ENGLISH_SYNONYMS[t].split())
+
+        generic_clause_words = {"rules", "rule", "system", "systems", "article", "judo", "athlete", "competitor", "contest", "otro", "otra"}
+        direct_set = {t for t in direct_tokens if not t.isdigit() and t not in generic_clause_words}
+        if not direct_set:
+            return []
+
+        counts = Counter(direct_tokens)
+        total = len(direct_tokens) or 1
+        q_vec = {}
+        q_norm_sq = 0.0
+        for t, c in counts.items():
+            if t in generic_clause_words:
+                continue
+            w = (c / total) * idf.get(t, 1.0)
+            q_vec[t] = w
+            q_norm_sq += w * w
+        if not q_vec:
+            return []
+        q_norm = math.sqrt(q_norm_sq) or 1.0
+        q_vec = {t: w / q_norm for t, w in q_vec.items()}
+
+        min_overlap = 2 if len(direct_set) >= 2 else 1
+        best_per_pid: Dict[str, float] = {}
+        for pid, c_vec, c_tok_set in self.clause_index:
+            if exclude_history and self._is_version_history_passage(pid):
+                continue
+            if len(direct_set & c_tok_set) < min_overlap:
+                continue
+            dot = sum(q_vec[t] * c_vec.get(t, 0.0) for t in q_vec)
+            if dot >= 0.26 and dot > best_per_pid.get(pid, 0.0):
+                best_per_pid[pid] = dot
+
+        ranked = sorted(best_per_pid.items(), key=lambda x: x[1], reverse=True)
+        return ranked[:top_k]
+
     def _dense_search(self, query, top_k=20):
         if self.dense_model is None or self.dense_embeddings is None:
             return []
@@ -897,6 +1013,7 @@ class ReasoningRetrievalEngine:
             if hit[1] >= 0.05
             and (requests_history or not self._is_version_history_passage(hit[0]))
         ]
+        clause_hits = self._clause_sparse_search(query, top_k=25, exclude_history=not requests_history)
         dense_hits = [
             hit for hit in self._dense_search(query, top_k=25)
             if requests_history or not self._is_version_history_passage(hit[0])
@@ -998,7 +1115,7 @@ class ReasoningRetrievalEngine:
             }
 
         # Si no hay anclaje léxico suficiente ni referencia a página válida, la similitud densa debe ser claramente relevante (>0.35)
-        if not sparse_hits and not has_valid_page_ref and (not dense_hits or dense_hits[0][1] < 0.35):
+        if not sparse_hits and not clause_hits and not has_valid_page_ref and (not dense_hits or dense_hits[0][1] < 0.35):
             return {
                 "status": "ABSTAIN",
                 "reason": "OUT_OF_DOMAIN",
@@ -1018,12 +1135,21 @@ class ReasoningRetrievalEngine:
         for rank, (pid, score) in enumerate(dense_hits, 1):
             rrf_scores[pid] = rrf_scores.get(pid, 0.0) + (1.0 / (k_rrf + rank))
 
-        # Recompensa por concordancia multi-canal y alta precisión léxica
+        for rank, (pid, score) in enumerate(clause_hits, 1):
+            rrf_scores[pid] = rrf_scores.get(pid, 0.0) + (0.9 / (k_rrf + rank))
+
+        # Recompensa por concordancia multi-canal (documento denso+disperso o clausula de alta precision)
         sparse_map = dict(sparse_hits)
         dense_map = dict(dense_hits)
+        clause_map = dict(clause_hits)
+        top_clause_pids = {pid for pid, sc in clause_hits[:3] if sc >= 0.27}
+        clause_rescue_pids = {pid for pid, sc in clause_hits[:2] if sc >= 0.27}
         for pid in rrf_scores:
-            if pid in sparse_map and pid in dense_map:
-                rrf_scores[pid] = (rrf_scores[pid] + 0.035) * 1.35
+            if (pid in sparse_map and pid in dense_map) or pid in top_clause_pids:
+                # Si un pasaje extenso gana el top-2 de precision por clausula pero quedo fuera del canal denso
+                # por dilucion de pagina larga, compensar solo el termino RRF denso faltante (~1/(k+6)).
+                base = rrf_scores[pid] + (0.015 if (pid in clause_rescue_pids and pid not in dense_map) else 0.0)
+                rrf_scores[pid] = (base + 0.035) * 1.35
             elif pid in sparse_map and sparse_map[pid] >= 0.20:
                 rrf_scores[pid] += 0.035
 

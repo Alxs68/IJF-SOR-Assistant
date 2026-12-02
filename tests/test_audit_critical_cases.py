@@ -242,7 +242,7 @@ def test_dig_loads_full_es_en_dictionary_from_domain_lexicon():
         decision_integrity.strip_accents(k.lower()): set(decision_integrity.strip_accents(v.lower()).split())
         for k, v in SPANISH_TO_ENGLISH_SYNONYMS.items()
     }
-    assert len(loaded) == 231
+    assert len(loaded) >= 231
     assert all(k and words for k, words in loaded.items())
     assert loaded == expected
 

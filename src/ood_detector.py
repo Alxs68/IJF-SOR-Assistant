@@ -50,7 +50,11 @@ class OODDetector:
         "pesaje", "weigh-in", "draw", "sorteo", "repechage", "repesca",
         "descalificacion", "descalificaciones", "descalificado", "inmovilizacion",
         "inmovilizaciones", "estrangulacion", "luxacion", "proyeccion",
-        "lanzamiento", "agarre", "duracion"
+        "lanzamiento", "agarre", "duracion",
+        "ne-waza", "newaza", "tachi-waza", "tachiwaza", "kumikata", "kumi-kata",
+        "fusen-gachi", "fusengachi", "prohibited", "prohibido", "prohibida",
+        "ilegal", "illegal", "oponente", "opponent", "rival", "competidor",
+        "competitor", "escapar", "escape"
     }
 
     # Words representing concepts not regulated by IJF SOR 2026 competition/sport rules
