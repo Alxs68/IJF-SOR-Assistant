@@ -29,11 +29,17 @@ RUN pip install --no-cache-dir -r ${REQUIREMENTS}
 ENV RRE_DENSE_BACKEND=auto \
     RRE_UNIT_RETRIEVAL=0
 
+# Copy PWA static assets (manifest.json, service-worker.js, icons)
+COPY static/ ./static/
+
 # Copy the entire workspace code (excluding items in .dockerignore / .gitignore)
 COPY . .
+
+# Inject PWA <head> tags into Streamlit's static index.html as a defense-in-depth fallback
+RUN python scripts/pwa_server.py --patch-streamlit-index
 
 # Expose Streamlit default port
 EXPOSE 8501
 
-# Run Streamlit application
-CMD ["streamlit", "run", "app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+# Run Streamlit application via PWA launcher (serves /manifest.json, /service-worker.js, icons at root)
+CMD ["python", "scripts/pwa_server.py", "app.py", "--server.address=0.0.0.0", "--server.port=8501"]

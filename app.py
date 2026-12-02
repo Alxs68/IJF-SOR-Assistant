@@ -37,6 +37,7 @@ from response_structurer import clean_presentation_text, sanitize_presentation_h
 import answer_presentation as _ap
 import citation_render as _cr
 import voice_input as _voice
+import pwa_support as _pwa
 from app_version import APP_VERSION
 from usage_tracker import get_usage_tracker, record_user_query
 
@@ -636,6 +637,35 @@ st.markdown(f"""
         margin-top: 0.2rem;
         font-family: 'Inter', sans-serif;
         letter-spacing: 0.01em;
+    }}
+
+    .ijf-pwa-install-slot {{
+        display: none;
+        align-items: center;
+        justify-content: center;
+        margin-top: 0.25rem;
+    }}
+    .ijf-pwa-install-btn {{
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        background-color: #0B1F3A;
+        color: #F8FAFC;
+        border: 1.5px solid #DAB34C;
+        border-radius: 999px;
+        padding: 0.38rem 1.05rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        font-family: 'Inter', sans-serif;
+        cursor: pointer;
+        box-shadow: 0 2px 6px rgba(11, 31, 58, 0.18);
+        transition: transform 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+    }}
+    .ijf-pwa-install-btn:hover {{
+        background-color: #13315C;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(11, 31, 58, 0.28);
     }}
 
     /* Campos selectbox desplegables sin fondo blanco - Estilo sobrio y acorde al tema */
@@ -2721,6 +2751,7 @@ def _render_header():
         header_badge_html = f"""<div class="app-header-counter-badge">
             <span class="counter-badge-text">{t('header_queries_badge', lang, total=tot_q_display, llm=llm_q_display, local=loc_q_display)}</span>
         </div>"""
+        pwa_install_html = _pwa.get_install_button_html(lang)
 
         if base64_logo:
             render_custom_html(f"""<style>
@@ -2778,15 +2809,19 @@ def _render_header():
                 </div>
             </div>
             {header_badge_html}
+            {pwa_install_html}
         </div>""")
         else:
             render_custom_html(f"""<div class="app-header-banner">
             <h2 class="app-main-title">{t('app_title', lang)}</h2>
             {header_badge_html}
+            {pwa_install_html}
         </div>""")
 
 
 _render_header()
+# Controlador PWA en documento principal (window.parent): beforeinstallprompt, guia iOS/Safari y auto-ocultado standalone.
+components.html(_pwa.get_install_controller_js(lang), height=0, width=0)
 
 # Handle user input
 query_to_run = None
