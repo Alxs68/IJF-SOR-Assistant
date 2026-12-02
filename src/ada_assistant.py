@@ -23,7 +23,10 @@ from typing import Optional, Dict, Any, Tuple, List
 from rre_engine import ReasoningRetrievalEngine
 from citation_resolver import resolve_url, format_citations
 from corpus_config import get_active_corpus_config
-from llm_provider import MultiProviderLLMManager, is_truncated as _is_truncated
+import time
+from llm_provider import (MultiProviderLLMManager, is_truncated as _is_truncated, query_budget_secs as _query_budget_secs,
+                          request_timeout as _request_timeout, remaining_secs as _remaining_secs,
+                          MIN_CALL_SECS as _MIN_CALL_SECS)
 
 from response_structurer import (
     StructuredAnswer,
@@ -47,6 +50,26 @@ except ImportError:  # ejecucion como paquete src
 CONTRACT_STR_KEYS = ("summary", "normative_basis", "conditions_and_exceptions", "extended_analysis",
                      "limitations", "answerability")
 CONTRACT_LIST_KEYS = ("citations", "evidence_quotes", "evidence_conflicts")
+# F3: reintento COMPACTO cuando la respuesta anterior se corto por el limite de tokens (finish_reason MAX_TOKENS/length).
+# Mismo contrato y mismas claves; solo se limita la extension. El DIG/V4 evalua la respuesta igual que siempre.
+COMPACT_RETRY_DIRECTIVE = (
+    "MODO COMPACTO OBLIGATORIO (la respuesta anterior superó el límite de salida y se cortó): devuelve el MISMO "
+    "contrato JSON con TODAS sus claves, pero breve. evidence_quotes: como máximo 6 citas literales, las más "
+    "pertinentes, cada una de una sola oración copiada exactamente; cita en los demás campos solo pasajes que tengan "
+    "cita literal en evidence_quotes. summary: máximo 120 palabras. normative_basis: máximo 120 palabras. "
+    "conditions_and_exceptions: máximo 100 palabras. extended_analysis: máximo 250 palabras (si hay varios estados o "
+    "eventos, como máximo dos frases por estado). limitations: máximo 60 palabras. No repitas texto entre campos."
+)
+
+
+def _with_compact_directive(prompt):
+    """Inserta COMPACT_RETRY_DIRECTIVE antes de la marca final 'Respuesta JSON:' (o al final si no existe)."""
+    marker = "Respuesta JSON:"
+    text = prompt or ""
+    i = text.rfind(marker)
+    if i < 0:
+        return text + "\n\n" + COMPACT_RETRY_DIRECTIVE + "\n"
+    return text[:i] + COMPACT_RETRY_DIRECTIVE + "\n" + text[i:]
 
 
 def contract_problems(text):
@@ -205,12 +228,15 @@ class ArbitrationDecisionAssistant:
         """Enruta consultas multi-evento hacia modelos de mayor razonamiento analitico
         (gemini-2.5-flash / gemini-1.5-flash antes de gemini-flash-lite-latest) manteniendo
         fallback automatico, sin alterar el flujo ligero de consultas simples ni la traduccion."""
-        def _single_call():
+        deadline = getattr(self, "_llm_deadline", None)
+
+        def _single_call(call_deadline=deadline):
+            dl = {"deadline": call_deadline} if call_deadline is not None else {}
             if json_mode:
                 return self.llm_manager.generate_with_fallback(
-                    prompt, json_mode=True, **({"json_schema": True} if json_schema else {})
+                    prompt, json_mode=True, **({"json_schema": True} if json_schema else {}), **dl
                 )
-            return self.llm_manager.generate_with_fallback(prompt)
+            return self.llm_manager.generate_with_fallback(prompt, **dl)
 
         if not getattr(self, "_active_analytical_routing", False):
             return _single_call()
@@ -242,13 +268,19 @@ class ArbitrationDecisionAssistant:
         attempted_models: List[str] = []
         prior_errors: Dict[str, Any] = {}
         prior_calls: List[Dict[str, Any]] = []   # F1: llamadas de toda la cascada (modelo, segundos, finish_reason)
+        # F3: los candidatos analiticos solo usan el plazo que sobra tras reservar una llamada completa al modelo base.
+        cand_deadline = None if deadline is None else deadline - _request_timeout("Gemini")
+        skipped_by_deadline: List[str] = []
         try:
-            for cand in candidates:
+            for idx, cand in enumerate(candidates):
+                if cand_deadline is not None and _remaining_secs(cand_deadline) < _MIN_CALL_SECS:
+                    skipped_by_deadline = list(candidates[idx:])
+                    break
                 mgr.gemini_model = cand
                 # En intentos analiticos intermedios probar solo ese modelo Gemini antes de degradar a flash-lite/Groq
                 mgr.fallback_policy = "manual"
                 attempted_models.append(cand)
-                text, meta = _single_call()
+                text, meta = _single_call(cand_deadline)
                 meta = dict(meta or {})
                 prior_calls += list(meta.get("calls") or [])
                 if text:
@@ -284,6 +316,8 @@ class ArbitrationDecisionAssistant:
             "attempted_models": list(attempted_models),
             "fallback_to_base": True,
         }
+        if skipped_by_deadline:
+            meta["analytical_routing"]["skipped_by_deadline"] = skipped_by_deadline
         if prior_errors:
             merged_errs = dict(prior_errors)
             merged_errs.update(meta.get("errors") or {})
@@ -296,7 +330,19 @@ class ArbitrationDecisionAssistant:
 
         Con LLM_JSON_MODE=1 (desactivado por defecto) la llamada de ANALISIS -la que lleva el contrato
         JSON con "evidence_quotes"- pide al proveedor salida JSON garantizada; la traduccion no cambia."""
-        if os.environ.get("LLM_JSON_MODE", "").strip() == "1" and '"evidence_quotes"' in (prompt or ""):
+        if '"evidence_quotes"' not in (prompt or ""):
+            return self._invoke_with_adaptive_routing(prompt)
+        # F3: plazo global de la fase de analisis (cascada de modelos + reintento); ver LLM_QUERY_BUDGET_SECS.
+        budget = _query_budget_secs()
+        self._llm_deadline = (time.time() + budget) if budget else None
+        try:
+            return self._call_analysis_llm(prompt)
+        finally:
+            self._llm_deadline = None
+
+    def _call_analysis_llm(self, prompt: str) -> Tuple[Optional[str], Dict[str, Any]]:
+        """Llamada de ANALISIS (la que lleva el contrato con "evidence_quotes"), bajo el plazo global de _call_llm."""
+        if os.environ.get("LLM_JSON_MODE", "").strip() == "1":
             if os.environ.get("LLM_JSON_SCHEMA", "").strip() != "1":
                 return self._invoke_with_adaptive_routing(prompt, json_mode=True)
             # LLM_JSON_SCHEMA=1: esquema estructurado obligatorio (Gemini) + validacion del contrato y
@@ -307,8 +353,22 @@ class ArbitrationDecisionAssistant:
             attempts = [{"provider": (meta or {}).get("successful_provider"), "problems": problems,
                          "finish_reason": (meta or {}).get("finish_reason"), "truncated": bool((meta or {}).get("truncated"))}]
             all_metas = [meta or {}]
-            if text and problems:
-                text2, meta2 = self._invoke_with_adaptive_routing(prompt, json_mode=True, json_schema=True)
+            compact = bool(text and problems and (meta or {}).get("truncated"))
+            routing_was_active = getattr(self, "_active_analytical_routing", False)
+            deadline = getattr(self, "_llm_deadline", None)
+            retry_skipped = None
+            if text and problems and deadline is not None and _remaining_secs(deadline) < _MIN_CALL_SECS:
+                retry_skipped = "plazo_global_agotado"
+            elif text and problems:
+                # F3: si la respuesta se corto, se reintenta en MODO COMPACTO (repetir el mismo prompt se cortaria igual).
+                # Si la cascada analitica ya habia caido al modelo base, el reintento no la repite.
+                retry_prompt = _with_compact_directive(prompt) if compact else prompt
+                if ((meta or {}).get("analytical_routing") or {}).get("fallback_to_base"):
+                    self._active_analytical_routing = False
+                try:
+                    text2, meta2 = self._invoke_with_adaptive_routing(retry_prompt, json_mode=True, json_schema=True)
+                finally:
+                    self._active_analytical_routing = routing_was_active
                 problems2 = contract_problems(text2) if text2 else ["sin_texto"]
                 attempts.append({"provider": (meta2 or {}).get("successful_provider"), "problems": problems2,
                                  "finish_reason": (meta2 or {}).get("finish_reason"),
@@ -317,7 +377,10 @@ class ArbitrationDecisionAssistant:
                 if text2:
                     text, meta = text2, meta2
             meta = dict(meta or {})
-            meta["json_contract"] = {"attempts": attempts, "valid": not attempts[-1]["problems"]}
+            meta["json_contract"] = {"attempts": attempts, "valid": not attempts[-1]["problems"],
+                                     "compact_retry": compact and len(attempts) > 1}
+            if retry_skipped:
+                meta["json_contract"]["retry_skipped"] = retry_skipped
             meta["calls"] = [c for m in all_metas for c in (m.get("calls") or [])]
             if len(all_metas) > 1:
                 # Consumo real: el reintento tambien se factura; se suman los tokens de TODOS los intentos.
@@ -1035,6 +1098,8 @@ class ArbitrationDecisionAssistant:
             llm_answer, llm_meta = llm_res
         else:
             llm_answer, llm_meta = llm_res, {}
+        llm_meta = dict(llm_meta or {})
+        llm_meta["search_query_en"] = search_query_en   # F1b: diagnostico persistido por usage_tracker
 
         # Consolidate token usage from translation step (if any) and analysis step
         main_usage = llm_meta.get("token_usage", {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0})
@@ -1141,6 +1206,8 @@ class ArbitrationDecisionAssistant:
                 instr = prompt.replace(full_context, " ")
                 if supp_context:
                     instr = instr.replace(supp_context, " ")
+                if (llm_meta.get("json_contract") or {}).get("compact_retry"):
+                    instr += " " + COMPACT_RETRY_DIRECTIVE   # F3: el modelo tambien recibio esta instruccion
                 extra["instruction_text"] = instr
             # Titles are delivered to the model too, so they are part of the SHADOW footprint.
             supp_texts = [f"{s.get('title') or ''} {s.get('content_text') or s.get('text') or ''}" for s in supp_results]

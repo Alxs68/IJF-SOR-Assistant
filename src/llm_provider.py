@@ -103,6 +103,23 @@ def request_timeout(provider: str = "Gemini") -> int:
     return _env_int("LLM_TIMEOUT_GEMINI_SECS", DEFAULT_TIMEOUT_GEMINI_SECS, minimum=1)
 
 
+# Plazo global de la fase de analisis de UNA consulta (F3): cascada de modelos + reintento. LLM_QUERY_BUDGET_SECS=0
+# lo desactiva (comportamiento anterior: cada llamada solo con su propio timeout).
+DEFAULT_QUERY_BUDGET_SECS = 90
+MIN_CALL_SECS = 5   # no se inicia una llamada con menos tiempo restante que esto
+
+
+def query_budget_secs() -> Optional[int]:
+    raw = os.environ.get("LLM_QUERY_BUDGET_SECS", "").strip()
+    if raw == "0":
+        return None
+    return _env_int("LLM_QUERY_BUDGET_SECS", DEFAULT_QUERY_BUDGET_SECS, minimum=1)
+
+
+def remaining_secs(deadline: Optional[float]) -> Optional[float]:
+    return None if deadline is None else deadline - time.time()
+
+
 # Motivos de fin que indican salida cortada por el limite de tokens (Gemini: MAX_TOKENS; Groq/OpenAI: length).
 TRUNCATION_FINISH_REASONS = frozenset({"MAX_TOKENS", "LENGTH"})
 
@@ -148,7 +165,7 @@ class GeminiClient(BaseLLMClient):
         super().__init__(api_key=key, model=mod)
 
     def generate(self, prompt: str, system_prompt: Optional[str] = None, json_mode: bool = False,
-                 json_schema: bool = False) -> str:
+                 json_schema: bool = False, timeout: Optional[float] = None) -> str:
         if not self.api_key:
             raise LLMProviderError("Clave GEMINI_API_KEY ausente o no configurada.", error_type="AUTH")
 
@@ -182,7 +199,7 @@ class GeminiClient(BaseLLMClient):
 
         try:
             req = urllib.request.Request(url, data=json.dumps(payload).encode('utf-8'), headers=headers, method='POST')
-            with urllib.request.urlopen(req, timeout=request_timeout("Gemini")) as response:
+            with urllib.request.urlopen(req, timeout=timeout or request_timeout("Gemini")) as response:
                 res_data = json.loads(response.read().decode('utf-8'))
                 
                 # Extract token usage metadata from Gemini response
@@ -264,7 +281,7 @@ class GroqClient(BaseLLMClient):
         super().__init__(api_key=key, model=mod)
 
     def generate(self, prompt: str, system_prompt: Optional[str] = None, json_mode: bool = False,
-                 json_schema: bool = False) -> str:
+                 json_schema: bool = False, timeout: Optional[float] = None) -> str:
         if not self.api_key:
             raise LLMProviderError("Clave GROQ_API_KEY ausente o no configurada.", error_type="AUTH")
 
@@ -292,7 +309,7 @@ class GroqClient(BaseLLMClient):
 
         try:
             req = urllib.request.Request(url, data=json.dumps(payload).encode('utf-8'), headers=headers, method='POST')
-            with urllib.request.urlopen(req, timeout=request_timeout("Groq")) as response:
+            with urllib.request.urlopen(req, timeout=timeout or request_timeout("Groq")) as response:
                 res_data = json.loads(response.read().decode('utf-8'))
 
                 # Extract token usage metadata from Groq response
@@ -454,10 +471,13 @@ class MultiProviderLLMManager:
         prompt: str,
         system_prompt: Optional[str] = None,
         json_mode: bool = False,
-        json_schema: bool = False
+        json_schema: bool = False,
+        deadline: Optional[float] = None
     ) -> Tuple[Optional[str], Dict[str, Any]]:
         """
         Executes generation following the configured provider and fallback policy.
+        deadline (F3, epoch en segundos, opcional): ninguna llamada se inicia con menos de MIN_CALL_SECS restantes y
+        el timeout de cada llamada se recorta al tiempo restante. Sin deadline, comportamiento anterior.
         Returns:
             Tuple of (generated_text, execution_metadata)
         """
@@ -500,10 +520,20 @@ class MultiProviderLLMManager:
             t0 = time.time()
             call = {"provider": prov, "model": client.model}
             meta["calls"].append(call)
+            timeout_kw = {}
+            if deadline is not None:
+                left = remaining_secs(deadline)
+                if left < MIN_CALL_SECS:
+                    call.update(secs=0.0, error_type="DEADLINE")
+                    meta["errors"][prov] = {"error_type": "DEADLINE", "message": "plazo global de la consulta agotado",
+                                            "status_code": None, "retry_after": None}
+                    meta["deadline_exhausted"] = True
+                    break
+                timeout_kw = {"timeout": min(float(request_timeout(prov)), left)}
             try:
                 text = (client.generate(prompt=prompt, system_prompt=system_prompt, json_mode=True,
-                                        **({"json_schema": True} if json_schema else {})) if json_mode
-                        else client.generate(prompt=prompt, system_prompt=system_prompt))
+                                        **({"json_schema": True} if json_schema else {}), **timeout_kw) if json_mode
+                        else client.generate(prompt=prompt, system_prompt=system_prompt, **timeout_kw))
                 call["secs"] = round(time.time() - t0, 2)
                 call["finish_reason"] = getattr(client, "last_finish_reason", "STOP")
                 call["truncated"] = is_truncated(call["finish_reason"])

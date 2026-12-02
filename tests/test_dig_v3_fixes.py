@@ -169,6 +169,7 @@ def test_json_mode_only_for_analysis_calls(monkeypatch=None):
         gemini_api_key = None
 
         def generate_with_fallback(self, prompt, **kw):
+            kw.pop("deadline", None)   # F3: plazo global de analisis; este test verifica solo el modo JSON
             calls.append(kw)
             return "x", {}
     ada = A.ArbitrationDecisionAssistant.__new__(A.ArbitrationDecisionAssistant)
