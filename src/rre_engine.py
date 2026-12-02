@@ -1739,3 +1739,169 @@ class ReasoningRetrievalEngine:
             texts.add(txt)
             added.append(pid)
         return seeds[:top_k], {"champions": champions, "added": added, "replaced": replaced}
+
+    def retrieve_multi_event(
+        self,
+        base_query: str,
+        sub_queries: List[str],
+        top_k: int = 5,
+        max_merged_evidence: int = 9,
+        sub_top_k: int = 3,
+        expand_graph: bool = True,
+        domain_query: Optional[str] = None,
+        sub_domain_queries: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        """Recuperacion balanceada para consultas secuenciales multi-evento.
+
+        Ejecuta `retrieve()` sobre la consulta global y cada sub-consulta atomica, y fusiona
+        los resultados mediante seleccion Round-Robin + Reciprocal Rank Fusion (RRF) deduplicada
+        para garantizar cobertura normativa de todas las fases/transiciones descritas por el usuario.
+        """
+        clean_subs = [sq.strip() for sq in (sub_queries or []) if isinstance(sq, str) and sq.strip()]
+        if len(clean_subs) < 2:
+            return self.retrieve(base_query, top_k=top_k, expand_graph=expand_graph, domain_query=domain_query)
+
+        base_res = self.retrieve(base_query, top_k=top_k, expand_graph=expand_graph, domain_query=domain_query)
+        # Respetar abstenciones reales fuera de dominio de la consulta global (nunca rescatar OOD)
+        if base_res.get("status") == "ABSTAIN" and base_res.get("reason") == "OUT_OF_DOMAIN":
+            return base_res
+
+        sub_results: List[Tuple[int, str, Dict[str, Any]]] = []
+        for idx, sub_q in enumerate(clean_subs):
+            sub_dom = (
+                sub_domain_queries[idx]
+                if sub_domain_queries and idx < len(sub_domain_queries) and sub_domain_queries[idx]
+                else (domain_query or sub_q)
+            )
+            res = self.retrieve(sub_q, top_k=sub_top_k, expand_graph=expand_graph, domain_query=sub_dom)
+            if res.get("status") == "SUCCESS" and res.get("evidence"):
+                sub_results.append((idx, sub_q, res))
+
+        if not sub_results:
+            return base_res
+
+        effective_limit = min(max_merged_evidence, max(top_k, top_k + len(sub_results)))
+        k_rrf = 60.0
+
+        # Acumular puntaje RRF global y trazabilidad de que sub-consultas recuperaron cada pasaje
+        rrf_acc: Dict[str, float] = {}
+        ev_by_pid: Dict[str, Dict[str, Any]] = {}
+        matched_subs_by_pid: Dict[str, List[int]] = {}
+
+        def _register_list(ev_list: List[Dict[str, Any]], weight: float, sub_idx: Optional[int]):
+            for rank, ev in enumerate(ev_list, 1):
+                pid = ev.get("passage_id")
+                if not pid:
+                    continue
+                rrf_acc[pid] = rrf_acc.get(pid, 0.0) + (weight / (k_rrf + rank))
+                if pid not in ev_by_pid:
+                    ev_by_pid[pid] = dict(ev)
+                if sub_idx is not None:
+                    lst = matched_subs_by_pid.setdefault(pid, [])
+                    if sub_idx not in lst:
+                        lst.append(sub_idx)
+
+        base_ev = base_res.get("evidence") or []
+        _register_list(base_ev, weight=1.0, sub_idx=None)
+        for sub_idx, _sub_q, res in sub_results:
+            _register_list(res.get("evidence") or [], weight=1.0, sub_idx=sub_idx)
+
+        # Seleccion balanceada Round-Robin: garantiza que cada sub-consulta aporte sus mejores pasajes
+        selected_pids: List[str] = []
+        seen_pids = set()
+        seen_texts: List[str] = []
+
+        def _try_add(pid: str) -> bool:
+            if not pid or pid in seen_pids or pid not in ev_by_pid:
+                return False
+            raw_t = (ev_by_pid[pid].get("text_original") or "").strip()
+            for prev_t in seen_texts:
+                if raw_t == prev_t:
+                    return False
+                if len(raw_t) > 100 and len(prev_t) > 100:
+                    shorter, longer = (raw_t, prev_t) if len(raw_t) <= len(prev_t) else (prev_t, raw_t)
+                    if shorter in longer and len(shorter) / len(longer) > 0.85:
+                        return False
+            selected_pids.append(pid)
+            seen_pids.add(pid)
+            if raw_t:
+                seen_texts.append(raw_t)
+            return True
+
+        max_rounds = max(sub_top_k, len(base_ev))
+        for r in range(max_rounds):
+            if len(selected_pids) >= effective_limit:
+                break
+            # Priorizar una evidencia por cada sub-consulta atomica en cada ronda
+            for _sub_idx, _sub_q, res in sub_results:
+                if len(selected_pids) >= effective_limit:
+                    break
+                evs = res.get("evidence") or []
+                if r < len(evs):
+                    _try_add(evs[r].get("passage_id"))
+            # Intercalar evidencia de la consulta global en la misma ronda
+            if len(selected_pids) < effective_limit and r < len(base_ev):
+                _try_add(base_ev[r].get("passage_id"))
+
+        # Completar plazas restantes (si las hubiera) ordenando por puntaje RRF acumulado
+        if len(selected_pids) < effective_limit:
+            for pid, _sc in sorted(rrf_acc.items(), key=lambda x: x[1], reverse=True):
+                if len(selected_pids) >= effective_limit:
+                    break
+                _try_add(pid)
+
+        merged_evidence: List[Dict[str, Any]] = []
+        for pid in selected_pids:
+            rec = dict(ev_by_pid[pid])
+            rec["rrf_multi_event_score"] = round(rrf_acc.get(pid, 0.0), 4)
+            rec["matched_subqueries"] = list(matched_subs_by_pid.get(pid, []))
+            merged_evidence.append(rec)
+
+        # Fusionar related_passages deduplicados (excluyendo los ya promovidos a evidence)
+        merged_related: List[Dict[str, Any]] = []
+        seen_rel = set(seen_pids)
+        for src_res in [base_res, *(r for _, _, r in sub_results)]:
+            for rel in src_res.get("related_passages") or []:
+                rpid = rel.get("passage_id")
+                if not rpid or rpid in seen_rel:
+                    continue
+                seen_rel.add(rpid)
+                merged_related.append(dict(rel))
+                if len(merged_related) >= 4:
+                    break
+            if len(merged_related) >= 4:
+                break
+
+        # Fusionar clause_hits por maximo score por passage_id
+        merged_clause_map: Dict[str, float] = {}
+        for src_res in [base_res, *(r for _, _, r in sub_results)]:
+            for ch in src_res.get("clause_hits") or []:
+                cpid = ch.get("passage_id")
+                csc = float(ch.get("score") or 0.0)
+                if cpid and csc > merged_clause_map.get(cpid, 0.0):
+                    merged_clause_map[cpid] = csc
+        merged_clause_hits = [
+            {"passage_id": pid, "score": round(sc, 4)}
+            for pid, sc in sorted(merged_clause_map.items(), key=lambda x: x[1], reverse=True)[:6]
+        ]
+
+        return {
+            "status": "SUCCESS",
+            "query": base_query,
+            "evidence": merged_evidence,
+            "related_passages": merged_related,
+            "clause_hits": merged_clause_hits,
+            "operating_mode": base_res.get("operating_mode", self.operating_mode),
+            "degradation_reason": base_res.get("degradation_reason", self.degradation_reason),
+            "source_sha256_verified": base_res.get("source_sha256_verified", self.source_sha256_verified),
+            "scope_preference": base_res.get("scope_preference"),
+            "channel_champions": base_res.get("channel_champions"),
+            "multi_event": {
+                "enabled": True,
+                "sub_queries": clean_subs,
+                "active_subquery_indices": [idx for idx, _, _ in sub_results],
+                "subquery_hit_counts": {idx: len(res.get("evidence") or []) for idx, _, res in sub_results},
+                "merged_evidence_count": len(merged_evidence),
+                "effective_limit": effective_limit,
+            },
+        }

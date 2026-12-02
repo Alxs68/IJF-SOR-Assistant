@@ -555,7 +555,52 @@ class ArbitrationDecisionAssistant:
 
         search_query_en = search_query_en_override or self._translate_to_technical_english(situation_query)
         self._last_search_query_en = search_query_en
-        retrieval_res = self.rre.retrieve(search_query_en, top_k=top_k, expand_graph=True, domain_query=situation_query)
+
+        # Deteccion estructural de consultas narrativas secuenciales multi-evento (sin sobrecosto en consultas simples)
+        multi_event_info = (
+            self._detect_multi_event_query(situation_query)
+            if top_k >= 2
+            else {"is_multi_event": False, "clauses": []}
+        )
+        multi_event_active = False
+        if multi_event_info.get("is_multi_event"):
+            target_max_subs = 5 if multi_event_info.get("word_count", 0) >= 75 else 4
+            orig_sub_queries = self._decompose_multi_event_query(situation_query, max_subqueries=target_max_subs)
+            en_sub_queries = (
+                self._decompose_multi_event_query(search_query_en, max_subqueries=target_max_subs)
+                if search_query_en and search_query_en.strip().lower() != situation_query.strip().lower()
+                else []
+            )
+            if len(en_sub_queries) >= 2:
+                sub_queries_for_rre = en_sub_queries
+                sub_domains_for_rre = (
+                    orig_sub_queries if len(orig_sub_queries) == len(en_sub_queries) else None
+                )
+            else:
+                sub_queries_for_rre = orig_sub_queries
+                sub_domains_for_rre = orig_sub_queries
+
+            if len(sub_queries_for_rre) >= 2 and hasattr(self.rre, "retrieve_multi_event"):
+                max_merged_ev = min(10, top_k + len(sub_queries_for_rre))
+                retrieval_res = self.rre.retrieve_multi_event(
+                    search_query_en,
+                    sub_queries=sub_queries_for_rre,
+                    top_k=top_k,
+                    max_merged_evidence=max_merged_ev,
+                    sub_top_k=4,
+                    expand_graph=True,
+                    domain_query=situation_query,
+                    sub_domain_queries=sub_domains_for_rre,
+                )
+                multi_event_active = bool((retrieval_res.get("multi_event") or {}).get("enabled"))
+            else:
+                retrieval_res = self.rre.retrieve(
+                    search_query_en, top_k=top_k, expand_graph=True, domain_query=situation_query
+                )
+        else:
+            retrieval_res = self.rre.retrieve(
+                search_query_en, top_k=top_k, expand_graph=True, domain_query=situation_query
+            )
 
         # Retrieve authorized supplementary official sources (Shadow / Sidecars TIER_2 / TIER_3)
         supp_results = []
@@ -569,8 +614,9 @@ class ArbitrationDecisionAssistant:
 
         evidence = retrieval_res.get("evidence", []) if retrieval_res.get("status") != "ABSTAIN" else []
         related = retrieval_res.get("related_passages", []) if retrieval_res.get("status") != "ABSTAIN" else []
+        effective_top_k = max(top_k, len(evidence)) if multi_event_active else top_k
         if evidence:
-            evidence, related = self._preserve_clause_evidence(evidence, related, retrieval_res, top_k=top_k)
+            evidence, related = self._preserve_clause_evidence(evidence, related, retrieval_res, top_k=effective_top_k)
         if evidence and extra_related:
             have = {p.get("passage_id") for p in [*evidence, *related]}
             related = related + [r for r in extra_related if r.get("passage_id") not in have]
@@ -821,7 +867,8 @@ class ArbitrationDecisionAssistant:
             "11. Contexto Complementario No Decisorio: Los bloques [COMPLEMENTO-n] solo pueden aclarar terminología o contexto de aplicación. No son norma: no fundamentan la conclusión, no se incluyen en 'citations' ni en 'normative_basis' y no se presentan como fuente de una regla. Toda conclusión debe apoyarse en pasajes SOR primarios citados por su identificador. Si un complemento contradice o excede el texto SOR, prevalece el SOR.\n"
             f"{T['rule13']}"
             f"{self._rigor_rule()}"
-            "12. Language Policy: Detect the language of the user query and requested output language. "
+            + (self._multi_event_methodology_prompt() if multi_event_active else "")
+            + "12. Language Policy: Detect the language of the user query and requested output language. "
             + ("Write the entire JSON response (summary, normative_basis, conditions_and_exceptions, extended_analysis, limitations) in fluent, precise ENGLISH using official IJF terminology (e.g. 'Hansoku-make', 'Osaekomi', 'Shido', 'Direct Hansoku-make', 'Contest Area', 'Safety Area').\n\n" if language == "en" else "Write the entire JSON response in clear, rigorous SPANISH using official IJF terminology, unless the user query explicitly demands another language.\n\n" if language == "es" else "If the query is in English, write the entire JSON response in fluent, precise ENGLISH using official IJF terminology. If the query is in Spanish, write the response in SPANISH.\n\n")
             + f"Consulta del usuario / User query: {situation_query}\n"
             + f"Consulta técnica normalizada (EN; usada para verificar la pertinencia de las citas): {search_query_en}\n"
@@ -856,6 +903,8 @@ class ArbitrationDecisionAssistant:
         llm_meta["token_usage"] = query_token_usage
         lang_key = "en" if language == "en" else "es"
 
+        multi_event_meta = retrieval_res.get("multi_event") or {"enabled": False}
+
         def _result(status, mode_label, analysis, structured_dict, dig):
             return {
                 "status": status, "query": situation_query, "mode": mode_label, "analysis": analysis,
@@ -865,7 +914,7 @@ class ArbitrationDecisionAssistant:
                 "source_sha256_verified": retrieval_res.get("source_sha256_verified", False),
                 "certified_bundle": certified_bundle.model_dump(), "llm_meta": llm_meta,
                 "token_usage": query_token_usage, "supplementary_context": supplementary_context,
-                "decision_integrity": dig,
+                "decision_integrity": dig, "multi_event": multi_event_meta,
             }
 
         def _unified_abstention(reason_text, dig):
@@ -1066,6 +1115,7 @@ class ArbitrationDecisionAssistant:
                 "token_usage": query_token_usage,
                 "supplementary_context": supplementary_context,
                 "decision_integrity": decision_integrity,
+                "multi_event": multi_event_meta,
             }
 
         # Citation validation checks identifiers, articles and codes against the certified
@@ -1219,7 +1269,216 @@ class ArbitrationDecisionAssistant:
             "token_usage": query_token_usage,
             "supplementary_context": supplementary_context,
             "decision_integrity": decision_integrity,
+            "multi_event": multi_event_meta,
         }
+
+    # --- Deteccion y descomposicion estructural de consultas narrativas multi-evento (100% generica) ---
+    _TEMPORAL_TRANSITION_RE = re.compile(
+        r"\b(?:"
+        r"luego|despu[eé]s(?:\s+de(?:\s+que)?)?|entonces|mientras(?:\s+tanto)?|cuando|"
+        r"al\s+mismo\s+tiempo|en\s+ese\s+momento|en\s+ese\s+instante|antes\s+de(?:\s+que)?|"
+        r"sin\s+embargo|pero|a\s+continuaci[oó]n|seguidamente|durante|hasta\s+que|"
+        r"al\s+sonar|tras|posteriormente|finalmente|acto\s+seguido|justo\s+cuando|"
+        r"then|afterwards|after|while|meanwhile|when|before|until|however|"
+        r"subsequently|at\s+the\s+same\s+time|as\s+soon\s+as|immediately\s+after|next|finally"
+        r")\b",
+        re.IGNORECASE,
+    )
+    _CLAUSE_SPLIT_RE = re.compile(
+        r"(?:[.!?;]\s+|\n+|,\s*(?=(?:"
+        r"luego|despu[eé]s|entonces|mientras|cuando|sin\s+embargo|pero|a\s+continuaci[oó]n|"
+        r"seguidamente|hasta\s+que|al\s+sonar|tras|posteriormente|finalmente|y\s+luego|y\s+despu[eé]s|"
+        r"then|afterwards|after|while|meanwhile|when|before|until|however|subsequently|and\s+then|finally"
+        r")\b)|\s+(?=(?:"
+        r"despu[eé]s\s+de\s+que|al\s+mismo\s+tiempo|en\s+ese\s+momento|antes\s+de\s+que|"
+        r"a\s+continuaci[oó]n|hasta\s+que|sin\s+embargo|al\s+sonar|acto\s+seguido|"
+        r"at\s+the\s+same\s+time|as\s+soon\s+as|immediately\s+after"
+        r")\b))",
+        re.IGNORECASE,
+    )
+    _LONG_CLAUSE_SUBSPLIT_RE = re.compile(
+        r"(?:,\s+|;\s+|\s+(?=(?:"
+        r"pero|y\s+cuando|cuando|mientras(?:\s+tanto)?|en\s+ese\s+momento|en\s+ese\s+instante|"
+        r"vuelve\s+y|sin\s+embargo|luego|despu[eé]s|entonces|finalmente|posteriormente|"
+        r"but|and\s+when|when|while|meanwhile|however|then|afterwards|subsequently|finally"
+        r")\b))",
+        re.IGNORECASE,
+    )
+    _CLOSING_QUESTION_RE = re.compile(
+        r"^[¿¡\s]*(?:"
+        r"qu[eé]\s+(?:debe|tiene\s+que|corresponde|procede|har[ií]a|decide|decidir[aá]|establece|dice)\b|"
+        r"por\s+qu[eé]\s+(?:se\s+)?(?:detiene|detienen|para|paran|interrumpe|decide|deciden)\b|"
+        r"cu[aá]l\s+(?:es|ser[ií]a)\s+(?:la\s+decisi[oó]n|el\s+resultado|el\s+fallo|el\s+procedimiento)\b|"
+        r"c[oó]mo\s+(?:debe|deber[ií]a)\s+(?:actuar|proceder|decidir|resolver|evaluar|sancionar|aplicar)\b|"
+        r"what\s+(?:should|must|does)\s+(?:the\s+)?(?:referee|rules?)\s+(?:do|say|state)\b|"
+        r"why\s+(?:did|do|does)\s+\w+"
+        r"|what\s+is\s+the\s+(?:correct\s+)?(?:decision|ruling|outcome)\b|"
+        r"how\s+should\s+(?:the\s+)?referee\s+(?:act|proceed|decide|rule|evaluate)\b"
+        r")",
+        re.IGNORECASE,
+    )
+    _MAGNITUDE_RE = re.compile(r"\b\d+(?:[.,:]\d+)?\b")
+    _SUBSTANTIVE_WORD_RE = re.compile(r"\b[a-zA-Záéíóúüñ]{3,}\b")
+
+    @classmethod
+    def _is_closing_question_only(cls, clause: str) -> bool:
+        """Identifica colas puramente interrogativas sin contenido situacional nuevo."""
+        c = (clause or "").strip()
+        if not c:
+            return True
+        if cls._CLOSING_QUESTION_RE.match(c) and len(cls._SUBSTANTIVE_WORD_RE.findall(c)) <= 9:
+            return True
+        return False
+
+    @classmethod
+    def _split_long_segment_adaptively(cls, segment: str, long_word_threshold: int = 22) -> list[str]:
+        """Subdivide adaptativamente segmentos extensos sin puntos (texto corrido con comas o dictado por voz).
+
+        1) Divide primero por comas y marcadores linguisticos de cambio de fase/sujeto.
+        2) Si algun bloque resultante sigue superando el umbral sin signos de puntuacion (voz pura),
+           aplica ventanas secuenciales equilibradas con ligero solapamiento contextual (3 palabras).
+        """
+        words = segment.split()
+        if len(words) < long_word_threshold:
+            return [segment]
+
+        # Paso 1: corte por comas y conectores de cambio de fase/transicion
+        subparts = [p.strip(" \t\r\n,.;:¿?¡!") for p in cls._LONG_CLAUSE_SUBSPLIT_RE.split(segment)]
+        valid_subparts = [
+            p for p in subparts
+            if p and not cls._is_closing_question_only(p) and len(cls._SUBSTANTIVE_WORD_RE.findall(p)) >= 4
+        ]
+        # Si el corte por comas/conectores dejo fragmentos muy cortos al lado de otros, reagrupar los <4 palabras
+        if len(valid_subparts) < 2:
+            valid_subparts = [segment]
+
+        # Paso 2: ventanas secuenciales equilibradas con solapamiento contextual para bloques largos sin comas
+        final_chunks: list[str] = []
+        for chunk in valid_subparts:
+            c_words = chunk.split()
+            if len(c_words) < long_word_threshold + 2:
+                final_chunks.append(chunk)
+                continue
+            # Calcular numero de ventanas equilibradas (~14-18 palabras cada una) con solapamiento de 3 palabras
+            n_windows = max(2, min(4, (len(c_words) + 14) // 16))
+            overlap = 3
+            step = max(8, (len(c_words) - overlap) // n_windows)
+            pos = 0
+            while pos < len(c_words):
+                end = len(c_words) if (len(c_words) - pos) <= step + overlap + 4 else min(len(c_words), pos + step + overlap)
+                win_text = " ".join(c_words[pos:end]).strip(" \t\r\n,.;:¿?¡!")
+                if win_text and not cls._is_closing_question_only(win_text):
+                    final_chunks.append(win_text)
+                if end >= len(c_words):
+                    break
+                pos += step
+        return final_chunks or [segment]
+
+    @classmethod
+    def _extract_situational_clauses(cls, query: str) -> list[str]:
+        """Segmenta una narrativa en clausulas situacionales sustantivas usando solo estructura linguistica."""
+        if not query or not isinstance(query, str):
+            return []
+        raw_parts = [p.strip(" \t\r\n,.;:¿?¡!") for p in cls._CLAUSE_SPLIT_RE.split(query.strip())]
+        clauses: list[str] = []
+        for part in raw_parts:
+            if not part or cls._is_closing_question_only(part):
+                continue
+            words = cls._SUBSTANTIVE_WORD_RE.findall(part)
+            if len(words) < 4:
+                continue
+            # Subdividir adaptativamente segmentos largos sin puntos (comas o dictado por voz)
+            for sub in cls._split_long_segment_adaptively(part):
+                if sub and not cls._is_closing_question_only(sub) and len(cls._SUBSTANTIVE_WORD_RE.findall(sub)) >= 4:
+                    clauses.append(sub)
+        return clauses
+
+    @classmethod
+    def _detect_multi_event_query(cls, query: str) -> dict:
+        """Clasificador estructural ligero para detectar consultas narrativas multi-evento.
+
+        No usa listas cerradas de escenarios ni reglas del SOR; evalua unicamente cantidad de
+        clausulas encadenadas, conectores temporales/secuenciales, oraciones y magnitudes numericas.
+        """
+        if not query or not isinstance(query, str):
+            return {
+                "is_multi_event": False,
+                "clause_count": 0,
+                "sentence_count": 0,
+                "temporal_connector_count": 0,
+                "magnitude_count": 0,
+                "word_count": 0,
+                "clauses": [],
+            }
+        text = query.strip()
+        word_count = len(re.findall(r"\b\w+\b", text))
+        clauses = cls._extract_situational_clauses(text)
+        clause_count = len(clauses)
+        sentences = [
+            s.strip() for s in re.split(r"[.!?;]\s+|\n+", text)
+            if s.strip() and not cls._is_closing_question_only(s) and len(cls._SUBSTANTIVE_WORD_RE.findall(s)) >= 4
+        ]
+        sentence_count = len(sentences)
+        temporal_connector_count = len(cls._TEMPORAL_TRANSITION_RE.findall(text))
+        magnitude_count = len(cls._MAGNITUDE_RE.findall(text))
+
+        is_multi_event = (
+            word_count >= 26
+            and clause_count >= 2
+            and (
+                clause_count >= 3
+                or temporal_connector_count >= 2
+                or sentence_count >= 3
+                or (temporal_connector_count >= 1 and magnitude_count >= 2)
+            )
+        )
+        return {
+            "is_multi_event": is_multi_event,
+            "clause_count": clause_count,
+            "sentence_count": sentence_count,
+            "temporal_connector_count": temporal_connector_count,
+            "magnitude_count": magnitude_count,
+            "word_count": word_count,
+            "clauses": clauses,
+        }
+
+    @classmethod
+    def _decompose_multi_event_query(cls, query: str, max_subqueries: Optional[int] = None) -> list[str]:
+        """Descompone dinamicamente una consulta multi-evento en sub-consultas atomicas (2 a max_subqueries)."""
+        clauses = cls._extract_situational_clauses(query)
+        if len(clauses) <= 1:
+            return clauses
+        if max_subqueries is None:
+            word_count = len(re.findall(r"\b\w+\b", (query or "")))
+            max_subqueries = 5 if word_count >= 75 else 4
+        if len(clauses) <= max_subqueries:
+            return clauses
+
+        # Agrupar progresivamente el par adyacente mas corto hasta ajustar al limite max_subqueries
+        merged = list(clauses)
+        while len(merged) > max_subqueries:
+            best_i = min(range(len(merged) - 1), key=lambda i: len(merged[i]) + len(merged[i + 1]))
+            merged[best_i] = f"{merged[best_i]}. {merged[best_i + 1]}"
+            merged.pop(best_i + 1)
+        return merged
+
+    @staticmethod
+    def _multi_event_methodology_prompt() -> str:
+        """Instruccion puramente metodologica para evaluacion cronologica por estados (sin reglas ni cifras)."""
+        return (
+            "METODOLOGÍA OBLIGATORIA DE EVALUACIÓN SECUENCIAL POR ESTADOS (consulta multi-evento):\n"
+            "- Descompón cronológicamente la secuencia descrita en eventos o fases diferenciadas (Evento 1, Evento 2, ...).\n"
+            "- En cada transición entre eventos, verifica explícitamente su validez reglamentaria respecto a: "
+            "(a) tiempo reglamentario y señales de inicio, interrupción o finalización, "
+            "(b) validez espacial respecto a las zonas del tatami, "
+            "(c) continuidad técnica o interrupciones/intervenciones aplicables, y "
+            "(d) efecto acumulado en el marcador o en el régimen de sanciones, "
+            "apoyándote EXCLUSIVAMENTE en los pasajes SOR certificados entregados.\n"
+            "- Si alguna transición o consecuencia particular no está cubierta expresamente por los pasajes certificados, "
+            "decláralo en 'limitations' sin completar lagunas mediante suposiciones.\n"
+            "- Emite la decisión arbitral final coherente con el estado resultante de toda la secuencia y respalda "
+            "cada paso decisivo con citas literales en 'evidence_quotes'.\n"
+        )
 
     def _call_verifier(self, prompt: str):
         """Llamada del verificador V4 (Gemini, modelo ADA_VERIFIER_MODEL; salida JSON). Devuelve (texto, uso, modelo).
@@ -1259,6 +1518,7 @@ class ArbitrationDecisionAssistant:
         evidence = list(evidence)
         related = list(related)
         ev_ids = {ev.get("passage_id") for ev in evidence if isinstance(ev, dict) and ev.get("passage_id")}
+        ev_texts = {(ev.get("text_original") or "").strip() for ev in evidence if isinstance(ev, dict) and (ev.get("text_original") or "").strip()}
         protected_ids = {
             h.get("passage_id") for h in clause_hits
             if isinstance(h, dict) and h.get("passage_id") and float(h.get("score") or 0.0) >= 0.28
@@ -1266,7 +1526,7 @@ class ArbitrationDecisionAssistant:
 
         # Promover hasta 2 coincidencias fuertes de subclausula (score >= 0.28) que hayan quedado fuera del Top-K,
         # sustituyendo las posiciones menos prioritarias de evidence (nunca #1 ni otras clausulas protegidas)
-        # para respetar estrictamente len(evidence) <= top_k.
+        # para respetar estrictamente len(evidence) <= top_k y evitando duplicados textuales exactos.
         promoted = 0
         for hit in clause_hits:
             if not isinstance(hit, dict):
@@ -1278,6 +1538,11 @@ class ArbitrationDecisionAssistant:
             p = passages_by_id[pid]
             raw_text = (p.get("text_original") or "").strip()
             if not raw_text:
+                continue
+            if any(
+                raw_text == prev or (len(raw_text) > 100 and (raw_text in prev or prev in raw_text))
+                for prev in ev_texts
+            ):
                 continue
             page = p.get("pdf_page_index")
             src_url = f"{p.get('source_url', '')}#page={page}"
@@ -1310,6 +1575,7 @@ class ArbitrationDecisionAssistant:
             related = [r for r in related if r.get("passage_id") != pid]
             evidence.append(rec)
             ev_ids.add(pid)
+            ev_texts.add(raw_text)
             protected_ids.add(pid)
             promoted += 1
             if promoted >= 2:
