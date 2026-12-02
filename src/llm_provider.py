@@ -39,6 +39,11 @@ _load_env_fallback()
 # Esquema de la respuesta de analisis de ADA (subconjunto OpenAPI que acepta Gemini). Solo FORMATO:
 # el contenido lo sigue evaluando el DIG.
 _STR = {"type": "STRING"}
+# Orden de generacion (F2): primero lo que exige la verificacion (citas literales, suficiencia, identificadores) y el
+# dictamen; la prosa larga ('extended_analysis') al final, para que un corte por limite de tokens no se lleve los campos
+# que decide el DIG. Gemini respeta 'propertyOrdering'; las claves y su obligatoriedad no cambian.
+ANALYSIS_PROPERTY_ORDER = ["evidence_quotes", "answerability", "citations", "summary", "normative_basis",
+                           "conditions_and_exceptions", "limitations", "evidence_conflicts", "extended_analysis"]
 ANALYSIS_RESPONSE_SCHEMA = {
     "type": "OBJECT",
     "properties": {
@@ -49,12 +54,53 @@ ANALYSIS_RESPONSE_SCHEMA = {
         "evidence_quotes": {"type": "ARRAY", "items": {
             "type": "OBJECT",
             "properties": {"passage_id": _STR, "quote": _STR, "supports": _STR},
-            "required": ["passage_id", "quote", "supports"]}},
+            "required": ["passage_id", "quote", "supports"],
+            "propertyOrdering": ["passage_id", "quote", "supports"]}},
         "evidence_conflicts": {"type": "ARRAY", "items": _STR},
     },
     "required": ["summary", "normative_basis", "citations", "conditions_and_exceptions", "extended_analysis",
                  "limitations", "answerability", "evidence_quotes", "evidence_conflicts"],
+    "propertyOrdering": ANALYSIS_PROPERTY_ORDER,
 }
+
+# Presupuesto de salida y plazos (F2). Valores por defecto = comportamiento anterior; se ajustan por entorno.
+#   LLM_MAX_OUTPUT_TOKENS        tope de salida de Gemini (incluye el razonamiento en modelos que razonan)
+#   LLM_MAX_OUTPUT_TOKENS_GROQ   tope de salida de Groq (por defecto, el mismo que Gemini)
+#   LLM_THINKING_BUDGET          presupuesto de razonamiento de Gemini (thinkingConfig.thinkingBudget); sin valor
+#                                no se envia y decide el modelo
+#   LLM_TIMEOUT_GEMINI_SECS / LLM_TIMEOUT_GROQ_SECS   plazo de cada llamada HTTP
+DEFAULT_MAX_OUTPUT_TOKENS = 4096
+DEFAULT_TIMEOUT_GEMINI_SECS = 35
+DEFAULT_TIMEOUT_GROQ_SECS = 30
+
+
+def _env_int(name: str, default: Optional[int], minimum: int = 0) -> Optional[int]:
+    """Entero de una variable de entorno; vacia, no numerica o menor que 'minimum' -> 'default'."""
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        val = int(raw)
+    except ValueError:
+        return default
+    return val if val >= minimum else default
+
+
+def max_output_tokens(provider: str = "Gemini") -> int:
+    base = _env_int("LLM_MAX_OUTPUT_TOKENS", DEFAULT_MAX_OUTPUT_TOKENS, minimum=1)
+    if provider == "Groq":
+        return _env_int("LLM_MAX_OUTPUT_TOKENS_GROQ", base, minimum=1)
+    return base
+
+
+def thinking_budget() -> Optional[int]:
+    return _env_int("LLM_THINKING_BUDGET", None, minimum=0)
+
+
+def request_timeout(provider: str = "Gemini") -> int:
+    if provider == "Groq":
+        return _env_int("LLM_TIMEOUT_GROQ_SECS", DEFAULT_TIMEOUT_GROQ_SECS, minimum=1)
+    return _env_int("LLM_TIMEOUT_GEMINI_SECS", DEFAULT_TIMEOUT_GEMINI_SECS, minimum=1)
 
 
 # Motivos de fin que indican salida cortada por el limite de tokens (Gemini: MAX_TOKENS; Groq/OpenAI: length).
@@ -120,9 +166,12 @@ class GeminiClient(BaseLLMClient):
             "generationConfig": {
                 "temperature": 0.1,
                 "topP": 0.95,
-                "maxOutputTokens": 4096
+                "maxOutputTokens": max_output_tokens("Gemini")
             }
         }
+        budget = thinking_budget()
+        if budget is not None:
+            payload["generationConfig"]["thinkingConfig"] = {"thinkingBudget": budget}
         if json_mode:
             # Salida JSON garantizada por el proveedor (LLM_JSON_MODE=1, solo llamadas de analisis).
             payload["generationConfig"]["responseMimeType"] = "application/json"
@@ -133,7 +182,7 @@ class GeminiClient(BaseLLMClient):
 
         try:
             req = urllib.request.Request(url, data=json.dumps(payload).encode('utf-8'), headers=headers, method='POST')
-            with urllib.request.urlopen(req, timeout=35) as response:
+            with urllib.request.urlopen(req, timeout=request_timeout("Gemini")) as response:
                 res_data = json.loads(response.read().decode('utf-8'))
                 
                 # Extract token usage metadata from Gemini response
@@ -231,7 +280,7 @@ class GroqClient(BaseLLMClient):
             "model": self.model,
             "messages": messages,
             "temperature": 0.1,
-            "max_tokens": 4096
+            "max_tokens": max_output_tokens("Groq")
         }
         if json_mode:
             payload["response_format"] = {"type": "json_object"}
@@ -243,7 +292,7 @@ class GroqClient(BaseLLMClient):
 
         try:
             req = urllib.request.Request(url, data=json.dumps(payload).encode('utf-8'), headers=headers, method='POST')
-            with urllib.request.urlopen(req, timeout=30) as response:
+            with urllib.request.urlopen(req, timeout=request_timeout("Groq")) as response:
                 res_data = json.loads(response.read().decode('utf-8'))
 
                 # Extract token usage metadata from Groq response
