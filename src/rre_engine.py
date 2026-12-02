@@ -434,6 +434,19 @@ class ReasoningRetrievalEngine:
         )
         candidates.extend(sorted(glob.glob(cache_pattern), reverse=True))
 
+        # Backend: RRE_DENSE_BACKEND=auto (por defecto: ONNX si el snapshot trae model.onnx; si no, PyTorch),
+        # onnx (preferir ONNX; si falta el archivo o onnxruntime, PyTorch) o torch (solo PyTorch).
+        backend = os.environ.get("RRE_DENSE_BACKEND", "auto").strip().lower() or "auto"
+        if backend not in {"auto", "onnx", "torch"}:
+            raise ValueError(f"RRE_DENSE_BACKEND no valido: '{backend}' (use auto, onnx o torch)")
+        self.dense_backend = None
+        self.dense_backend_note = None
+        if backend != "torch":
+            if self._init_onnx_dense_model(candidates):
+                return
+            if backend == "onnx":
+                print(f"[LOG] [RRE] RRE_DENSE_BACKEND=onnx no disponible ({self.dense_backend_note}); se usa PyTorch.")
+
         try:
             from sentence_transformers import SentenceTransformer
         except Exception as e:
@@ -455,6 +468,7 @@ class ReasoningRetrievalEngine:
                         f"El modelo local devuelve dimensión {dimension}; se requieren 384."
                     )
                 self.dense_model = model
+                self.dense_backend = "torch"
                 self.degradation_reason = None
                 return
             except Exception as e:
@@ -468,6 +482,32 @@ class ReasoningRetrievalEngine:
         )
         if errors:
             self.degradation_reason += " Errores de carga local: " + " | ".join(errors[:2])
+
+    def _init_onnx_dense_model(self, candidates):
+        """Carga el embedder ONNX del primer snapshot local que traiga model.onnx. Sin PyTorch y sin descargas."""
+        dirs = list(dict.fromkeys(c for c in candidates if os.path.isdir(c)))
+        try:
+            from src.onnx_embedder import OnnxEmbedder, find_onnx_model
+        except Exception as e:
+            self.dense_backend_note = f"onnxruntime/tokenizers no disponibles: {e}"
+            return False
+        errors = []
+        for candidate in dirs:
+            if not find_onnx_model(candidate):
+                continue
+            try:
+                model = OnnxEmbedder(candidate)
+                dimension = model.get_sentence_embedding_dimension()
+                if dimension != 384:
+                    raise ValueError(f"El modelo ONNX devuelve dimensión {dimension}; se requieren 384.")
+                self.dense_model = model
+                self.dense_backend = "onnx"
+                self.degradation_reason = None
+                return True
+            except Exception as e:
+                errors.append(f"{candidate}: {e}")
+        self.dense_backend_note = ("errores ONNX: " + " | ".join(errors[:2])) if errors else "ningún snapshot local trae model.onnx"
+        return False
 
     def _determine_operating_mode(self):
         """Select HYBRID only when dense, sparse and graph resources are coherent."""
