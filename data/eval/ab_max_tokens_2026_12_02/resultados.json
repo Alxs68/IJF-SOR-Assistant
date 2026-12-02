@@ -1,0 +1,1072 @@
+{
+  "fecha": "2026-12-02 16:56",
+  "rows": [
+    {
+      "id": "Q04",
+      "arm": "4096",
+      "secs_total": 16.7,
+      "status": "SUCCESS",
+      "response_origin": {
+        "tipo": "LLM",
+        "estado": "SUCCESS",
+        "proveedor": "Gemini",
+        "modelo": "gemini-flash-lite-latest",
+        "fallback": false,
+        "proveedor_primario": "Gemini",
+        "modelo_consultado": true,
+        "motivo": null,
+        "verificacion": {
+          "modo": "LLM",
+          "modelo": "gemini-3.8-flash",
+          "retirado": 0,
+          "excepciones_anadidas": 0,
+          "negativa": false
+        }
+      },
+      "mode": "Síntesis Analítica IA (Gemini / gemini-flash-lite-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+      "error": null,
+      "analysis_completion_tokens": 1248,
+      "thoughts_tokens": 0,
+      "verification_tokens": 1548,
+      "multi_event": false,
+      "diagnostics": {
+        "status": "SUCCESS",
+        "truncated": false,
+        "finish_reason": "STOP",
+        "calls": [
+          {
+            "provider": "Gemini",
+            "model": "gemini-flash-lite-latest",
+            "secs": 3.4,
+            "finish_reason": "STOP",
+            "truncated": false,
+            "thoughts_tokens": 0
+          }
+        ],
+        "llm_secs_total": 3.4,
+        "failed_checks": [],
+        "verification_reasons": [],
+        "search_query_en": "How does Golden Score function and under what circumstances does it end",
+        "json_contract": {
+          "valid": true,
+          "attempts": [
+            {
+              "truncated": false,
+              "finish_reason": "STOP",
+              "problems": []
+            }
+          ]
+        },
+        "verification": {
+          "mode": "LLM",
+          "verifier_model": "gemini-3.8-flash",
+          "verifier_secs": 11.4,
+          "verifier_complete": true,
+          "verifier_finish_reason": "STOP",
+          "verifier_truncated": false,
+          "removed": 0
+        }
+      },
+      "pages_evidence": [
+        164,
+        45,
+        163,
+        257,
+        153
+      ]
+    },
+    {
+      "id": "Q04",
+      "arm": "8192",
+      "secs_total": 28.1,
+      "status": "SUCCESS",
+      "response_origin": {
+        "tipo": "LLM",
+        "estado": "SUCCESS",
+        "proveedor": "Gemini",
+        "modelo": "gemini-flash-lite-latest",
+        "fallback": false,
+        "proveedor_primario": "Gemini",
+        "modelo_consultado": true,
+        "motivo": null,
+        "verificacion": {
+          "modo": "LLM",
+          "modelo": "gemini-3.8-flash",
+          "retirado": 1,
+          "excepciones_anadidas": 0,
+          "negativa": false
+        }
+      },
+      "mode": "Síntesis Analítica IA (Gemini / gemini-flash-lite-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+      "error": null,
+      "analysis_completion_tokens": 1509,
+      "thoughts_tokens": 0,
+      "verification_tokens": 2736,
+      "multi_event": false,
+      "diagnostics": {
+        "status": "SUCCESS",
+        "truncated": false,
+        "finish_reason": "STOP",
+        "calls": [
+          {
+            "provider": "Gemini",
+            "model": "gemini-flash-lite-latest",
+            "secs": 4.43,
+            "finish_reason": "STOP",
+            "truncated": false,
+            "thoughts_tokens": 0
+          }
+        ],
+        "llm_secs_total": 4.43,
+        "failed_checks": [],
+        "verification_reasons": [],
+        "search_query_en": "How does Golden Score function and under what circumstances does it end",
+        "json_contract": {
+          "valid": true,
+          "attempts": [
+            {
+              "truncated": false,
+              "finish_reason": "STOP",
+              "problems": []
+            }
+          ]
+        },
+        "verification": {
+          "mode": "LLM",
+          "verifier_model": "gemini-3.8-flash",
+          "verifier_secs": 22.53,
+          "verifier_complete": true,
+          "verifier_finish_reason": "STOP",
+          "verifier_truncated": false,
+          "removed": 1
+        }
+      },
+      "pages_evidence": [
+        164,
+        45,
+        163,
+        257,
+        153
+      ]
+    },
+    {
+      "id": "Q06",
+      "arm": "4096",
+      "secs_total": 18.9,
+      "status": "ABSTAIN",
+      "response_origin": {
+        "tipo": "SIN_RESPUESTA",
+        "estado": "ABSTAIN",
+        "proveedor": "Gemini",
+        "modelo": "gemini-flash-lite-latest",
+        "fallback": false,
+        "proveedor_primario": "Gemini",
+        "modelo_consultado": true,
+        "motivo": "Abstención (control de integridad decisoria: respaldo no verificable)",
+        "verificacion": {
+          "modo": "LLM",
+          "modelo": "gemini-3.8-flash",
+          "retirado": 1,
+          "excepciones_anadidas": 0,
+          "negativa": false
+        }
+      },
+      "mode": "Abstención (control de integridad decisoria: respaldo no verificable)",
+      "error": null,
+      "analysis_completion_tokens": 829,
+      "thoughts_tokens": 0,
+      "verification_tokens": 1975,
+      "multi_event": false,
+      "diagnostics": {
+        "status": "ABSTAIN",
+        "truncated": false,
+        "finish_reason": "STOP",
+        "calls": [
+          {
+            "provider": "Gemini",
+            "model": "gemini-flash-lite-latest",
+            "secs": 2.63,
+            "finish_reason": "STOP",
+            "truncated": false,
+            "thoughts_tokens": 0
+          }
+        ],
+        "llm_secs_total": 2.63,
+        "failed_checks": [
+          "sin_respuesta_respaldada"
+        ],
+        "verification_reasons": [
+          "sin_respuesta_respaldada"
+        ],
+        "search_query_en": "During a projection both athletes fall tatami and action continues immediately in ne-waza what are the criteria to determine if it is a valid continuation",
+        "json_contract": {
+          "valid": true,
+          "attempts": [
+            {
+              "truncated": false,
+              "finish_reason": "STOP",
+              "problems": []
+            }
+          ]
+        },
+        "verification": {
+          "mode": "LLM",
+          "verifier_model": "gemini-3.8-flash",
+          "verifier_secs": 15.47,
+          "verifier_complete": true,
+          "verifier_finish_reason": "STOP",
+          "verifier_truncated": false,
+          "removed": 1
+        }
+      },
+      "pages_evidence": [
+        151,
+        159,
+        96,
+        161,
+        152
+      ]
+    },
+    {
+      "id": "Q06",
+      "arm": "8192",
+      "secs_total": 13.0,
+      "status": "SUCCESS",
+      "response_origin": {
+        "tipo": "LLM",
+        "estado": "SUCCESS",
+        "proveedor": "Gemini",
+        "modelo": "gemini-flash-lite-latest",
+        "fallback": false,
+        "proveedor_primario": "Gemini",
+        "modelo_consultado": true,
+        "motivo": null,
+        "verificacion": {
+          "modo": "LLM",
+          "modelo": "gemini-3.8-flash",
+          "retirado": 0,
+          "excepciones_anadidas": 0,
+          "negativa": false
+        }
+      },
+      "mode": "Síntesis Analítica IA (Gemini / gemini-flash-lite-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+      "error": null,
+      "analysis_completion_tokens": 785,
+      "thoughts_tokens": 0,
+      "verification_tokens": 1200,
+      "multi_event": false,
+      "diagnostics": {
+        "status": "SUCCESS",
+        "truncated": false,
+        "finish_reason": "STOP",
+        "calls": [
+          {
+            "provider": "Gemini",
+            "model": "gemini-flash-lite-latest",
+            "secs": 2.55,
+            "finish_reason": "STOP",
+            "truncated": false,
+            "thoughts_tokens": 0
+          }
+        ],
+        "llm_secs_total": 2.55,
+        "failed_checks": [],
+        "verification_reasons": [],
+        "search_query_en": "During a throw both athletes fall tatami and the action continues immediately in ne-waza. What are the criteria to determine if it is a valid continuation?",
+        "json_contract": {
+          "valid": true,
+          "attempts": [
+            {
+              "truncated": false,
+              "finish_reason": "STOP",
+              "problems": []
+            }
+          ]
+        },
+        "verification": {
+          "mode": "LLM",
+          "verifier_model": "gemini-3.8-flash",
+          "verifier_secs": 8.87,
+          "verifier_complete": true,
+          "verifier_finish_reason": "STOP",
+          "verifier_truncated": false,
+          "removed": 0
+        }
+      },
+      "pages_evidence": [
+        151,
+        159,
+        96,
+        161,
+        155
+      ]
+    },
+    {
+      "id": "Q11",
+      "arm": "4096",
+      "secs_total": 63.2,
+      "status": "SUCCESS",
+      "response_origin": {
+        "tipo": "LLM",
+        "estado": "SUCCESS",
+        "proveedor": "Gemini",
+        "modelo": "gemini-flash-latest",
+        "fallback": false,
+        "proveedor_primario": "Gemini",
+        "modelo_consultado": true,
+        "motivo": null,
+        "verificacion": {
+          "modo": "LLM",
+          "modelo": "gemini-3.8-flash",
+          "retirado": 6,
+          "excepciones_anadidas": 0,
+          "negativa": false
+        }
+      },
+      "mode": "Síntesis Analítica IA (Gemini / gemini-flash-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+      "error": null,
+      "analysis_completion_tokens": 2400,
+      "thoughts_tokens": 3645,
+      "verification_tokens": 1676,
+      "multi_event": true,
+      "diagnostics": {
+        "status": "SUCCESS",
+        "truncated": false,
+        "finish_reason": "STOP",
+        "calls": [
+          {
+            "provider": "Gemini",
+            "model": "gemini-flash-latest",
+            "secs": 28.98,
+            "finish_reason": "MAX_TOKENS",
+            "truncated": true,
+            "thoughts_tokens": 2904
+          },
+          {
+            "provider": "Gemini",
+            "model": "gemini-flash-latest",
+            "secs": 19.62,
+            "finish_reason": "STOP",
+            "truncated": false,
+            "thoughts_tokens": 741
+          }
+        ],
+        "llm_secs_total": 48.6,
+        "failed_checks": [],
+        "verification_reasons": [],
+        "search_query_en": "During an Osaekomi, the competitor being controlled manages to partially free a leg, but the shoulders remain controlled. How must it be determined whether the Osaekomi continues to be valid?",
+        "json_contract": {
+          "valid": true,
+          "attempts": [
+            {
+              "truncated": true,
+              "finish_reason": "MAX_TOKENS",
+              "problems": [
+                "json_invalido"
+              ]
+            },
+            {
+              "truncated": false,
+              "finish_reason": "STOP",
+              "problems": []
+            }
+          ]
+        },
+        "analytical_routing": {
+          "selected_model": "gemini-flash-latest",
+          "attempted_models": [
+            "gemini-flash-latest"
+          ],
+          "fallback_to_base": false
+        },
+        "verification": {
+          "mode": "LLM",
+          "verifier_model": "gemini-3.8-flash",
+          "verifier_secs": 13.44,
+          "verifier_complete": true,
+          "verifier_finish_reason": "STOP",
+          "verifier_truncated": false,
+          "removed": 6
+        }
+      },
+      "pages_evidence": [
+        173,
+        169,
+        152,
+        167,
+        179,
+        153,
+        175
+      ]
+    },
+    {
+      "id": "Q11",
+      "arm": "8192",
+      "secs_total": 25.0,
+      "status": "SUCCESS",
+      "response_origin": {
+        "tipo": "LLM",
+        "estado": "SUCCESS",
+        "proveedor": "Gemini",
+        "modelo": "gemini-flash-latest",
+        "fallback": false,
+        "proveedor_primario": "Gemini",
+        "modelo_consultado": true,
+        "motivo": null,
+        "verificacion": {
+          "modo": "LLM",
+          "modelo": "gemini-3.8-flash",
+          "retirado": 3,
+          "excepciones_anadidas": 0,
+          "negativa": false
+        }
+      },
+      "mode": "Síntesis Analítica IA (Gemini / gemini-flash-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+      "error": null,
+      "analysis_completion_tokens": 1382,
+      "thoughts_tokens": 981,
+      "verification_tokens": 393,
+      "multi_event": true,
+      "diagnostics": {
+        "status": "SUCCESS",
+        "truncated": false,
+        "finish_reason": "STOP",
+        "calls": [
+          {
+            "provider": "Gemini",
+            "model": "gemini-flash-latest",
+            "secs": 18.44,
+            "finish_reason": "STOP",
+            "truncated": false,
+            "thoughts_tokens": 981
+          }
+        ],
+        "llm_secs_total": 18.44,
+        "failed_checks": [],
+        "verification_reasons": [],
+        "search_query_en": "During Osaekomi, the competitor being controlled manages to partially free a leg, but the shoulders remain controlled. How must it be determined whether Osaekomi continues to be valid?",
+        "json_contract": {
+          "valid": true,
+          "attempts": [
+            {
+              "truncated": false,
+              "finish_reason": "STOP",
+              "problems": []
+            }
+          ]
+        },
+        "analytical_routing": {
+          "selected_model": "gemini-flash-latest",
+          "attempted_models": [
+            "gemini-flash-latest"
+          ],
+          "fallback_to_base": false
+        },
+        "verification": {
+          "mode": "LLM",
+          "verifier_model": "gemini-3.8-flash",
+          "verifier_secs": 5.42,
+          "verifier_complete": true,
+          "verifier_finish_reason": "STOP",
+          "verifier_truncated": false,
+          "removed": 3
+        }
+      },
+      "pages_evidence": [
+        173,
+        169,
+        152,
+        167,
+        179,
+        175
+      ]
+    },
+    {
+      "id": "Q21",
+      "arm": "4096",
+      "secs_total": 71.5,
+      "status": "SUCCESS",
+      "response_origin": {
+        "tipo": "LLM",
+        "estado": "SUCCESS",
+        "proveedor": "Gemini",
+        "modelo": "gemini-flash-lite-latest",
+        "fallback": false,
+        "proveedor_primario": "Gemini",
+        "modelo_consultado": true,
+        "motivo": null,
+        "verificacion": {
+          "modo": "LLM",
+          "modelo": "gemini-3.8-flash",
+          "retirado": 1,
+          "excepciones_anadidas": 0,
+          "negativa": false
+        }
+      },
+      "mode": "Síntesis Analítica IA (Gemini / gemini-flash-lite-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+      "error": null,
+      "analysis_completion_tokens": 2736,
+      "thoughts_tokens": 2237,
+      "verification_tokens": 1439,
+      "multi_event": true,
+      "diagnostics": {
+        "status": "SUCCESS",
+        "truncated": false,
+        "finish_reason": "STOP",
+        "calls": [
+          {
+            "provider": "Gemini",
+            "model": "gemini-flash-latest",
+            "secs": 31.37,
+            "finish_reason": "MAX_TOKENS",
+            "truncated": true,
+            "thoughts_tokens": 2237
+          },
+          {
+            "provider": "Gemini",
+            "model": "gemini-flash-latest",
+            "secs": 23.8,
+            "error_type": "CONTENT"
+          },
+          {
+            "provider": "Gemini",
+            "model": "gemini-flash-lite-latest",
+            "secs": 2.68,
+            "finish_reason": "STOP",
+            "truncated": false,
+            "thoughts_tokens": 0
+          }
+        ],
+        "llm_secs_total": 57.85,
+        "failed_checks": [],
+        "verification_reasons": [],
+        "search_query_en": "During a contest, Tori executes a throwing technique. Uke performs a defensive action that modifies their falling trajectory. Both end on the ground and Tori immediately attempts to continue in ne-waza. Analyze the complete sequence and establish the refereeing decisions that could correspond.",
+        "json_contract": {
+          "valid": true,
+          "attempts": [
+            {
+              "truncated": true,
+              "finish_reason": "MAX_TOKENS",
+              "problems": [
+                "json_invalido"
+              ]
+            },
+            {
+              "truncated": false,
+              "finish_reason": "STOP",
+              "problems": []
+            }
+          ]
+        },
+        "analytical_routing": {
+          "selected_model": "gemini-flash-lite-latest",
+          "attempted_models": [
+            "gemini-flash-latest",
+            "gemini-flash-lite-latest"
+          ],
+          "fallback_to_base": true
+        },
+        "verification": {
+          "mode": "LLM",
+          "verifier_model": "gemini-3.8-flash",
+          "verifier_secs": 12.44,
+          "verifier_complete": true,
+          "verifier_finish_reason": "STOP",
+          "verifier_truncated": false,
+          "removed": 1
+        }
+      },
+      "pages_evidence": [
+        155,
+        189,
+        159,
+        132,
+        177,
+        136,
+        151
+      ]
+    },
+    {
+      "id": "Q21",
+      "arm": "8192",
+      "secs_total": 75.7,
+      "status": "SUCCESS",
+      "response_origin": {
+        "tipo": "LLM",
+        "estado": "SUCCESS",
+        "proveedor": "Gemini",
+        "modelo": "gemini-flash-lite-latest",
+        "fallback": false,
+        "proveedor_primario": "Gemini",
+        "modelo_consultado": true,
+        "motivo": null,
+        "verificacion": {
+          "modo": "LLM",
+          "modelo": "gemini-3.8-flash",
+          "retirado": 0,
+          "excepciones_anadidas": 0,
+          "negativa": false
+        }
+      },
+      "mode": "Síntesis Analítica IA (Gemini / gemini-flash-lite-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+      "error": null,
+      "analysis_completion_tokens": 984,
+      "thoughts_tokens": 0,
+      "verification_tokens": 1731,
+      "multi_event": true,
+      "diagnostics": {
+        "status": "SUCCESS",
+        "truncated": false,
+        "finish_reason": "STOP",
+        "calls": [
+          {
+            "provider": "Gemini",
+            "model": "gemini-flash-latest",
+            "secs": 35.09,
+            "error_type": "CONTENT"
+          },
+          {
+            "provider": "Gemini",
+            "model": "gemini-2.5-flash",
+            "secs": 0.42,
+            "error_type": "NOT_FOUND"
+          },
+          {
+            "provider": "Gemini",
+            "model": "gemini-3.5-flash",
+            "secs": 19.59,
+            "error_type": "CONTENT"
+          },
+          {
+            "provider": "Gemini",
+            "model": "gemini-flash-lite-latest",
+            "secs": 3.29,
+            "finish_reason": "STOP",
+            "truncated": false,
+            "thoughts_tokens": 0
+          }
+        ],
+        "llm_secs_total": 58.39,
+        "failed_checks": [],
+        "verification_reasons": [],
+        "search_query_en": "During a contest, Tori executes a throwing technique. Uke performs a defensive action that modifies their falling trajectory. Both end on the ground and Tori immediately attempts to continue in ne-waza. Analyze the complete sequence and establish the refereeing decisions that could correspond.",
+        "json_contract": {
+          "valid": true,
+          "attempts": [
+            {
+              "truncated": false,
+              "finish_reason": "STOP",
+              "problems": []
+            }
+          ]
+        },
+        "analytical_routing": {
+          "selected_model": "gemini-flash-lite-latest",
+          "attempted_models": [
+            "gemini-flash-latest",
+            "gemini-2.5-flash",
+            "gemini-3.5-flash",
+            "gemini-flash-lite-latest"
+          ],
+          "fallback_to_base": true
+        },
+        "verification": {
+          "mode": "LLM",
+          "verifier_model": "gemini-3.8-flash",
+          "verifier_secs": 16.07,
+          "verifier_complete": true,
+          "verifier_finish_reason": "STOP",
+          "verifier_truncated": false,
+          "removed": 0
+        }
+      },
+      "pages_evidence": [
+        155,
+        189,
+        159,
+        132,
+        177,
+        136,
+        151
+      ]
+    },
+    {
+      "id": "Q23",
+      "arm": "4096",
+      "secs_total": 41.3,
+      "status": "SUCCESS",
+      "response_origin": {
+        "tipo": "LLM",
+        "estado": "SUCCESS",
+        "proveedor": "Gemini",
+        "modelo": "gemini-flash-latest",
+        "fallback": false,
+        "proveedor_primario": "Gemini",
+        "modelo_consultado": true,
+        "motivo": null,
+        "verificacion": {
+          "modo": "LLM",
+          "modelo": "gemini-3.8-flash",
+          "retirado": 5,
+          "excepciones_anadidas": 0,
+          "negativa": false
+        }
+      },
+      "mode": "Síntesis Analítica IA (Gemini / gemini-flash-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+      "error": null,
+      "analysis_completion_tokens": 2195,
+      "thoughts_tokens": 728,
+      "verification_tokens": 2291,
+      "multi_event": true,
+      "diagnostics": {
+        "status": "SUCCESS",
+        "truncated": false,
+        "finish_reason": "STOP",
+        "calls": [
+          {
+            "provider": "Gemini",
+            "model": "gemini-flash-latest",
+            "secs": 24.43,
+            "finish_reason": "STOP",
+            "truncated": false,
+            "thoughts_tokens": 728
+          }
+        ],
+        "llm_secs_total": 24.43,
+        "failed_checks": [],
+        "verification_reasons": [],
+        "search_query_en": "Competitor A receives two Shido. Subsequently executes an action that could constitute a more serious infringement during a transition to ne-waza. How should the applicable penalty be determined?",
+        "json_contract": {
+          "valid": true,
+          "attempts": [
+            {
+              "truncated": false,
+              "finish_reason": "STOP",
+              "problems": []
+            }
+          ]
+        },
+        "analytical_routing": {
+          "selected_model": "gemini-flash-latest",
+          "attempted_models": [
+            "gemini-flash-latest"
+          ],
+          "fallback_to_base": false
+        },
+        "verification": {
+          "mode": "LLM",
+          "verifier_model": "gemini-3.8-flash",
+          "verifier_secs": 15.43,
+          "verifier_complete": true,
+          "verifier_finish_reason": "STOP",
+          "verifier_truncated": false,
+          "removed": 5
+        }
+      },
+      "pages_evidence": [
+        176,
+        149,
+        181,
+        155,
+        175,
+        254,
+        152
+      ]
+    },
+    {
+      "id": "Q23",
+      "arm": "8192",
+      "secs_total": 47.8,
+      "status": "SUCCESS",
+      "response_origin": {
+        "tipo": "LLM",
+        "estado": "SUCCESS",
+        "proveedor": "Gemini",
+        "modelo": "gemini-flash-latest",
+        "fallback": false,
+        "proveedor_primario": "Gemini",
+        "modelo_consultado": true,
+        "motivo": null,
+        "verificacion": {
+          "modo": "LLM",
+          "modelo": "gemini-3.8-flash",
+          "retirado": 1,
+          "excepciones_anadidas": 0,
+          "negativa": false
+        }
+      },
+      "mode": "Síntesis Analítica IA (Gemini / gemini-flash-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+      "error": null,
+      "analysis_completion_tokens": 2346,
+      "thoughts_tokens": 1290,
+      "verification_tokens": 3111,
+      "multi_event": true,
+      "diagnostics": {
+        "status": "SUCCESS",
+        "truncated": false,
+        "finish_reason": "STOP",
+        "calls": [
+          {
+            "provider": "Gemini",
+            "model": "gemini-flash-latest",
+            "secs": 24.6,
+            "finish_reason": "STOP",
+            "truncated": false,
+            "thoughts_tokens": 1290
+          }
+        ],
+        "llm_secs_total": 24.6,
+        "failed_checks": [],
+        "verification_reasons": [],
+        "search_query_en": "Competitor A receives two Shido. Subsequently executes an action that could constitute a more serious infringement during a transition to ne-waza. How should the applicable penalty be determined?",
+        "json_contract": {
+          "valid": true,
+          "attempts": [
+            {
+              "truncated": false,
+              "finish_reason": "STOP",
+              "problems": []
+            }
+          ]
+        },
+        "analytical_routing": {
+          "selected_model": "gemini-flash-latest",
+          "attempted_models": [
+            "gemini-flash-latest"
+          ],
+          "fallback_to_base": false
+        },
+        "verification": {
+          "mode": "LLM",
+          "verifier_model": "gemini-3.8-flash",
+          "verifier_secs": 21.86,
+          "verifier_complete": true,
+          "verifier_finish_reason": "STOP",
+          "verifier_truncated": false,
+          "removed": 1
+        }
+      },
+      "pages_evidence": [
+        176,
+        149,
+        181,
+        155,
+        175,
+        254,
+        152
+      ]
+    },
+    {
+      "id": "Q24",
+      "arm": "4096",
+      "secs_total": 78.3,
+      "status": "ABSTAIN",
+      "response_origin": {
+        "tipo": "SIN_RESPUESTA",
+        "estado": "ABSTAIN",
+        "proveedor": "Gemini",
+        "modelo": "gemini-flash-lite-latest",
+        "fallback": false,
+        "proveedor_primario": "Gemini",
+        "modelo_consultado": true,
+        "motivo": "Abstención (control de integridad decisoria: respaldo no verificable)",
+        "verificacion": {
+          "modo": "LLM",
+          "modelo": "gemini-3.8-flash",
+          "retirado": 2,
+          "excepciones_anadidas": 0,
+          "negativa": false
+        }
+      },
+      "mode": "Abstención (control de integridad decisoria: respaldo no verificable)",
+      "error": null,
+      "analysis_completion_tokens": 616,
+      "thoughts_tokens": 0,
+      "verification_tokens": 2669,
+      "multi_event": true,
+      "diagnostics": {
+        "status": "ABSTAIN",
+        "truncated": false,
+        "finish_reason": "STOP",
+        "calls": [
+          {
+            "provider": "Gemini",
+            "model": "gemini-flash-latest",
+            "secs": 35.11,
+            "error_type": "CONTENT"
+          },
+          {
+            "provider": "Gemini",
+            "model": "gemini-2.5-flash",
+            "secs": 0.4,
+            "error_type": "NOT_FOUND"
+          },
+          {
+            "provider": "Gemini",
+            "model": "gemini-3.5-flash",
+            "secs": 19.64,
+            "error_type": "CONTENT"
+          },
+          {
+            "provider": "Gemini",
+            "model": "gemini-flash-lite-latest",
+            "secs": 2.0,
+            "finish_reason": "STOP",
+            "truncated": false,
+            "thoughts_tokens": 0
+          }
+        ],
+        "llm_secs_total": 57.15,
+        "failed_checks": [
+          "sin_respuesta_respaldada"
+        ],
+        "verification_reasons": [
+          "sin_respuesta_respaldada"
+        ],
+        "search_query_en": "A competitor executes a throwing technique, the opponent lands partially on the side, there is rotation during the fall and subsequently a transition to ne-waza. Prepare a refereeing report including relevant facts, technical criteria, applicable regulations, supplementary documentation and final de",
+        "json_contract": {
+          "valid": true,
+          "attempts": [
+            {
+              "truncated": false,
+              "finish_reason": "STOP",
+              "problems": []
+            }
+          ]
+        },
+        "analytical_routing": {
+          "selected_model": "gemini-flash-lite-latest",
+          "attempted_models": [
+            "gemini-flash-latest",
+            "gemini-2.5-flash",
+            "gemini-3.5-flash",
+            "gemini-flash-lite-latest"
+          ],
+          "fallback_to_base": true
+        },
+        "verification": {
+          "mode": "LLM",
+          "verifier_model": "gemini-3.8-flash",
+          "verifier_secs": 20.04,
+          "verifier_complete": true,
+          "verifier_finish_reason": "STOP",
+          "verifier_truncated": false,
+          "removed": 2
+        }
+      },
+      "pages_evidence": [
+        155,
+        171,
+        159,
+        153,
+        179,
+        191,
+        187
+      ]
+    },
+    {
+      "id": "Q24",
+      "arm": "8192",
+      "secs_total": 66.9,
+      "status": "SUCCESS",
+      "response_origin": {
+        "tipo": "LLM",
+        "estado": "SUCCESS",
+        "proveedor": "Gemini",
+        "modelo": "gemini-flash-lite-latest",
+        "fallback": false,
+        "proveedor_primario": "Gemini",
+        "modelo_consultado": true,
+        "motivo": null,
+        "verificacion": {
+          "modo": "LLM",
+          "modelo": "gemini-3.8-flash",
+          "retirado": 0,
+          "excepciones_anadidas": 0,
+          "negativa": false
+        }
+      },
+      "mode": "Síntesis Analítica IA (Gemini / gemini-flash-lite-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+      "error": null,
+      "analysis_completion_tokens": 1195,
+      "thoughts_tokens": 0,
+      "verification_tokens": 336,
+      "multi_event": true,
+      "diagnostics": {
+        "status": "SUCCESS",
+        "truncated": false,
+        "finish_reason": "STOP",
+        "calls": [
+          {
+            "provider": "Gemini",
+            "model": "gemini-flash-latest",
+            "secs": 35.1,
+            "error_type": "CONTENT"
+          },
+          {
+            "provider": "Gemini",
+            "model": "gemini-2.5-flash",
+            "secs": 0.36,
+            "error_type": "NOT_FOUND"
+          },
+          {
+            "provider": "Gemini",
+            "model": "gemini-3.5-flash",
+            "secs": 19.65,
+            "error_type": "CONTENT"
+          },
+          {
+            "provider": "Gemini",
+            "model": "gemini-flash-lite-latest",
+            "secs": 3.4,
+            "finish_reason": "STOP",
+            "truncated": false,
+            "thoughts_tokens": 0
+          }
+        ],
+        "llm_secs_total": 58.51,
+        "failed_checks": [],
+        "verification_reasons": [],
+        "search_query_en": "A competitor executes a throwing technique, the opponent lands partially on the side, there is rotation during the fall and subsequently a transition to ne-waza. Prepare a refereeing decision including relevant facts, technical criteria, applicable rules, complementary documentation and final decisi",
+        "json_contract": {
+          "valid": true,
+          "attempts": [
+            {
+              "truncated": false,
+              "finish_reason": "STOP",
+              "problems": []
+            }
+          ]
+        },
+        "analytical_routing": {
+          "selected_model": "gemini-flash-lite-latest",
+          "attempted_models": [
+            "gemini-flash-latest",
+            "gemini-2.5-flash",
+            "gemini-3.5-flash",
+            "gemini-flash-lite-latest"
+          ],
+          "fallback_to_base": true
+        },
+        "verification": {
+          "mode": "LLM",
+          "verifier_model": "gemini-3.8-flash",
+          "verifier_secs": 6.63,
+          "verifier_complete": true,
+          "verifier_finish_reason": "STOP",
+          "verifier_truncated": false,
+          "removed": 0
+        }
+      },
+      "pages_evidence": [
+        155,
+        171,
+        159,
+        153,
+        179,
+        191,
+        187
+      ]
+    }
+  ]
+}
