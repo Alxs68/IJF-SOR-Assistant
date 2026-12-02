@@ -40,7 +40,22 @@ MAX_EXCEPTIONS = 6
 DEFAULT_VERIFIER_MODEL = "gemini-flash-latest"
 # Nombre del documento con su edicion ("SOR 2026", "Sport and Organisation Rules 2026"): es una referencia, no una
 # cifra afirmada (igual que los identificadores de cita).
-_DOC_NAME = re.compile(r"\b(?:SOR|Sport\s+and\s+Organi[sz]ation\s+Rules)(?:[\s\-]+\(?20\d{2}\)?)?", re.IGNORECASE)
+_DOC_NAME = re.compile(r"\b(?:SOR|Sport\s+and\s+Organi[sz]ation\s+Rules)(?:[\s\-]+\(?20\d{2}(?:[\-/.]\d{1,2})?\)?)?",
+                       re.IGNORECASE)
+# F4b: la edicion del documento ("edicion 2026-08", "version 2026-08") es una referencia, no una cifra afirmada.
+_EDITION = re.compile(r"\b(?:edici[oó]n|edition|versi[oó]n|version)\s+\(?20\d{2}(?:[\-/.]\d{1,2})?\)?", re.IGNORECASE)
+# F4b: localizadores normativos que la regla de referencias del DIG (DIG06_REFS) no cubre: parrafo, punto, inciso,
+# numeral, subapartado, anexo y apendice con letra ("Apendice D.2"). Solo con DIG06_REFS activo, como esa regla.
+_EXTRA_REF = re.compile(
+    r"\b(?:p[aá]rrafos?|paragraphs?|puntos?|points?|incisos?|numeral(?:es)?|subapartados?|subsections?|anexos?|"
+    r"annex(?:es)?|ap[eé]ndices?|appendix|appendices)\b\.?\s*[A-Z]?\.?\d+(?:\.\d+)*"
+    r"(?:\s*(?:-|–|y|and|,|/)\s*[A-Z]?\.?\d+(?:\.\d+)*)*", re.IGNORECASE)
+# F4b: cifras que el usuario escribio con letra en su consulta ("dos shidos") cuentan como cifras de la consulta, igual
+# que las escritas con digitos. Solo cardinales 2-10 (uno/una/one son articulos o indefinidos; los ordinales son
+# ambiguos: "segundo").
+_WORD_NUMBERS = {"dos": "2", "tres": "3", "cuatro": "4", "cinco": "5", "seis": "6", "siete": "7", "ocho": "8",
+                 "nueve": "9", "diez": "10", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6",
+                 "seven": "7", "eight": "8", "nine": "9", "ten": "10"}
 
 PROMPT = """You are a strict verifier for a judo rules assistant (IJF Sport and Organisation Rules, SOR 2026).
 You receive a user QUESTION, the full text of the SOR PASSAGES cited by an answer, numbered literal QUOTES taken from them, numbered candidate EXCEPTIONS (sentences near the quotes) and the numbered SENTENCES of the ANSWER (the answer may be in Spanish, Portuguese or English; the SOR is in English).
@@ -121,7 +136,15 @@ def _units(text):
 
 
 def _claim_numbers(text, query):
-    return D.DecisionIntegrityGate.claim_numbers(_DOC_NAME.sub(" ", D.SOR_ID.sub(" ", text or "")), query)
+    base = _DOC_NAME.sub(" ", D.SOR_ID.sub(" ", text or ""))
+    if D.FIX_DIG06_REFS:
+        base = _EXTRA_REF.sub(" ", _EDITION.sub(" ", base))
+    return D.DecisionIntegrityGate.claim_numbers(base, query)
+
+
+def query_word_numbers(query):
+    """Cifras escritas con letra en la consulta del usuario (F4b), como cadenas de digitos."""
+    return {_WORD_NUMBERS[w] for w in re.findall(r"[a-záéíóúñ]+", (query or "").lower()) if w in _WORD_NUMBERS}
 
 
 def _ptext(p):
@@ -170,7 +193,7 @@ def _strip_ids(text, pids):
     return re.sub(r"\s{2,}", " ", text).strip()
 
 
-def _remove_citations(obj, pids, removed, reason):
+def _remove_citations(obj, pids, removed, reason, layer="1b"):
     """Retira las frases cuyas UNICAS citas son 'pids'; en las demas solo quita esos identificadores."""
     if not pids:
         return
@@ -182,7 +205,7 @@ def _remove_citations(obj, pids, removed, reason):
         for u in units:
             ids = set(D.SOR_ID.findall(u))
             if ids and ids <= pids:
-                removed.append({"field": field, "sentence": u, "reason": reason})
+                removed.append({"field": field, "sentence": u, "reason": reason, "layer": layer})
                 continue
             kept.append(_strip_ids(u, ids & pids) if ids & pids else u)
         obj[field] = " ".join(kept).strip()
@@ -290,7 +313,8 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
     _remove_citations(obj, cited - with_quote, rec["removed"], "pasaje citado sin cita literal valida")
     # ---- Capa 1c: cifras afirmadas sin respaldo en los pasajes citados ------------------------------------------
     support_text = " ".join(_ptext(delivered[pid]) for pid in with_quote)
-    ok_nums = D.numbers_in(support_text) | D.numbers_in(f"{query} {search_query_en or ''}")
+    ok_nums = D.numbers_in(support_text) | D.numbers_in(f"{query} {search_query_en or ''}") | query_word_numbers(query)
+    summary_units_before = len(_units(obj.get("summary")))
     for field in FIELDS:
         units = _units(obj.get(field))
         if not units:
@@ -299,7 +323,8 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
         for u in units:
             nums = _claim_numbers(u, query) - ok_nums
             if nums:
-                rec["removed"].append({"field": field, "sentence": u, "reason": f"cifras sin respaldo {sorted(nums)}"})
+                rec["removed"].append({"field": field, "sentence": u, "reason": f"cifras sin respaldo {sorted(nums)}",
+                                       "layer": "1c"})
             else:
                 kept.append(u)
         obj[field] = " ".join(kept).strip()
@@ -336,7 +361,8 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
         drop = {i for i, s in enumerate(sentences, 1) if i in sv and not sv[i].get("supported", True)}
         for i in sorted(drop):
             rec["removed"].append({"field": sentences[i - 1]["field"], "sentence": sentences[i - 1]["text"],
-                                   "reason": "sin respaldo en los pasajes: " + str(sv[i].get("unsupported") or "")[:200]})
+                                   "reason": "sin respaldo en los pasajes: " + str(sv[i].get("unsupported") or "")[:200],
+                                   "layer": "2"})
         for field in FIELDS:
             kept = [s["text"] for i, s in enumerate(sentences, 1) if s["field"] == field and i not in drop]
             if _units(obj.get(field)):
@@ -344,7 +370,7 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
         # Citas no pertinentes; los pasajes que se quedan sin cita pertinente dejan de citarse.
         quotes = [q for i, q in enumerate(quotes, 1) if qv.get(i, True)]
         pertinent_pids = {q["passage_id"] for q in quotes}
-        _remove_citations(obj, with_quote - pertinent_pids, rec["removed"], "pasaje citado sin cita pertinente")
+        _remove_citations(obj, with_quote - pertinent_pids, rec["removed"], "pasaje citado sin cita pertinente", layer="2")
         # Capa 3: excepciones pertinentes -> se anaden con su cita literal.
         added = [e for i, e in enumerate(exceptions, 1) if ev.get(i)]
         if added:
@@ -368,6 +394,12 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
     # ---- Decision ---------------------------------------------------------------------------------------------
     if _placeholder(obj.get("summary")):
         rec["reasons"].append("sin_respuesta_respaldada")
+        if summary_units_before:
+            # F4b: trazabilidad de por que se vacio un resumen que SI tenia contenido (capa y motivo de cada frase).
+            cut = [r for r in rec["removed"] if r.get("field") == "summary"]
+            rec["summary_trace"] = {"units_before": summary_units_before,
+                                    "emptied_by_layers": sorted({r.get("layer") or "?" for r in cut}),
+                                    "removed": [{"layer": r.get("layer"), "reason": r.get("reason")} for r in cut]}
     if not answers_question:
         rec["reasons"].append("no_responde_la_pregunta")
     if not negative and not (remaining_ids & {q["passage_id"] for q in quotes}):

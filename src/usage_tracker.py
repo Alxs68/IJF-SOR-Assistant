@@ -244,7 +244,8 @@ class UsageTracker:
 
 
 MAX_DIAG_CALLS = 12          # llamadas registradas por consulta (cascada + reintento); el resto se cuenta
-_CALL_FIELDS = ("provider", "model", "secs", "finish_reason", "truncated", "thoughts_tokens", "error_type")
+_CALL_FIELDS = ("provider", "model", "secs", "finish_reason", "truncated", "thoughts_tokens", "error_type", "timeout")
+MAX_DIAG_REMOVED = 12        # frases retiradas por la verificacion V4 que se registran (capa, campo y motivo)
 
 
 def query_diagnostics(res: Optional[Dict[str, Any]]) -> Dict[str, Any]:
@@ -288,6 +289,16 @@ def query_diagnostics(res: Optional[Dict[str, Any]]) -> Dict[str, Any]:
                                 "verifier_finish_reason": usage.get("finish_reason"),
                                 "verifier_truncated": usage.get("truncated"),
                                 "removed": len(ver.get("removed") or [])}
+        # F4b: motivo y capa de cada frase retirada (nunca el texto de la frase) y por que se vacio el resumen.
+        removed = [r for r in ver.get("removed") or [] if isinstance(r, dict)]
+        if removed:
+            diag["verification"]["removed_detail"] = [
+                {"field": r.get("field"), "layer": r.get("layer"), "reason": str(r.get("reason") or "")[:160]}
+                for r in removed[:MAX_DIAG_REMOVED]]
+        if ver.get("summary_trace"):
+            st = ver["summary_trace"]
+            diag["verification"]["summary_trace"] = {"units_before": st.get("units_before"),
+                                                     "emptied_by_layers": st.get("emptied_by_layers")}
     return diag
 
 
