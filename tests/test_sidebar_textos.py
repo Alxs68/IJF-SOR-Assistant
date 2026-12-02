@@ -80,6 +80,29 @@ def test_app_sidebar_order_and_guide_linked():
     # La guia de uso v1.5.0 se descarga desde "Acerca del asistente", antes de "Disponibilidad del servicio".
     about, avail = block.index('t("sidebar_about_title"'), block.index("t('availability_title'")
     assert about < block.index("_user_guide_pdf()") < block.index('t("sidebar_guide_btn"') < avail
+    # Sin duplicar el boton PWA de la cabecera ni truncar el SHA-256 oficial ni referencias a modulos eliminados.
+    assert "get_install_button_html" not in block
+    assert 'source_sha256"][:16]' not in block
+    assert "mcp_server" not in block and "unified_extraction_pipeline" not in block
+
+
+def test_sidebar_edition_pages_engine_and_full_sha256():
+    cfg = get_active_corpus_config()
+    assert cfg["source_sha256"].upper() == "9426B10D11C21A4CB9EB23150C2C4FC95BFCD463511E66BA451D2CFF005AE620"
+    assert "298 páginas" in t("sidebar_rules_edition", "es")
+    assert "298 pages" in t("sidebar_rules_edition", "en")
+    assert "IJF SOR — 14 de agosto de 2026 (298 páginas)" in t(
+        "sidebar_version_rules", "es", edition=t("sidebar_rules_edition", "es")
+    )
+    assert "IJF SOR — 14 August 2026 (298 pages)" in t(
+        "sidebar_version_rules", "en", edition=t("sidebar_rules_edition", "en")
+    )
+    for lang in ("es", "en"):
+        eng = t("sidebar_version_engine", lang)
+        assert "Gemini" in eng and "Groq" in eng and "RRE" in eng and "ADA" in eng
+        # Sin menciones obsoletas en el banner de respaldo local
+        banner = t("local_fallback_banner_desc", lang)
+        assert "free-tier" not in banner.lower() and "gratuito" not in banner.lower()
 
 
 def test_user_guide_pdf_matches_app_version():

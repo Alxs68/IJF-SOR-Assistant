@@ -61,12 +61,12 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
             "<i>Sport and Organisation Rules</i> (SOR) of the International Judo Federation, with answers grounded in "
             "the official text and linked to its page."
         ),
-        "sidebar_rules_edition": "official edition of 14 August 2026",
+        "sidebar_rules_edition": "14 August 2026 (298 pages)",
         "sidebar_sources_title": "Official sources",
         "sidebar_sources_content": (
-            "Answers are based exclusively on the IJF SOR, {edition}. Some answers include complementary links to "
-            "official IJF resources (rules portal, refereeing videos, news releases). They are reference material and "
-            "do not replace the SOR."
+            "Answers are based exclusively on the IJF SOR, official edition of {edition}. Some answers include "
+            "complementary links to official IJF resources (rules portal, refereeing videos, news releases). They are "
+            "reference material and do not replace the SOR."
         ),
         "sidebar_author_title": "Author",
         "sidebar_author_content": (
@@ -77,7 +77,8 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
             "© 2026 Alexis Oliveros. All rights reserved."
         ),
         "sidebar_version_title": "Version",
-        "sidebar_version_rules": "Rules: IJF SOR, {edition}",
+        "sidebar_version_rules": "Rules: IJF SOR — {edition}",
+        "sidebar_version_engine": "Engine: Hybrid RRE (ONNX/BM25) + ADA · Gemini / Groq / Deterministic Local Engine",
         "sidebar_source_hash": "Official PDF fingerprint (SHA-256):",
         "sidebar_version_label": "Version {version} · updated on 2026-11-21",
         "sidebar_guide_btn": "📥 User guide (PDF, in Spanish)",
@@ -300,15 +301,15 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
         
         # Scope and coverage expander
         "scope_expander_title": "📋 View topics included in assistant scope and coverage",
-        "local_fallback_banner_title": "⚡ Local Alternative Mode Active",
-        "local_fallback_banner_desc": "The free-tier AI quota limit was reached (15 queries/min on Gemini or 30/min on Groq). The assistant continues operating normally via Local Alternative Mode (certified algorithmic extraction from official SOR 2026).",
+        "local_fallback_banner_title": "⚡ Deterministic Local Engine Active",
+        "local_fallback_banner_desc": "External AI providers (Gemini / Groq) are temporarily unavailable. The assistant continues operating via the Deterministic Local Engine (certified extraction directly from the official IJF SOR 2026).",
         "sidebar_llm_expander_title": "⚙️ Assistant AI Configuration",
         "sidebar_kg_expander_title": "🕸️ Knowledge Graph (KG)",
         "sidebar_history_expander_title": "🕒 Query History",
         "scope_certified_kuns": "The assistant features **{count} Certified Knowledge Units** extracted directly from official IJF sources.",
         "scope_covered_title": "#### ✅ In-Scope Certified Topics",
         "scope_covered_body": (
-            "*   **📖 Refereeing Rules (Appendix D - 100%):** All articles (1 to 21), official gestures, scoring (Ippon, Waza-ari), Osaekomi, Mate, Kansetsu-waza, direct Hansoku-make, head diving, and concussion protocols.\n"
+            "*   **📖 Refereeing Rules (Appendix D - 100%):** All articles (1 to 21), official gestures, scoring (Ippon, Waza-ari, Yuko), Osaekomi, Mate, Kansetsu-waza, direct Hansoku-make, head diving, and concussion protocols.\n"
             "*   **🥋 Judogi Control (Appendix C - 100%):** Control procedure, approved dimensions, Sokuteiki tool, label placement, certified colors (Snow white & Pantone blue), and belt requirements.\n"
             "*   **⏱️ Competition Systems & Weigh-in (Sections 2, 3, 4):** Official weigh-in and random weigh-in, weight tolerances, repechage brackets, seeding, and draw procedures.\n"
             "*   **🏥 Medical & Anti-Doping Handbook (Section 6 & Appendix E):** On-tatami medical assistance, bleeding limits (2 treatments), head trauma, anti-doping requirements, and athlete selection procedures.\n"
@@ -458,11 +459,11 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
             "Federación Internacional de Judo a árbitros, entrenadores, deportistas y demás miembros de la comunidad "
             "del judo, con respuestas fundamentadas en el texto oficial y enlazadas a su página."
         ),
-        "sidebar_rules_edition": "edición oficial del 14 de agosto de 2026",
+        "sidebar_rules_edition": "14 de agosto de 2026 (298 páginas)",
         "sidebar_sources_title": "Fuentes oficiales",
         "sidebar_sources_content": (
-            "Las respuestas se basan exclusivamente en el SOR de la IJF, {edition}. Algunas respuestas incluyen "
-            "enlaces complementarios a recursos oficiales de la IJF (portal de reglas, vídeos de arbitraje, "
+            "Las respuestas se basan exclusivamente en el SOR de la IJF, edición oficial del {edition}. Algunas respuestas "
+            "incluyen enlaces complementarios a recursos oficiales de la IJF (portal de reglas, vídeos de arbitraje, "
             "comunicados). Son material de consulta y no sustituyen al SOR."
         ),
         "sidebar_author_title": "Autor",
@@ -474,7 +475,8 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
             "© 2026 Alexis Oliveros. Todos los derechos reservados."
         ),
         "sidebar_version_title": "Versión",
-        "sidebar_version_rules": "Reglamento: SOR IJF, {edition}",
+        "sidebar_version_rules": "Reglamento: IJF SOR — {edition}",
+        "sidebar_version_engine": "Motor: RRE Híbrido (ONNX/BM25) + ADA · Gemini / Groq / Motor Local Determinístico",
         "sidebar_source_hash": "Huella del PDF oficial (SHA-256):",
         "sidebar_version_label": "Versión {version} · actualizada el 21-11-2026",
         "sidebar_guide_btn": "📥 Guía de uso (PDF)",
@@ -698,15 +700,15 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
         
         # Scope and coverage expander
         "scope_expander_title": "📋 Ver temas incluidos en alcance y cobertura del asistente",
-        "local_fallback_banner_title": "⚡ Modo Alternativo Local Activo",
-        "local_fallback_banner_desc": "Se ha alcanzado la cuota de consultas del modelo de IA gratuito o el servicio externo está temporalmente no disponible. El asistente está respondiendo mediante extracción directa certificada del SOR 2026 oficial, asegurando continuidad y fidelidad reglamentaria.",
+        "local_fallback_banner_title": "⚡ Motor Local Determinístico Activo",
+        "local_fallback_banner_desc": "Los proveedores externos de IA (Gemini / Groq) no están disponibles temporalmente. El asistente continúa operando mediante el Motor Local Determinístico con extracción directa certificada del IJF SOR 2026 oficial.",
         "sidebar_llm_expander_title": "⚙️ Configuración del Asistente (IA)",
         "sidebar_kg_expander_title": "🕸️ Grafo de Conocimiento (KG)",
         "sidebar_history_expander_title": "🕒 Historial de Consultas",
         "scope_certified_kuns": "El asistente cuenta con **{count} Unidades de Conocimiento certificadas** extraídas de las fuentes oficiales de la IJF.",
         "scope_covered_title": "#### ✅ Temas Cubiertos",
         "scope_covered_body": (
-            "*   **📖 Reglas de Arbitraje (Apéndice D - 100%):** Todos los artículos (1 al 21), gestos oficiales, puntuaciones, Osaekomi, Mate, luxaciones, descalificaciones directas (Hansoku-make) y conmoción cerebral.\n"
+            "*   **📖 Reglas de Arbitraje (Apéndice D - 100%):** Todos los artículos (1 al 21), gestos oficiales, puntuaciones (Ippon, Waza-ari, Yuko), Osaekomi, Mate, luxaciones, descalificaciones directas (Hansoku-make) y conmoción cerebral.\n"
             "*   **🥋 Control de Judogi (Apéndice C - 100%):** Proceso de control, medidas permitidas, Sokuteiki, colocación de logotipos, colores (blanco/azul) e indumentaria.\n"
             "*   **⏱️ Sistemas y Pesaje (Secciones 2, 3, 4):** Pesaje oficial y sorteo aleatorio, tolerancias, llaves de competencia con repechaje, siembra de cabezas de serie y gestión de categorías.\n"
             "*   **🏥 Manual Médico y Antidopaje (Sección 6 & Apéndice E):** Asistencia médica en tatami, límite de 2 atenciones para sangrado, conmociones, requisitos de control antidopaje y selección de atletas.\n"

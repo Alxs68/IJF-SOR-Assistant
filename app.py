@@ -2469,7 +2469,7 @@ if "pdf_visible" not in st.session_state:
 if "pdf_zoom" not in st.session_state:
     st.session_state.pdf_zoom = 1.0
 
-# Sidebar: 1) Informacion y documentacion del proyecto, 2) Idioma, 3) Tema, 4) Cuotas de IA, 5) Administracion.
+# Sidebar: 1) Idioma, 2) Tema, 3) Como usar el asistente, 4) Acerca del asistente (y guia PDF), 5) Disponibilidad, 6) Administracion.
 with st.sidebar:
     lang = st.session_state.ui_lang
 
@@ -2504,6 +2504,7 @@ with st.sidebar:
         options=theme_options,
         index=cur_theme_idx,
         format_func=lambda x: x[0],
+        key="ui_theme_selectbox",
         help="Selecciona la apariencia visual: Automático (Sistema), Claro u Oscuro." if lang == "es" else "Select visual theme: Automatic (System), Light or Dark."
     )
     if selected_theme_tuple[1] != st.session_state.get("app_theme", "auto"):
@@ -2526,9 +2527,12 @@ with st.sidebar:
 
     # 4. Acerca del asistente, con la descarga de la guia de uso v1.5.0 (docs/guides, rehecha el 2026-11-21).
     _edition = t("sidebar_rules_edition", lang)
+    _sha256_upper = engine.config["source_sha256"].upper()
     _version_html = (
         f'{t("sidebar_version_rules", lang, edition=_edition)}<br>'
-        f'{t("sidebar_source_hash", lang)} <code>{engine.config["source_sha256"][:16]}…</code><br>'
+        f'{t("sidebar_version_engine", lang)}<br>'
+        f'{t("sidebar_source_hash", lang)} '
+        f'<code style="word-break:break-all;font-size:0.72rem;">{_sha256_upper}</code><br>'
         f'{t("sidebar_version_label", lang, version=APP_VERSION)}')
     with st.expander(t("sidebar_about_title", lang), expanded=False):
         st.markdown(_subtopics("about_subtopics", [
@@ -2552,7 +2556,7 @@ with st.sidebar:
 
     st.write("---")
 
-    # 5. EXPANDER: Administración y Novedades (Colapsado). El historial de consultas vive en la pestaña
+    # 6. EXPANDER: Administración y Novedades (Colapsado). El historial de consultas vive en la pestaña
     # "Historial de consultas" del área principal, no en la barra lateral.
     with st.expander(t("sidebar_admin_title", lang), expanded=False):
         if not is_admin_configured():
@@ -2580,7 +2584,7 @@ with st.sidebar:
                         else:
                             st.error(t("admin_auth_failed", lang))
             else:
-                st.success("✓ Administrador autenticado")
+                st.success("✓ Administrador autenticado" if lang == "es" else "✓ Administrator authenticated")
                 if st.button(t("admin_logout_btn", lang), key="admin_logout_btn_sidebar", use_container_width=True):
                     st.session_state.admin_authenticated = False
                     st.session_state.admin_token = ""
@@ -2642,7 +2646,8 @@ with st.sidebar:
                                 st.markdown(_cr.plain_text_html(rec.get('context', {}).get('query', 'N/A'), t('admin_table_query', lang)), unsafe_allow_html=True)
                                 st.markdown(_cr.plain_text_html(rec.get('user_comment', 'N/A'), t('admin_table_comment', lang)), unsafe_allow_html=True)
                                 if rec.get('context', {}).get('response_summary'):
-                                    st.markdown(f"**Respuesta:** {rec.get('context', {}).get('response_summary')[:300]}...")
+                                    _resp_lbl = "Respuesta" if lang == "es" else "Answer"
+                                    st.markdown(f"**{_resp_lbl}:** {rec.get('context', {}).get('response_summary')[:300]}...")
 
                                 att = rec.get("attachment")
                                 if att and isinstance(att, dict) and att.get("relative_path"):
