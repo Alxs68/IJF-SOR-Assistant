@@ -706,9 +706,100 @@ def check_against_disk(files, out_dir):
             diffs.append(f"{name}: ausente")
         elif _read(fp).decode("utf-8").replace("\r\n", "\n") != content:
             diffs.append(f"{name}: difiere")
-    extra = sorted(set(os.listdir(out_dir)) - set(files)) if os.path.isdir(out_dir) else []
+    extra = sorted(set(os.listdir(out_dir)) - set(files) - set(EMBEDDING_FILES)) if os.path.isdir(out_dir) else []
     diffs += [f"{name}: sobrante" for name in extra]
     return diffs
+
+
+# --------------------------------------------------------------------------- matriz densa de unidades (Mision 9)
+# Paso aparte (--build-embeddings): necesita sentence-transformers, onnxruntime y onnx. Los documentos y su texto de
+# embedding los define UnitRetrievalIndex (src/rre_engine.py): la matriz se construye con el mismo indice que la
+# consume, asi el orden de filas y el texto no pueden divergir. Se guarda la salida PyTorch (backend de produccion)
+# y se exige equivalencia con ONNX (coseno >= EMBEDDING_COS_MIN en cada fila).
+EMBEDDING_FILES = ("unit_dense_embeddings.npy", "unit_dense_embeddings_meta.json")
+EMBEDDING_COS_MIN = 0.9999
+EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+_ONNX_SNAPSHOT_FILES = ("config.json", "modules.json", "sentence_bert_config.json", "tokenizer.json",
+                        "tokenizer_config.json", "special_tokens_map.json", "vocab.txt",
+                        os.path.join("1_Pooling", "config.json"))
+
+
+def _src_path():
+    for p in (ROOT, os.path.join(ROOT, "src")):
+        if p not in sys.path:
+            sys.path.insert(0, p)
+
+
+def _unit_index(out_dir, passages, dense_model=None):
+    _src_path()
+    from rre_engine import UnitRetrievalIndex
+    return UnitRetrievalIndex(out_dir, {p["passage_id"]: p for p in passages}, dense_model=dense_model)
+
+
+def _onnx_embedder(snapshot, workdir):
+    """OnnxEmbedder del snapshot; si no trae model.onnx se exporta desde los pesos locales a un directorio temporal."""
+    import shutil
+    _src_path()
+    from onnx_embedder import OnnxEmbedder, export_onnx, find_onnx_model
+    if find_onnx_model(snapshot):
+        return OnnxEmbedder(snapshot)
+    for rel in _ONNX_SNAPSHOT_FILES:
+        if os.path.isfile(os.path.join(snapshot, rel)):
+            os.makedirs(os.path.dirname(os.path.join(workdir, rel)), exist_ok=True)
+            shutil.copy(os.path.join(snapshot, rel), os.path.join(workdir, rel))
+    export_onnx(snapshot, os.path.join(workdir, "onnx", "model.onnx"))
+    return OnnxEmbedder(workdir)
+
+
+def build_embeddings(out_dir, passages):
+    import tempfile
+    import numpy as np
+    from sentence_transformers import SentenceTransformer
+    _src_path()
+    import rre_engine
+
+    snapshot = os.path.dirname(find_tokenizer_file())
+    index = _unit_index(out_dir, passages)
+    texts = [d["embed_text"] for d in index.docs]
+    torch_model = SentenceTransformer(snapshot, local_files_only=True)
+    matrix = np.asarray(torch_model.encode(texts, batch_size=32, normalize_embeddings=True), dtype=np.float32)
+    with tempfile.TemporaryDirectory() as workdir:
+        onnx_matrix = _onnx_embedder(snapshot, workdir).encode(texts, batch_size=32, normalize_embeddings=True)
+    cos = (matrix * onnx_matrix).sum(axis=1)
+    if float(cos.min()) < EMBEDDING_COS_MIN:
+        raise ValueError(f"ONNX y PyTorch no son equivalentes: coseno minimo {cos.min():.6f} en "
+                         f"{index.docs[int(cos.argmin())]['doc_id']}")
+    weights = os.path.join(snapshot, "model.safetensors")
+    meta = {
+        "description": "Embeddings densos de las unidades normativas v2 y sus ventanas (filas en el orden de doc_ids).",
+        "model": EMBEDDING_MODEL,
+        "model_snapshot": os.path.basename(snapshot),
+        "model_weights_sha256": hashlib.sha256(_read(weights)).hexdigest() if os.path.isfile(weights) else None,
+        "backend": "torch",
+        "normalized": True,
+        "dtype": "float32",
+        "shape": list(matrix.shape),
+        "embed_text": "texto de la unidad; ventana con char_start > 0: encabezado de la unidad + espacio + ventana",
+        "doc_ids": [d["doc_id"] for d in index.docs],
+        # Hashes con finales LF, como los calcula UnitRetrievalIndex al cargar la matriz.
+        "units_jsonl_sha256": index.units_sha256,
+        "search_windows_jsonl_sha256": index.windows_sha256,
+        "onnx_equivalence": {"cos_min": round(float(cos.min()), 7), "cos_mean": round(float(cos.mean()), 7),
+                             "threshold": EMBEDDING_COS_MIN},
+        "build_command": "python scripts/build_clean_units.py --build-embeddings",
+    }
+    np.save(os.path.join(out_dir, rre_engine.UNIT_DENSE_MATRIX), matrix)
+    with open(os.path.join(out_dir, rre_engine.UNIT_DENSE_META), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(_dump(meta))
+    return meta
+
+
+def check_embeddings(out_dir, passages):
+    """La matriz en disco corresponde a las unidades y ventanas actuales (sin modelo: hashes, ids y forma)."""
+    if not all(os.path.isfile(os.path.join(out_dir, n)) for n in EMBEDDING_FILES):
+        return ["matriz de unidades: ausente (python scripts/build_clean_units.py --build-embeddings)"]
+    index = _unit_index(out_dir, passages)
+    return [] if index.dense_source == "precalculada" else [f"matriz de unidades: {index.dense_source}"]
 
 
 def main(argv=None):
@@ -716,8 +807,14 @@ def main(argv=None):
     ap.add_argument("--overwrite", action="store_true")
     ap.add_argument("--check", action="store_true", help="reconstruye en memoria y compara con los artefactos")
     ap.add_argument("--token-stats", action="store_true", help="imprime longitud en tokens MiniLM v1 vs v2")
+    ap.add_argument("--build-embeddings", action="store_true",
+                    help="genera la matriz densa de unidades (PyTorch, validada contra ONNX)")
     ap.add_argument("--out", default=os.path.join(ROOT, OUT_REL))
     a = ap.parse_args(argv)
+    if a.build_embeddings:
+        meta = build_embeddings(a.out, load_inputs()["passages"])
+        print(json.dumps({k: meta[k] for k in ("shape", "backend", "onnx_equivalence", "model_snapshot")}, indent=1))
+        return 0
     inputs = load_inputs()
     tokenizer, tok_sha = load_tokenizer()
     files, units, _windows, stats, report = build_artifacts(inputs, tokenizer, tok_sha)
@@ -733,6 +830,8 @@ def main(argv=None):
         return 0
     if a.check:
         diffs = check_against_disk(files, a.out)
+        if not diffs and any(os.path.exists(os.path.join(a.out, n)) for n in EMBEDDING_FILES):
+            diffs = check_embeddings(a.out, inputs["passages"])
         print("REPRODUCIBLE" if not diffs else "NO REPRODUCIBLE: " + "; ".join(diffs))
         return 0 if not diffs else 1
     if os.path.isdir(a.out) and os.listdir(a.out) and not a.overwrite:

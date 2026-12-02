@@ -92,7 +92,7 @@ def test_unit_index_covers_normative_units_and_windows_without_h1(unit_index, pa
     assert all(d["unit_id"] != h1 for d in unit_index.docs)
     pids = {pid for d in unit_index.docs for pid in d["passage_ids"]}
     assert pids and all(SOR_ID.match(p) and p in passages_by_id for p in pids)
-    assert unit_index.dense_source == "sin_modelo_denso"
+    assert unit_index.dense_source == "precalculada"  # matriz versionada: no hace falta modelo denso
 
 
 def test_unit_ranking_resolves_to_sor_passages(unit_index, passages_by_id):
@@ -144,17 +144,56 @@ class _FakeDense:
         return m / np.linalg.norm(m, axis=1, keepdims=True)
 
 
-def test_dense_matrix_is_computed_with_the_active_backend_or_loaded_from_disk(tmp_path, passages_by_id):
-    computed = UnitRetrievalIndex(UNITS_DIR, passages_by_id, dense_model=_FakeDense())
-    assert computed.dense_source == "calculada:onnx" and computed.dense_embeddings.shape == (711, 8)
+def _copy_units(target, crlf=False):
     for name in ("units.jsonl", "search_windows.jsonl"):
-        (tmp_path / name).write_bytes(open(os.path.join(UNITS_DIR, name), "rb").read())
-    np.save(tmp_path / rre_engine.UNIT_DENSE_MATRIX, computed.dense_embeddings)
-    (tmp_path / rre_engine.UNIT_DENSE_META).write_text(
-        json.dumps({"doc_ids": [d["doc_id"] for d in computed.docs]}), encoding="utf-8")
+        raw = open(os.path.join(UNITS_DIR, name), "rb").read().replace(b"\r\n", b"\n")
+        (target / name).write_bytes(raw.replace(b"\n", b"\r\n") if crlf else raw)
+
+
+def _save_matrix(target, index, matrix, **overrides):
+    np.save(target / rre_engine.UNIT_DENSE_MATRIX, matrix)
+    meta = {"doc_ids": [d["doc_id"] for d in index.docs], "units_jsonl_sha256": index.units_sha256,
+            "search_windows_jsonl_sha256": index.windows_sha256, **overrides}
+    (target / rre_engine.UNIT_DENSE_META).write_text(json.dumps(meta), encoding="utf-8")
+
+
+def test_dense_matrix_is_computed_with_the_active_backend_or_loaded_from_disk(tmp_path, passages_by_id):
+    _copy_units(tmp_path)
+    computed = UnitRetrievalIndex(str(tmp_path), passages_by_id, dense_model=_FakeDense())
+    assert computed.dense_source == "calculada:onnx" and computed.dense_embeddings.shape == (711, 8)
+    _save_matrix(tmp_path, computed, computed.dense_embeddings)
+    _copy_units(tmp_path, crlf=True)  # git puede convertir los JSONL a CRLF: la matriz sigue siendo valida
     loaded = UnitRetrievalIndex(str(tmp_path), passages_by_id, dense_model=None)
     assert loaded.dense_source == "precalculada"
     assert np.array_equal(loaded.dense_embeddings, computed.dense_embeddings)
+
+
+def test_stale_matrix_is_not_used(tmp_path, passages_by_id):
+    _copy_units(tmp_path)
+    index = UnitRetrievalIndex(str(tmp_path), passages_by_id, dense_model=_FakeDense())
+    _save_matrix(tmp_path, index, index.dense_embeddings, units_jsonl_sha256="0" * 64)
+    stale = UnitRetrievalIndex(str(tmp_path), passages_by_id, dense_model=None)
+    assert stale.dense_embeddings is None
+    assert stale.dense_source == "matriz en disco desactualizada; sin_modelo_denso"
+
+
+def test_versioned_unit_matrix_is_loaded_from_disk_quickly(passages_by_id):
+    import time
+    with open(os.path.join(UNITS_DIR, rre_engine.UNIT_DENSE_META), encoding="utf-8") as f:
+        meta = json.load(f)
+    timings, index = [], None
+    for _ in range(3):
+        t0 = time.perf_counter()
+        index = UnitRetrievalIndex(UNITS_DIR, passages_by_id, dense_model=None)
+        timings.append(time.perf_counter() - t0)
+    assert index.dense_source == "precalculada"
+    assert min(timings) < 1.0
+    m = index.dense_embeddings
+    assert m.shape == (711, 384) and m.dtype == np.float32
+    assert np.allclose(np.linalg.norm(m, axis=1), 1.0, atol=1e-4)
+    assert meta["doc_ids"] == [d["doc_id"] for d in index.docs]
+    assert meta["model"] == "sentence-transformers/all-MiniLM-L6-v2" and meta["backend"] == "torch"
+    assert meta["onnx_equivalence"]["cos_min"] >= 0.9999
 
 
 def test_rre_unit_retrieval_is_off_by_default(monkeypatch):

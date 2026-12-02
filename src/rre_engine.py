@@ -13,6 +13,7 @@ Key Architectural Pillars:
 
 import os
 import re
+import hashlib
 import json
 import math
 from typing import List, Dict, Any, Optional
@@ -82,7 +83,7 @@ STOPWORDS = {
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UNIT_RETRIEVAL_DIR = os.path.join(PROJECT_ROOT, "data", "derived", "article_units_v2")
 UNIT_DENSE_MATRIX = "unit_dense_embeddings.npy"       # opcional: si no existe se calcula con el backend activo
-UNIT_DENSE_META = "unit_dense_embeddings_meta.json"   # {"doc_ids": [...]} en el orden de las filas
+UNIT_DENSE_META = "unit_dense_embeddings_meta.json"   # doc_ids (orden de filas) y hashes de units/ventanas
 UNIT_K_RRF = 60
 UNIT_TOP_DOCS = 30            # documentos (unidades y ventanas) por canal
 UNIT_TOP_UNITS = 8            # unidades ganadoras que aportan puntuacion a sus pasajes
@@ -97,8 +98,10 @@ def unit_retrieval_enabled():
 
 
 def _read_jsonl(path):
-    with open(path, "r", encoding="utf-8") as f:
-        return [json.loads(line) for line in f if line.strip()]
+    """Filas del JSONL y sha256 del archivo con finales de linea LF (git puede convertirlos a CRLF en Windows)."""
+    with open(path, "rb") as f:
+        raw = f.read().replace(b"\r\n", b"\n")
+    return [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()], hashlib.sha256(raw).hexdigest()
 
 
 class UnitRetrievalIndex:
@@ -106,10 +109,10 @@ class UnitRetrievalIndex:
 
     def __init__(self, units_dir: str, passages_by_id: Dict[str, Any], dense_model=None):
         self.units_dir = units_dir
-        units = _read_jsonl(os.path.join(units_dir, "units.jsonl"))
+        units, self.units_sha256 = _read_jsonl(os.path.join(units_dir, "units.jsonl"))
         self.units = {u["unit_id"]: u for u in units if u.get("is_normative") is True}
         self.non_normative_unit_ids = sorted(u["unit_id"] for u in units if u.get("is_normative") is not True)
-        windows = _read_jsonl(os.path.join(units_dir, "search_windows.jsonl"))
+        windows, self.windows_sha256 = _read_jsonl(os.path.join(units_dir, "search_windows.jsonl"))
         self.docs = [{"doc_id": u["unit_id"], "unit_id": u["unit_id"], "text": u["text"],
                       "embed_text": u["text"], "passage_ids": list(u["original_passage_ids"])}
                      for u in self.units.values()]
@@ -149,12 +152,17 @@ class UnitRetrievalIndex:
             with open(meta_path, "r", encoding="utf-8") as f:
                 meta = json.load(f)
             matrix = np.load(matrix_path)
-            if meta.get("doc_ids") == doc_ids and matrix.shape[0] == len(doc_ids):
+            if (meta.get("doc_ids") == doc_ids and matrix.shape[0] == len(doc_ids)
+                    and meta.get("units_jsonl_sha256") == self.units_sha256
+                    and meta.get("search_windows_jsonl_sha256") == self.windows_sha256):
                 return matrix.astype(np.float32), "precalculada"
+            stale = "matriz en disco desactualizada; "
+        else:
+            stale = ""
         if dense_model is None:
-            return None, "sin_modelo_denso"
+            return None, stale + "sin_modelo_denso"
         matrix = dense_model.encode([d["embed_text"] for d in self.docs], batch_size=32, normalize_embeddings=True)
-        return np.asarray(matrix, dtype=np.float32), "calculada:" + str(getattr(dense_model, "backend", "torch"))
+        return np.asarray(matrix, dtype=np.float32), stale + "calculada:" + str(getattr(dense_model, "backend", "torch"))
 
     def _sparse_ranking(self, query_tokens):
         counts = Counter(query_tokens)
