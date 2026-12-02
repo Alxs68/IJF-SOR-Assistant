@@ -388,6 +388,7 @@ class ArbitrationDecisionAssistant:
             "   - falta de respeto / conducta antideportiva -> acts against the spirit of judo\n"
             "   - cadetes reverse seoi-nage -> cadet reverse seoi-nage\n"
             "   - defensa con la cabeza -> head defence uke\n"
+            "   - mano/brazo/pie/pierna en la cara o rostro del oponente -> put hand arm foot or leg directly on opponent face\n"
             "   - entrenador / coach vestimenta / dress code -> coaches' dress code\n"
             "   - veteranos / master / categoría de edad -> regulations for veterans age divisions contest duration category combining\n"
             "   - antidopaje / control dopaje -> medical and anti-doping handbook doping control selection procedure\n"
@@ -568,6 +569,8 @@ class ArbitrationDecisionAssistant:
 
         evidence = retrieval_res.get("evidence", []) if retrieval_res.get("status") != "ABSTAIN" else []
         related = retrieval_res.get("related_passages", []) if retrieval_res.get("status") != "ABSTAIN" else []
+        if evidence:
+            evidence, related = self._preserve_clause_evidence(evidence, related, retrieval_res, top_k=top_k)
         if evidence and extra_related:
             have = {p.get("passage_id") for p in [*evidence, *related]}
             related = related + [r for r in extra_related if r.get("passage_id") not in have]
@@ -1235,6 +1238,84 @@ class ArbitrationDecisionAssistant:
             gate = DecisionIntegrityGate(passages)
             self._dig_gate = gate
         return gate
+
+    def _preserve_clause_evidence(
+        self,
+        evidence: list,
+        related: list,
+        retrieval_res: dict,
+        top_k: int = 5,
+    ) -> tuple[list, list]:
+        """Preserva en el contexto prioritario de ADA los pasajes con coincidencia exacta de subclausula
+        (clause_hits de alta precision del RRE) respetando el limite top_k y sin truncar su texto original."""
+        clause_hits = retrieval_res.get("clause_hits") or []
+        if not clause_hits or top_k < 2:
+            return evidence, related
+
+        passages_by_id = getattr(self.rre, "passages_by_id", None) or {}
+        if not passages_by_id:
+            return evidence, related
+
+        evidence = list(evidence)
+        related = list(related)
+        ev_ids = {ev.get("passage_id") for ev in evidence if isinstance(ev, dict) and ev.get("passage_id")}
+        protected_ids = {
+            h.get("passage_id") for h in clause_hits
+            if isinstance(h, dict) and h.get("passage_id") and float(h.get("score") or 0.0) >= 0.28
+        }
+
+        # Promover hasta 2 coincidencias fuertes de subclausula (score >= 0.28) que hayan quedado fuera del Top-K,
+        # sustituyendo las posiciones menos prioritarias de evidence (nunca #1 ni otras clausulas protegidas)
+        # para respetar estrictamente len(evidence) <= top_k.
+        promoted = 0
+        for hit in clause_hits:
+            if not isinstance(hit, dict):
+                continue
+            pid = hit.get("passage_id")
+            sc = float(hit.get("score") or 0.0)
+            if not pid or sc < 0.28 or pid in ev_ids or pid not in passages_by_id:
+                continue
+            p = passages_by_id[pid]
+            raw_text = (p.get("text_original") or "").strip()
+            if not raw_text:
+                continue
+            page = p.get("pdf_page_index")
+            src_url = f"{p.get('source_url', '')}#page={page}"
+            rec = {
+                "passage_id": pid,
+                "title": p.get("heading_path", [""])[0] if p.get("heading_path") else f"Articulo {p.get('article_id')}",
+                "article_id": p.get("article_id"),
+                "page": page,
+                "score": round(sc, 4),
+                "source_url": src_url,
+                "text_original": raw_text,
+                "is_seed": True,
+                "is_stitched": False,
+                "clause_preserved": True,
+                "source_spans": [{"kun": pid, "page": page, "url": src_url}],
+            }
+            if len(evidence) >= top_k:
+                victim_idx = next(
+                    (
+                        j for j in range(len(evidence) - 1, 0, -1)
+                        if evidence[j].get("passage_id") not in protected_ids
+                    ),
+                    None,
+                )
+                if victim_idx is None:
+                    break
+                ev_ids.discard(evidence[victim_idx].get("passage_id"))
+                evidence.pop(victim_idx)
+            # Si ya venia como relacionado, retirarlo de related para evitar duplicidad en el prompt
+            related = [r for r in related if r.get("passage_id") != pid]
+            evidence.append(rec)
+            ev_ids.add(pid)
+            protected_ids.add(pid)
+            promoted += 1
+            if promoted >= 2:
+                break
+
+        return evidence, related
 
     @staticmethod
     def _filter_certified_evidence(evidence: list, related: list, supplementary: list, bundle: EvidenceBundle) -> tuple[list, list, list]:

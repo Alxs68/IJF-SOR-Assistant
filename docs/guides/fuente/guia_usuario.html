@@ -64,11 +64,12 @@
   </div>
   <div>
     <table class="ficha">
-      <tr><td>Versión de la aplicación</td><td><b>1.5.0</b> · actualizada el 21-11-2026</td></tr>
-      <tr><td>Reglamento</td><td>SOR IJF, edición oficial del 14 de agosto de 2026</td></tr>
-      <tr><td>Dirección</td><td><a href="https://sor.alxol.com" style="color:var(--azul)">https://sor.alxol.com</a></td></tr>
+      <tr><td>Versión de la aplicación</td><td><b>1.5.0</b> · actualizada el 02-12-2026</td></tr>
+      <tr><td>Reglamento</td><td>SOR IJF, edición oficial del 14 de agosto de 2026 (298 páginas)</td></tr>
+      <tr><td>Motor y arquitectura</td><td>RRE Híbrido (ONNX 384d + BM25 + subcláusulas) + ADA · Gemini / Groq / Motor Local Determinístico</td></tr>
+      <tr><td>Dirección</td><td><a href="https://sor.alxol.com" style="color:var(--azul)">https://sor.alxol.com</a> (instalable como PWA en móvil y escritorio)</td></tr>
       <tr><td>Idiomas</td><td>Español e inglés</td></tr>
-      <tr><td>Fecha de esta guía</td><td>21 de noviembre de 2026</td></tr>
+      <tr><td>Fecha de esta guía</td><td>2 de diciembre de 2026</td></tr>
     </table>
     <h3>Contenido</h3>
     <ol class="indice">
@@ -81,7 +82,7 @@
       <li>Cuando el asistente no responde</li>
       <li>Historial y reportes</li>
       <li>Barra lateral: idioma, tema e información</li>
-      <li>Uso en el móvil</li>
+      <li>Uso en el móvil e instalación (PWA)</li>
       <li>Ejemplos de consultas</li>
       <li>Solución de problemas</li>
     </ol>
@@ -116,6 +117,7 @@
     <tr><td>Contador <span class="ui">📊 Consultas Atendidas</span></td><td>Número de consultas respondidas por el asistente.</td></tr>
     <tr><td>Campo de consulta y <span class="ui">Enviar 📤</span></td><td>Donde escribe su pregunta.</td></tr>
     <tr><td><span class="ui">🎤 Dictar</span></td><td>Dicta la pregunta con el micrófono (sección 4).</td></tr>
+    <tr><td><span class="ui">📲 Instalar App</span></td><td>Instala la aplicación como PWA con ícono propio en Android, iOS, Windows o Mac (sección 10).</td></tr>
     <tr><td><span class="ui">📋 Ver temas incluidos…</span></td><td>Temas cubiertos y fuera de alcance.</td></tr>
   </table>
   <p style="font-size:9.5pt;color:var(--gris)"><span class="ui">🔒 Administración (acceso restringido)</span> es solo para el responsable del servicio; no la necesita para consultar.</p>
@@ -218,7 +220,7 @@
         <tr><td><span class="ui">📘 Cómo usar el asistente</span></td><td>Ayuda breve: cómo consultar, cómo leer la respuesta, cuándo no responde, historial y reportes.</td></tr>
         <tr><td><span class="ui">ℹ️ Acerca del asistente</span></td><td>Proyecto y propósito, fuentes oficiales, versión y autor.</td></tr>
       </table>
-      <p>En <b>Acerca del asistente → Versión</b> puede confirmar la edición del reglamento, la huella del PDF oficial (SHA-256) y la versión de la aplicación.</p>
+      <p>En <b>Acerca del asistente → Versión</b> puede confirmar la edición del reglamento (14 de agosto de 2026, 298 páginas), el motor activo (RRE Híbrido ONNX/BM25 + ADA con cadena Gemini / Groq / Motor Local Determinístico), la huella completa del PDF oficial (SHA-256), la versión de la aplicación y el botón <span class="ui">📥 Guía de uso (PDF)</span>.</p>
     </div>
     <figure class="estrecha">
       <img src="img/sidebar_about.png" alt="Barra lateral con Acerca del asistente y Versión abiertos">
@@ -229,7 +231,7 @@
 
 <!-- ============ 10 ============ -->
 <section class="salto">
-  <h2>10. Uso en el móvil</h2>
+  <h2>10. Uso en el móvil e instalación (PWA)</h2>
   <div class="dos">
     <figure class="estrecha">
       <img src="img/home_mobile.png" alt="Pantalla principal en un teléfono">
@@ -237,7 +239,8 @@
     </figure>
     <div>
       <ul>
-        <li>La aplicación se adapta a la pantalla del teléfono; no necesita instalar nada.</li>
+        <li>La aplicación se adapta a la pantalla del teléfono y puede usarse directamente en el navegador o <b>instalarse como aplicación (PWA)</b> en Android, iOS, Windows y Mac.</li>
+        <li><b>Instalar con un toque:</b> pulse <span class="ui">📲 Instalar App</span> en la cabecera. En Android (Chrome) y escritorio (Chrome/Edge) abre el instalador nativo con ícono propio; en iOS (Safari) muestra las instrucciones paso a paso (<i>Compartir → Añadir a pantalla de inicio</i>).</li>
         <li>La barra lateral se abre con <span class="ui">☰ Menú lateral</span>.</li>
         <li><span class="ui">Enviar</span> y <span class="ui">🎤 Dictar</span> aparecen bajo el campo de consulta.</li>
         <li>Para dictar, el navegador del teléfono le pedirá permiso de micrófono.</li>
@@ -279,7 +282,7 @@
     <tr><td>El visor PDF no carga</td><td>Espere (el PDF es grande) o use <span class="ui">↗ Pestaña oficial</span>.</td></tr>
     <tr><td>Encontré un error en una respuesta</td><td>Repórtelo en <span class="ui">💬 Ayúdanos a mejorar</span> (sección 8).</td></tr>
   </table>
-  <div class="nota nobreak"><b>Versión de esta guía:</b> corresponde a IJF SOR Assistant <b>1.5.0</b> (21-11-2026) y al SOR IJF, edición oficial del 14 de agosto de 2026. Huella del PDF oficial (SHA-256), tal como la muestra la aplicación: <code>9426b10d11c21a4c…</code></div>
+  <div class="nota nobreak"><b>Versión de esta guía:</b> corresponde a IJF SOR Assistant <b>1.5.0</b> (02-12-2026) y al SOR IJF, edición oficial del 14 de agosto de 2026 (298 páginas). Huella completa del PDF oficial (SHA-256), tal como la muestra la aplicación: <code>9426B10D11C21A4CB9EB23150C2C4FC95BFCD463511E66BA451D2CFF005AE620</code></div>
 </section>
 
 </body>

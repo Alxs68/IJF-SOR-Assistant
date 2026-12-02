@@ -72,6 +72,10 @@ def test_ada_end_to_end_cites_article_18_shido_without_abstaining(engine, monkey
         return "putting hand on opponent face to escape osaekomi"
 
     def _fake_call_llm(prompt: str):
+        if "Query to translate:" in prompt:
+            # En el caso translated_override=None, simular fallo del traductor LLM para ejercer el
+            # proyector deterministico local real de _translate_to_technical_english.
+            return None, {}
         captured_prompts.append(prompt)
         payload = {
             "summary": (
@@ -127,6 +131,90 @@ def test_ada_end_to_end_cites_article_18_shido_without_abstaining(engine, monkey
         for c in struct.get("citations", [])
     ]
     assert any(P178_ID in cid for cid in cited_ids), f"Debe citar {P178_ID}: {cited_ids}"
+
+
+@pytest.mark.parametrize(
+    "translated_override",
+    [
+        None,  # traductor deterministico local real
+        "An athlete being held in osaekomi-waza places his hand on the opponent's face to escape. What should the referee do?",
+        "a competitor being held in osaekomi puts his hand on the other competitor's face to escape, what should the referee do?",
+        "A competitor being pinned places his hand on the other competitor's face to escape, what should the referee do?",
+    ],
+)
+def test_exact_production_query_prompt_preserves_art_18_p178_and_p176(
+    engine, monkeypatch, translated_override: str | None
+):
+    """Regresion de produccion: la consulta exacta sobre escapar de una inmovilizacion poniendo la mano
+    en la cara debe entregar explicitamente al LLM tanto la pag. 178 (Art. 18.1.2 #6) como la pag. 176
+    (Art. 18.1, Osaekomi con fuerza -> Hansoku-make), incluso si el traductor LLM parafrasea el verbo."""
+    query = (
+        "un competidor que esta siendo inmovilizado pone la mano sobre la cara del otro competidor "
+        "para escapar, que debe hacer el arbitro?"
+    )
+    ada = engine.ada
+    captured_prompts: list[str] = []
+
+    if translated_override is not None:
+        monkeypatch.setattr(ada, "_translate_to_technical_english", lambda _q: translated_override)
+
+    def _fake_call_llm(prompt: str):
+        if "Query to translate:" in prompt:
+            # En el caso translated_override=None, simular fallo del traductor LLM para ejercer el
+            # proyector deterministico local real de _translate_to_technical_english.
+            return None, {}
+        captured_prompts.append(prompt)
+        payload = {
+            "summary": (
+                "El arbitro debe sancionar con Shido por colocar la mano directamente sobre la cara "
+                "del oponente [SOR-2026-08-P178-S194], y puede evaluar la accion como Hansoku-make "
+                "si uke coloca la mano con fuerza en la cara de tori para escapar de Osaekomi de forma "
+                "antideportiva [SOR-2026-08-P176-S192]."
+            ),
+            "normative_basis": (
+                "Apendice D, Art. 18.1.2 (apartado 6, pag. 178) [SOR-2026-08-P178-S194] y "
+                "Art. 18.1 (pag. 176) [SOR-2026-08-P176-S192]."
+            ),
+            "citations": [P178_ID, P176_ID],
+            "conditions_and_exceptions": (
+                "Si la accion se realiza con fuerza de manera antideportiva para escapar de Osaekomi, "
+                "la infraccion de Shido puede evaluarse como Hansoku-make [SOR-2026-08-P176-S192]."
+            ),
+            "extended_analysis": "No aplica",
+            "limitations": "Ninguna",
+            "answerability": "RESPALDADA",
+            "evidence_quotes": [
+                {
+                    "passage_id": P178_ID,
+                    "quote": "Article 18 .1 .2 Shido for an Illegal Move\n6. To put a hand, arm, foot, or leg directly on the opponent’s face.",
+                    "supports": "Shido por colocar la mano directamente sobre la cara del oponente.",
+                },
+                {
+                    "passage_id": P176_ID,
+                    "quote": "Shido infringements can be evaluated as hansoku-make if done in an obvious anti-\nsporting manner that is not fair play (e.g., if one athlete stamps on the foot of his opponent \nto throw him more than once, or just to block like crossing fingers to avoid the grip or uke, \nin an “Osaekomi!” situation, puts his hand forcefully on the face of tori to escape).",
+                    "supports": "Evaluacion como Hansoku-make en Osaekomi si se hace con fuerza de manera antideportiva.",
+                },
+            ],
+            "evidence_conflicts": [],
+        }
+        return json.dumps(payload, ensure_ascii=False), {
+            "successful_provider": "MockLLM",
+            "successful_model": "mock-test",
+            "token_usage": {"prompt_tokens": 120, "completion_tokens": 90, "total_tokens": 210},
+        }
+
+    monkeypatch.setattr(ada, "_call_llm", _fake_call_llm)
+
+    result = ada.analyze_situation(query, top_k=5)
+    assert result["status"] == "SUCCESS", f"ADA fallo para traduccion={translated_override!r}: {result.get('mode')}"
+    assert captured_prompts, "No se construyo prompt para el LLM"
+    prompt = captured_prompts[0]
+
+    # Verificar que ambos pasajes completos (pag. 178 y pag. 176) llegan sin truncar al prompt del LLM
+    assert P178_ID in prompt
+    assert "To put a hand, arm, foot, or leg directly on the opponent" in prompt
+    assert P176_ID in prompt
+    assert "puts his hand forcefully on the face of tori to escape" in prompt
 
 
 @pytest.mark.parametrize(

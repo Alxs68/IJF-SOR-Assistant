@@ -113,7 +113,11 @@ def test_user_guide_pdf_matches_app_version():
     from app_version import APP_VERSION
     reader = pypdf.PdfReader(path)
     assert f"v{APP_VERSION}" in (reader.metadata.title or "")
+    full_guide_text = "\n".join((p.extract_text() or "") for p in reader.pages)
     assert APP_VERSION in reader.pages[0].extract_text()
+    assert "298 páginas" in full_guide_text
+    assert "PWA" in full_guide_text
+    assert "9426B10D11C21A4CB9EB23150C2C4FC95BFCD463511E66BA451D2CFF005AE620" in full_guide_text
     for lang in ("es", "en"):
         assert "PDF" in t("sidebar_guide_btn", lang)
         assert APP_VERSION in t("sidebar_guide_help", lang, version=APP_VERSION)

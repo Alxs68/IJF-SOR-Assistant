@@ -837,6 +837,34 @@ class ReasoningRetrievalEngine:
                     clauses.append(buf)
         return clauses
 
+    _CLAUSE_TOKEN_CANONICAL = {
+        # Equivalencias morfologicas y verbales generales de acciones reglamentarias en ingles
+        # (Nota: no mapear 'place' sustantivo de posicion/podio a 'put'; solo flexiones verbales inequívocas)
+        "puts": "put", "putting": "put", "places": "put", "placing": "put",
+        "presses": "put", "pressing": "put",
+        "hands": "hand", "arms": "arm", "legs": "leg", "feet": "foot", "faces": "face",
+        "fingers": "finger", "elbows": "elbow", "knees": "knee", "heads": "head",
+        "throats": "throat", "necks": "neck", "shoulders": "shoulder", "wrists": "wrist",
+        "escapes": "escape", "escaping": "escape", "escaped": "escape",
+        "immobilized": "osaekomi", "immobilised": "osaekomi", "immobilizing": "osaekomi", "immobilization": "osaekomi",
+        "pinned": "osaekomi", "pinning": "osaekomi",
+        "grabs": "grip", "grabbing": "grip", "grabbed": "grip", "grips": "grip", "gripping": "grip", "gripped": "grip",
+        "holds": "hold", "holding": "hold",
+        "strikes": "strike", "striking": "strike", "hits": "hit", "hitting": "hit",
+        "kicks": "kick", "kicking": "kick", "punches": "punch", "punching": "punch",
+        "dives": "dive", "diving": "dive", "dived": "dive",
+        "bridges": "bridge", "bridging": "bridge", "bridged": "bridge",
+        "interlocks": "interlock", "interlocking": "interlock", "interlocked": "interlock",
+        "breaks": "break", "breaking": "break", "broken": "break",
+        "bends": "bend", "bending": "bend", "bent": "bend",
+        "blocks": "block", "blocking": "block", "blocked": "block",
+        "opponents": "opponent", "competitors": "competitor", "athletes": "athlete", "referees": "referee",
+    }
+
+    @classmethod
+    def _normalize_clause_token(cls, tok: str) -> str:
+        return cls._CLAUSE_TOKEN_CANONICAL.get(tok, tok)
+
     def _build_clause_index(self):
         """Indice disperso en memoria por clausula/apartado (sin modificar el corpus oficial)."""
         if not self.sparse_index or not self.passages:
@@ -851,9 +879,13 @@ class ReasoningRetrievalEngine:
                 toks = []
                 for tok in raw_toks:
                     if tok not in STOPWORDS:
-                        toks.append(tok)
+                        toks.append(self._normalize_clause_token(tok))
                         if "-" in tok:
-                            toks.extend(part for part in tok.split("-") if len(part) >= 2 and part not in STOPWORDS)
+                            toks.extend(
+                                self._normalize_clause_token(part)
+                                for part in tok.split("-")
+                                if len(part) >= 2 and part not in STOPWORDS
+                            )
                 if len(toks) < 5:
                     continue
                 counts = Counter(toks)
@@ -878,25 +910,39 @@ class ReasoningRetrievalEngine:
         direct_tokens = []
         for t in raw_direct:
             if t not in STOPWORDS:
-                direct_tokens.append(t)
+                norm_t = self._normalize_clause_token(t)
+                direct_tokens.append(norm_t)
                 if "-" in t:
-                    direct_tokens.extend(p for p in t.split("-") if len(p) >= 2 and p not in STOPWORDS)
+                    direct_tokens.extend(
+                        self._normalize_clause_token(p)
+                        for p in t.split("-")
+                        if len(p) >= 2 and p not in STOPWORDS
+                    )
                 if t in self.SPANISH_TO_ENGLISH_SYNONYMS:
-                    direct_tokens.extend(self.SPANISH_TO_ENGLISH_SYNONYMS[t].split())
+                    direct_tokens.extend(
+                        self._normalize_clause_token(s)
+                        for s in self.SPANISH_TO_ENGLISH_SYNONYMS[t].split()
+                    )
 
-        generic_clause_words = {"rules", "rule", "system", "systems", "article", "judo", "athlete", "competitor", "contest", "otro", "otra"}
-        direct_set = {t for t in direct_tokens if not t.isdigit() and t not in generic_clause_words}
+        # Palabras funcionales/interrogativas o de rol generico que diluyen subclausulas en preguntas situacionales
+        generic_clause_words = {
+            "rules", "rule", "system", "systems", "article", "judo", "athlete", "competitor",
+            "contest", "otro", "otra", "being", "been", "his", "her", "their", "other",
+            "should", "would", "could", "must", "can", "may", "what", "when", "where", "who",
+            "how", "does", "do", "did", "done", "referee", "arbitro", "esta", "estan",
+            "siendo", "debe", "deben", "hacer", "sobre", "hacia", "cual", "como", "cuando",
+            "donde", "quien", "puede", "pueden", "waza",
+        }
+        # Deduplicar tokens sustantivos normalizados para que compuestos con guion o repeticiones
+        # en la redaccion de la consulta no aplasten los terminos clave de la accion consultada.
+        direct_set = {t for t in direct_tokens if not t.isdigit() and t not in generic_clause_words and t not in STOPWORDS}
         if not direct_set:
             return []
 
-        counts = Counter(direct_tokens)
-        total = len(direct_tokens) or 1
         q_vec = {}
         q_norm_sq = 0.0
-        for t, c in counts.items():
-            if t in generic_clause_words:
-                continue
-            w = (c / total) * idf.get(t, 1.0)
+        for t in direct_set:
+            w = idf.get(t, 1.0)
             q_vec[t] = w
             q_norm_sq += w * w
         if not q_vec:
@@ -1014,6 +1060,14 @@ class ReasoningRetrievalEngine:
             and (requests_history or not self._is_version_history_passage(hit[0]))
         ]
         clause_hits = self._clause_sparse_search(query, top_k=25, exclude_history=not requests_history)
+        if domain_query and domain_query.strip().lower() != query.strip().lower():
+            domain_clause_hits = self._clause_sparse_search(domain_query, top_k=25, exclude_history=not requests_history)
+            if domain_clause_hits:
+                merged_clause = dict(clause_hits)
+                for pid, sc in domain_clause_hits:
+                    if sc > merged_clause.get(pid, 0.0):
+                        merged_clause[pid] = sc
+                clause_hits = sorted(merged_clause.items(), key=lambda x: x[1], reverse=True)[:25]
         dense_hits = [
             hit for hit in self._dense_search(query, top_k=25)
             if requests_history or not self._is_version_history_passage(hit[0])
@@ -1542,7 +1596,9 @@ class ReasoningRetrievalEngine:
 
         champions_info = None
         if channel_champions_enabled() and top_seeds:
-            top_seeds, champions_info = self._reserve_channel_champions(top_seeds, sparse_hits, dense_hits, top_k)
+            top_seeds, champions_info = self._reserve_channel_champions(
+                top_seeds, sparse_hits, dense_hits, top_k, clause_hits=clause_hits
+            )
 
         if not top_seeds:
             return {
@@ -1631,6 +1687,7 @@ class ReasoningRetrievalEngine:
             "query": query,
             "evidence": evidence_list,
             "related_passages": related_passages[:3],
+            "clause_hits": [{"passage_id": pid, "score": round(sc, 4)} for pid, sc in clause_hits[:5]],
             "operating_mode": self.operating_mode,
             "degradation_reason": self.degradation_reason,
             "source_sha256_verified": self.source_sha256_verified,
@@ -1646,13 +1703,17 @@ class ReasoningRetrievalEngine:
         raw = p.get("text_original", "") or p.get("text", "")
         return len(champion_net_text(raw)) >= CH_MIN_NET_CHARS
 
-    def _reserve_channel_champions(self, seeds, sparse_hits, dense_hits, top_k):
+    def _reserve_channel_champions(self, seeds, sparse_hits, dense_hits, top_k, clause_hits=None):
         """R1: garantiza que el paquete final contenga el pasaje que cada canal situa en cabeza. Sustituye a los
         ultimos del paquete (nunca a otro campeon) y omite textos duplicados o fragmentos con menos de
         CH_MIN_NET_CHARS caracteres netos tras descontar cabeceras PDF. Devuelve (semillas, informe)."""
         champions = [pid for pid, sc in dense_hits[:CH_DENSE_TOP] if sc >= CH_DENSE_MIN]
         if sparse_hits:
             champions.append(sparse_hits[0][0])
+        if clause_hits:
+            for pid, sc in clause_hits[:2]:
+                if sc >= 0.28:
+                    champions.append(pid)
         champions = list(
             dict.fromkeys(
                 c for c in champions
