@@ -15,10 +15,11 @@ Key Architectural Responsibilities:
 
 import os
 import json
+import math
 import re
 import urllib.request
 import urllib.error
-from typing import Optional, Dict, Any, Tuple
+from typing import Optional, Dict, Any, Tuple, List
 from rre_engine import ReasoningRetrievalEngine
 from citation_resolver import resolve_url, format_citations
 from corpus_config import get_active_corpus_config
@@ -38,9 +39,9 @@ import evidence_reassembly as _reasm
 import answer_verification as _v4
 from src.data_context import DataContext
 try:
-    from domain_lexicon import ADA_SYNONYM_EXPANSIONS
+    from domain_lexicon import ADA_SYNONYM_EXPANSIONS, SPANISH_TO_ENGLISH_SYNONYMS
 except ImportError:  # ejecucion como paquete src
-    from src.domain_lexicon import ADA_SYNONYM_EXPANSIONS
+    from src.domain_lexicon import ADA_SYNONYM_EXPANSIONS, SPANISH_TO_ENGLISH_SYNONYMS
 
 # Contrato JSON de la llamada de analisis (claves y tipos). Lo usa la validacion de LLM_JSON_SCHEMA=1.
 CONTRACT_STR_KEYS = ("summary", "normative_basis", "conditions_and_exceptions", "extended_analysis",
@@ -196,6 +197,96 @@ class ArbitrationDecisionAssistant:
             return bool(rre_obj.enable_shadow_mode_multisource)
         return False
 
+    ANALYTICAL_GEMINI_CANDIDATES = ("gemini-2.5-flash", "gemini-1.5-flash")
+
+    def _invoke_with_adaptive_routing(
+        self, prompt: str, json_mode: bool = False, json_schema: bool = False
+    ) -> Tuple[Optional[str], Dict[str, Any]]:
+        """Enruta consultas multi-evento hacia modelos de mayor razonamiento analitico
+        (gemini-2.5-flash / gemini-1.5-flash antes de gemini-flash-lite-latest) manteniendo
+        fallback automatico, sin alterar el flujo ligero de consultas simples ni la traduccion."""
+        def _single_call():
+            if json_mode:
+                return self.llm_manager.generate_with_fallback(
+                    prompt, json_mode=True, **({"json_schema": True} if json_schema else {})
+                )
+            return self.llm_manager.generate_with_fallback(prompt)
+
+        if not getattr(self, "_active_analytical_routing", False):
+            return _single_call()
+
+        mgr = getattr(self, "llm_manager", None)
+        if mgr is None or str(getattr(mgr, "primary_provider", "")).lower() != "gemini":
+            return _single_call()
+
+        orig_model = getattr(mgr, "gemini_model", "gemini-flash-lite-latest")
+        orig_policy = getattr(mgr, "fallback_policy", "automatic")
+        # Solo escalar si el modelo configurado es la variante ligera (flash-lite)
+        if "flash-lite" not in str(orig_model).lower():
+            return _single_call()
+        # Si no hay clave de Gemini configurada, delegar directo al fallback estandar (ej. Groq o modo local)
+        if not getattr(mgr, "gemini_api_key", None):
+            return _single_call()
+
+        supported = (
+            getattr(mgr, "SUPPORTED_PROVIDERS", {}).get("Gemini", {}).get("models", [])
+            or self.ANALYTICAL_GEMINI_CANDIDATES
+        )
+        candidates = [
+            m for m in self.ANALYTICAL_GEMINI_CANDIDATES
+            if m != orig_model and m in supported
+        ]
+        if not candidates:
+            return _single_call()
+
+        attempted_models: List[str] = []
+        prior_errors: Dict[str, Any] = {}
+        try:
+            for cand in candidates:
+                mgr.gemini_model = cand
+                # En intentos analiticos intermedios probar solo ese modelo Gemini antes de degradar a flash-lite/Groq
+                mgr.fallback_policy = "manual"
+                attempted_models.append(cand)
+                text, meta = _single_call()
+                meta = dict(meta or {})
+                if text:
+                    meta["analytical_routing"] = {
+                        "enabled": True,
+                        "selected_model": cand,
+                        "base_model": orig_model,
+                        "attempted_models": list(attempted_models),
+                        "fallback_to_base": False,
+                    }
+                    if prior_errors:
+                        merged_errs = dict(prior_errors)
+                        merged_errs.update(meta.get("errors") or {})
+                        meta["errors"] = merged_errs
+                        meta["fallback_attempted"] = True
+                    return text, meta
+                for k, v in (meta.get("errors") or {}).items():
+                    prior_errors[f"{cand}:{k}"] = v
+        finally:
+            mgr.gemini_model = orig_model
+            mgr.fallback_policy = orig_policy
+
+        # Fallback automatico al modelo base configurado (gemini-flash-lite-latest) y proveedor secundario (Groq)
+        text, meta = _single_call()
+        meta = dict(meta or {})
+        attempted_models.append(orig_model)
+        meta["analytical_routing"] = {
+            "enabled": True,
+            "selected_model": meta.get("successful_model") or orig_model,
+            "base_model": orig_model,
+            "attempted_models": list(attempted_models),
+            "fallback_to_base": True,
+        }
+        if prior_errors:
+            merged_errs = dict(prior_errors)
+            merged_errs.update(meta.get("errors") or {})
+            meta["errors"] = merged_errs
+            meta["fallback_attempted"] = True
+        return text, meta
+
     def _call_llm(self, prompt: str) -> Tuple[Optional[str], Dict[str, Any]]:
         """Invokes active LLM provider (Gemini/Groq) with fallback according to configured policy.
 
@@ -203,16 +294,16 @@ class ArbitrationDecisionAssistant:
         JSON con "evidence_quotes"- pide al proveedor salida JSON garantizada; la traduccion no cambia."""
         if os.environ.get("LLM_JSON_MODE", "").strip() == "1" and '"evidence_quotes"' in (prompt or ""):
             if os.environ.get("LLM_JSON_SCHEMA", "").strip() != "1":
-                return self.llm_manager.generate_with_fallback(prompt, json_mode=True)
+                return self._invoke_with_adaptive_routing(prompt, json_mode=True)
             # LLM_JSON_SCHEMA=1: esquema estructurado obligatorio (Gemini) + validacion del contrato y
             # UN reintento controlado si la respuesta no es JSON valido o no cumple el contrato. El DIG
             # evalua despues la respuesta igual que siempre; esto no relaja ningun control.
-            text, meta = self.llm_manager.generate_with_fallback(prompt, json_mode=True, json_schema=True)
+            text, meta = self._invoke_with_adaptive_routing(prompt, json_mode=True, json_schema=True)
             problems = contract_problems(text) if text else ["sin_texto"]
             attempts = [{"provider": (meta or {}).get("successful_provider"), "problems": problems}]
             all_metas = [meta or {}]
             if text and problems:
-                text2, meta2 = self.llm_manager.generate_with_fallback(prompt, json_mode=True, json_schema=True)
+                text2, meta2 = self._invoke_with_adaptive_routing(prompt, json_mode=True, json_schema=True)
                 problems2 = contract_problems(text2) if text2 else ["sin_texto"]
                 attempts.append({"provider": (meta2 or {}).get("successful_provider"), "problems": problems2})
                 all_metas.append(meta2 or {})
@@ -225,12 +316,13 @@ class ArbitrationDecisionAssistant:
                 usage = {}
                 for m in all_metas:
                     for k, v in (m.get("token_usage") or {}).items():
-                        usage[k] = usage.get(k, 0) + (v or 0)
+                        if isinstance(v, (int, float)):
+                            usage[k] = usage.get(k, 0) + (v or 0)
                 meta["attempts_token_usage"] = [m.get("token_usage") for m in all_metas]
                 meta["token_usage"] = usage
                 meta["model_versions"] = [m.get("model_version") for m in all_metas]
             return text, meta
-        return self.llm_manager.generate_with_fallback(prompt)
+        return self._invoke_with_adaptive_routing(prompt)
 
     @staticmethod
     def _contract_texts(unified: bool) -> dict:
@@ -581,7 +673,7 @@ class ArbitrationDecisionAssistant:
                 sub_domains_for_rre = orig_sub_queries
 
             if len(sub_queries_for_rre) >= 2 and hasattr(self.rre, "retrieve_multi_event"):
-                max_merged_ev = min(10, top_k + len(sub_queries_for_rre))
+                max_merged_ev = min(7, max(6, top_k + 2))
                 retrieval_res = self.rre.retrieve_multi_event(
                     search_query_en,
                     sub_queries=sub_queries_for_rre,
@@ -614,9 +706,18 @@ class ArbitrationDecisionAssistant:
 
         evidence = retrieval_res.get("evidence", []) if retrieval_res.get("status") != "ABSTAIN" else []
         related = retrieval_res.get("related_passages", []) if retrieval_res.get("status") != "ABSTAIN" else []
-        effective_top_k = max(top_k, len(evidence)) if multi_event_active else top_k
-        if evidence:
-            evidence, related = self._preserve_clause_evidence(evidence, related, retrieval_res, top_k=effective_top_k)
+        if multi_event_active:
+            target_ev_cap = min(7, max(6, top_k + 2))
+            if evidence:
+                evidence, related = self._preserve_clause_evidence(
+                    evidence, related, retrieval_res, top_k=max(target_ev_cap, len(evidence))
+                )
+                evidence, related = self._budget_multi_event_evidence(
+                    evidence, related, target_max=target_ev_cap, max_related=1
+                )
+        else:
+            if evidence:
+                evidence, related = self._preserve_clause_evidence(evidence, related, retrieval_res, top_k=top_k)
         if evidence and extra_related:
             have = {p.get("passage_id") for p in [*evidence, *related]}
             related = related + [r for r in extra_related if r.get("passage_id") not in have]
@@ -778,18 +879,60 @@ class ArbitrationDecisionAssistant:
                 "certified_bundle": certified_bundle.model_dump(),
             }
 
-        # Build context for reasoning
+        # Build context for reasoning (con presupuesto adaptativo y poda estructural en multi-evento)
+        sub_queries_for_window = (
+            list((retrieval_res.get("multi_event") or {}).get("sub_queries") or [])
+            if multi_event_active else []
+        )
+        raw_context_words = 0
+        delivered_context_words = 0
+        pruned_passage_ids: List[str] = []
+
+        def _render_passage_text_for_prompt(p_item: dict) -> str:
+            nonlocal raw_context_words, delivered_context_words
+            orig_txt = (p_item.get("text_original") or "").strip()
+            orig_wc = len(orig_txt.split())
+            raw_context_words += orig_wc
+            if multi_event_active and orig_wc > 450:
+                target_wc = min(280, max(210, int(orig_wc * 0.32)))
+                window_txt = self._extract_structural_passage_window(
+                    orig_txt,
+                    query=situation_query,
+                    search_query_en=search_query_en,
+                    sub_queries=sub_queries_for_window,
+                    max_words=target_wc,
+                )
+                new_wc = len(window_txt.split())
+                delivered_context_words += new_wc
+                if new_wc < orig_wc and p_item.get("passage_id"):
+                    pruned_passage_ids.append(p_item["passage_id"])
+                return window_txt
+            delivered_context_words += orig_wc
+            return orig_txt
+
         context_blocks = []
         for ev in evidence:
+            ev_txt = _render_passage_text_for_prompt(ev)
             context_blocks.append(
                 f"[{ev['passage_id']}] {ev['title']} (Art. {ev['article_id']}, Pág. {ev['page']}):\n"
-                f"{ev['text_original'].strip()}"
+                f"{ev_txt}"
             )
         for rel in related:
+            rel_txt = _render_passage_text_for_prompt(rel)
             context_blocks.append(
                 f"[{rel['passage_id']}] {rel['title']} (Art. {rel['article_id']}, Pág. {rel['page']}) [Referencia Cruzada desde {rel['source_seed']}]:\n"
-                f"{rel['text_original'].strip()}"
+                f"{rel_txt}"
             )
+
+        context_budget_meta = {
+            "raw_words": raw_context_words,
+            "delivered_words": delivered_context_words,
+            "reduction_pct": (
+                round(100.0 * (raw_context_words - delivered_context_words) / raw_context_words, 1)
+                if raw_context_words > 0 else 0.0
+            ),
+            "pruned_passage_ids": pruned_passage_ids,
+        }
 
         # AUD-04.3: supplementary material goes in a separate block, explicitly non-decisive and
         # without citable identifiers; it is never part of the certified normative context.
@@ -875,7 +1018,11 @@ class ArbitrationDecisionAssistant:
             + "Respuesta JSON:"
         )
 
-        llm_res = self._call_llm(prompt)
+        self._active_analytical_routing = bool(multi_event_active)
+        try:
+            llm_res = self._call_llm(prompt)
+        finally:
+            self._active_analytical_routing = False
         if isinstance(llm_res, tuple):
             llm_answer, llm_meta = llm_res
         else:
@@ -903,7 +1050,13 @@ class ArbitrationDecisionAssistant:
         llm_meta["token_usage"] = query_token_usage
         lang_key = "en" if language == "en" else "es"
 
-        multi_event_meta = retrieval_res.get("multi_event") or {"enabled": False}
+        multi_event_meta = dict(retrieval_res.get("multi_event") or {"enabled": False})
+        if multi_event_meta.get("enabled"):
+            multi_event_meta["context_budget"] = context_budget_meta
+            multi_event_meta["analytical_routing"] = llm_meta.get("analytical_routing") or {
+                "enabled": False,
+                "selected_model": llm_meta.get("successful_model"),
+            }
 
         def _result(status, mode_label, analysis, structured_dict, dig):
             return {
@@ -1467,18 +1620,262 @@ class ArbitrationDecisionAssistant:
         """Instruccion puramente metodologica para evaluacion cronologica por estados (sin reglas ni cifras)."""
         return (
             "METODOLOGÍA OBLIGATORIA DE EVALUACIÓN SECUENCIAL POR ESTADOS (consulta multi-evento):\n"
-            "- Descompón cronológicamente la secuencia descrita en eventos o fases diferenciadas (Evento 1, Evento 2, ...).\n"
-            "- En cada transición entre eventos, verifica explícitamente su validez reglamentaria respecto a: "
-            "(a) tiempo reglamentario y señales de inicio, interrupción o finalización, "
-            "(b) validez espacial respecto a las zonas del tatami, "
-            "(c) continuidad técnica o interrupciones/intervenciones aplicables, y "
-            "(d) efecto acumulado en el marcador o en el régimen de sanciones, "
-            "apoyándote EXCLUSIVAMENTE en los pasajes SOR certificados entregados.\n"
-            "- Si alguna transición o consecuencia particular no está cubierta expresamente por los pasajes certificados, "
-            "decláralo en 'limitations' sin completar lagunas mediante suposiciones.\n"
-            "- Emite la decisión arbitral final coherente con el estado resultante de toda la secuencia y respalda "
-            "cada paso decisivo con citas literales en 'evidence_quotes'.\n"
+            "- RESPUESTA DIRECTA SIN COMPRESIÓN EVASIVA ('summary'): Responde de forma directa, concreta y explícita "
+            "TODAS y cada una de las preguntas formuladas por el usuario (motivo de detención/decisión y resolución final "
+            "concreta), señalando sus consecuencias reglamentarias verificables. PROHIBIDO comprimir o evadir la respuesta "
+            "con fórmulas genéricas como «aplicando las reglas de...», «según las disposiciones pertinentes...» o remisiones "
+            "abstractas sin resolver cada punto preguntado.\n"
+            "- DESGLOSE CRONOLÓGICO POR ESTADOS ('extended_analysis'): Estructura explícitamente el análisis en orden "
+            "cronológico paso a paso (Estado 1, Estado 2, Estado 3, ...). En cada estado y transición verifica: "
+            "(a) validez temporal y señales de inicio, interrupción o finalización, "
+            "(b) validez espacial respecto a las zonas del área de combate o seguridad, "
+            "(c) continuidad técnica, interrupciones o intervención de los oficiales de mesa/supervisión, y "
+            "(d) efecto acumulado en el marcador o en las sanciones hasta alcanzar la decisión final, apoyándote "
+            "EXCLUSIVAMENTE en los pasajes SOR certificados entregados.\n"
+            "- PROHIBICIÓN DE LIMITACIONES FICTICIAS ('limitations'): Cuando los pasajes certificados entregados contengan "
+            "las reglas generales aplicables a cada evento y transición de la secuencia, aplícalas de forma armónica y "
+            "completa (answerability = RESPALDADA, limitations = \"Ninguna\"). PROHIBIDO declarar limitaciones documentales "
+            "solo porque el texto oficial no redacte un ejemplo idéntico literal al escenario narrado; reserva 'limitations' "
+            "únicamente para aspectos que carezcan por completo de regla general aplicable en los pasajes entregados.\n"
+            "- Respalda cada paso decisivo y cada cifra usada con citas literales en 'evidence_quotes'.\n"
         )
+
+    @staticmethod
+    def _canonical_article_key(article_id: Any) -> str:
+        raw = re.sub(r"\s+", " ", str(article_id or "").lower().strip())
+        return re.sub(r"^article\s+", "", raw).strip()
+
+    @classmethod
+    def _budget_multi_event_evidence(
+        cls,
+        evidence: list,
+        related: list,
+        target_max: int = 7,
+        max_related: int = 2,
+    ) -> tuple[list, list]:
+        """Aplica presupuesto estricto (6-7 pasajes unicos) y deduplicacion por articulo/pagina
+        para consultas multi-evento sin eliminar cobertura de sub-consultas distintas."""
+        cap = min(7, max(1, int(target_max)))
+        kept_ev: List[dict] = []
+        seen_art_page = set()
+        covered_pages = set()
+        kept_texts: List[str] = []
+
+        def _item_pages(item: dict) -> set:
+            pages = {
+                int(s["page"]) for s in (item.get("source_spans") or [])
+                if isinstance(s, dict) and s.get("page") is not None
+            }
+            if item.get("page") is not None:
+                try:
+                    pages.add(int(item["page"]))
+                except (TypeError, ValueError):
+                    pass
+            return pages
+
+        def _is_redundant(item: dict) -> bool:
+            art_key = cls._canonical_article_key(item.get("article_id"))
+            pg = item.get("page")
+            if art_key and pg is not None and (art_key, str(pg)) in seen_art_page:
+                return True
+            raw_t = (item.get("text_original") or "").strip()
+            pages = _item_pages(item)
+            if raw_t and any(
+                raw_t == prev or (len(raw_t) > 120 and (raw_t in prev or prev in raw_t))
+                for prev in kept_texts
+            ):
+                return True
+            if pages and pages.issubset(covered_pages):
+                head_probe = raw_t[:160].strip()
+                if head_probe and any(head_probe in prev for prev in kept_texts):
+                    return True
+            return False
+
+        def _register(item: dict):
+            art_key = cls._canonical_article_key(item.get("article_id"))
+            pg = item.get("page")
+            if art_key and pg is not None:
+                seen_art_page.add((art_key, str(pg)))
+            covered_pages.update(_item_pages(item))
+            raw_t = (item.get("text_original") or "").strip()
+            if raw_t:
+                kept_texts.append(raw_t)
+
+        for ev in evidence or []:
+            if len(kept_ev) >= cap:
+                break
+            if not isinstance(ev, dict) or not ev.get("passage_id"):
+                continue
+            if _is_redundant(ev):
+                continue
+            kept_ev.append(ev)
+            _register(ev)
+
+        kept_rel: List[dict] = []
+        ev_ids = {e.get("passage_id") for e in kept_ev}
+        for rel in related or []:
+            if len(kept_rel) >= max_related:
+                break
+            if not isinstance(rel, dict) or not rel.get("passage_id"):
+                continue
+            if rel.get("passage_id") in ev_ids or _is_redundant(rel):
+                continue
+            kept_rel.append(rel)
+            _register(rel)
+
+        return kept_ev, kept_rel
+
+    _STRUCTURAL_SECTION_SPLIT_RE = re.compile(
+        r"\n(?=\s*(?:"
+        r"Article\s+\d+(?:\s*\.\s*\d+)*\b|"
+        r"[A-Z]\d+(?:\.\d+)+\b|"
+        r"\d{1,2}\.\s+(?=[A-Z“\"'(])"
+        r"))"
+    )
+    _SUBITEM_SPLIT_RE = re.compile(r"\n(?=\s*[a-h]\)\s+)")
+    _PDF_BANNER_LINE_RE = re.compile(
+        r"^\s*(?:Sport and Organisation Rules of the International Judo Federation|page\s*-\s*\d+|Pictures?\s+\d+[\d\s.\-]*)\s*$",
+        re.IGNORECASE,
+    )
+
+    @classmethod
+    def _extract_structural_passage_window(
+        cls,
+        text: str,
+        query: str = "",
+        search_query_en: str = "",
+        sub_queries: Optional[List[str]] = None,
+        max_words: int = 320,
+    ) -> str:
+        """Extrae dinamicamente la ventana estructural centrada en las secciones/encabezados
+        de un pasaje extenso (>450 palabras) que mejor coinciden con la consulta y sus sub-consultas,
+        preservando titulos e incisos completos como subcadenas literales del texto original."""
+        if not text or len(text.split()) <= 450:
+            return text
+
+        stop = {
+            "the", "and", "for", "with", "that", "this", "from", "into", "when", "where",
+            "what", "which", "who", "how", "does", "did", "can", "may", "must", "shall",
+            "should", "will", "not", "are", "was", "were", "has", "have", "had", "his",
+            "her", "their", "its", "one", "two", "both", "any", "all", "such", "only",
+            "other", "else", "than", "then", "also", "been", "being", "about", "after",
+            "before", "during", "while", "between", "under", "over", "para", "como",
+            "cuando", "donde", "cual", "sobre", "entre", "hacia", "desde", "hasta",
+            "pero", "porque", "este", "esta", "estos", "estas", "ese", "esa", "unos",
+            "unas", "otro", "otra", "athlete", "athletes", "competitor", "competitors",
+            "contest", "contests", "referee", "rule", "rules", "article", "judo",
+        }
+
+        def _query_token_set(txt: str) -> set:
+            clean = (
+                (txt or "").lower()
+                .replace("á", "a").replace("é", "e").replace("í", "i")
+                .replace("ó", "o").replace("ú", "u").replace("ñ", "n")
+            )
+            raw = re.findall(r"\b[a-z0-9_\-]{2,}\b", clean)
+            out = set()
+            for tok in raw:
+                if tok in stop:
+                    continue
+                out.add(tok)
+                if "-" in tok:
+                    for part in tok.split("-"):
+                        if len(part) >= 3 and part not in stop:
+                            out.add(part)
+                if tok in SPANISH_TO_ENGLISH_SYNONYMS:
+                    for syn in SPANISH_TO_ENGLISH_SYNONYMS[tok].split():
+                        if syn not in stop and len(syn) >= 2:
+                            out.add(syn)
+            return out
+
+        global_q_toks = _query_token_set(f"{query} {search_query_en}")
+        sub_tok_sets = [_query_token_set(sq) for sq in (sub_queries or []) if sq and sq.strip()]
+        if not sub_tok_sets:
+            sub_tok_sets = [global_q_toks]
+
+        # 1. Dividir en bloques estructurales completos preservando lineas literales y numerales/incisos
+        page_chunks = re.split(r"\n*--- \[PAGE BREAK:[^\]]+\] ---\n*", text.strip())
+        units: List[dict] = []
+        for pg_chunk in page_chunks:
+            raw_lines = pg_chunk.splitlines()
+            cleaned_lines = [ln for ln in raw_lines if not cls._PDF_BANNER_LINE_RE.match(ln)]
+            cleaned_pg = "\n".join(cleaned_lines).strip()
+            if not cleaned_pg:
+                continue
+            raw_secs = cls._STRUCTURAL_SECTION_SPLIT_RE.split(cleaned_pg)
+            for sec in raw_secs:
+                sec = sec.strip()
+                if not sec:
+                    continue
+                if len(sec.split()) > 260:
+                    sub_parts = cls._SUBITEM_SPLIT_RE.split(sec)
+                    if len(sub_parts) > 1:
+                        for sp in sub_parts:
+                            sp = sp.strip()
+                            if sp:
+                                units.append({"text": sp, "words": len(sp.split())})
+                        continue
+                units.append({"text": sec, "words": len(sec.split())})
+
+        if len(units) <= 1:
+            return text
+
+        # 2. Puntuar cada unidad estructural segun coincidencia con sub-consultas y encabezados
+        for idx, u in enumerate(units):
+            u_text = u["text"]
+            first_line = u_text.splitlines()[0].lower() if u_text else ""
+            u_toks = set(re.findall(r"\b[a-z0-9_\-]{2,}\b", u_text.lower())) - stop
+            u_toks |= {p for t in list(u_toks) if "-" in t for p in t.split("-") if len(p) >= 3 and p not in stop}
+            head_toks = set(re.findall(r"\b[a-z0-9_\-]{2,}\b", first_line)) - stop
+
+            best_sub_score = 0.0
+            for stoks in sub_tok_sets:
+                if not stoks:
+                    continue
+                ov = stoks & u_toks
+                if not ov:
+                    continue
+                s = sum((2.0 if len(t) >= 6 else 1.3 if t.isdigit() else 1.2) for t in ov)
+                s += 1.4 * len(stoks & head_toks)
+                if s > best_sub_score:
+                    best_sub_score = s
+
+            glob_ov = global_q_toks & u_toks
+            glob_score = sum((1.6 if len(t) >= 6 else 1.0) for t in glob_ov)
+            length_norm = min(1.8, max(1.0, math.sqrt(max(25, u["words"]) / 65.0)))
+            is_title_like = bool(
+                re.match(r"^(?:Article\s+\d+|[A-Z]\d+(?:\.\d+)+|\d+\s*(?:\.\s*\d+)+)\b", first_line, re.IGNORECASE)
+            )
+            short_penalty = 0.65 if (u["words"] < 18 and not is_title_like) else 1.0
+            u["score"] = ((best_sub_score + 0.35 * glob_score) / length_norm) * short_penalty
+            u["is_title"] = is_title_like
+            u["idx"] = idx
+
+        # 3. Conservar titulo inicial del articulo + top unidades sustantivas respetando max_words
+        selected = set()
+        used_words = 0
+        if units and (units[0]["is_title"] or units[0]["words"] <= 55):
+            selected.add(0)
+            used_words += units[0]["words"]
+
+        ranked = [u for u in sorted(units, key=lambda u: (-u["score"], u["idx"])) if u["idx"] not in selected]
+        for rank_i, u in enumerate(ranked):
+            idx = u["idx"]
+            w = u["words"]
+            # Garantizar siempre la unidad mejor puntuada antes de aplicar el tope de presupuesto
+            if rank_i == 0 or used_words + w <= max_words:
+                selected.add(idx)
+                used_words += w
+                if idx > 0 and (idx - 1) not in selected and units[idx - 1]["words"] <= 35:
+                    if used_words + units[idx - 1]["words"] <= max_words + 40:
+                        selected.add(idx - 1)
+                        used_words += units[idx - 1]["words"]
+            elif used_words >= max_words:
+                break
+
+        ordered = [units[i]["text"] for i in sorted(selected)]
+        pruned = "\n\n".join(ordered).strip()
+        return pruned if pruned else text
 
     def _call_verifier(self, prompt: str):
         """Llamada del verificador V4 (Gemini, modelo ADA_VERIFIER_MODEL; salida JSON). Devuelve (texto, uso, modelo).

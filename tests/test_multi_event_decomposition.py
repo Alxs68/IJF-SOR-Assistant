@@ -53,6 +53,10 @@ def test_multi_event_source_code_contains_no_hardcoded_sor_rules():
         ArbitrationDecisionAssistant._detect_multi_event_query,
         ArbitrationDecisionAssistant._decompose_multi_event_query,
         ArbitrationDecisionAssistant._multi_event_methodology_prompt,
+        ArbitrationDecisionAssistant._canonical_article_key,
+        ArbitrationDecisionAssistant._budget_multi_event_evidence,
+        ArbitrationDecisionAssistant._extract_structural_passage_window,
+        ArbitrationDecisionAssistant._invoke_with_adaptive_routing,
         ReasoningRetrievalEngine.retrieve_multi_event,
     ]
     forbidden_patterns = [
@@ -187,7 +191,8 @@ def test_complex_multi_event_scenarios_decompose_merge_and_inject_state_prompt(
     assert len(me.get("sub_queries") or []) >= 2
 
     evidence = res.get("evidence") or []
-    assert 5 < len(evidence) <= 9, f"El cupo dinamico multi-evento debe ampliarse (>5 y <=9), obtenido: {len(evidence)}"
+    assert 5 < len(evidence) <= 7, f"El cupo dinamico multi-evento debe estar entre 6 y 7 pasajes, obtenido: {len(evidence)}"
+    assert len(res.get("related_passages") or []) <= 1
 
     # Sin duplicados en passage_id
     pids = [ev["passage_id"] for ev in evidence]
@@ -422,4 +427,224 @@ def test_runon_llm_english_translation_also_subdivides_adaptively(engine, monkey
     assert "If uke escapes from osaekomi-waza outside the contest area" in full_text
     assert "4. Golden score period" in full_text
     assert captured_prompts and "METODOLOGÍA OBLIGATORIA DE EVALUACIÓN SECUENCIAL POR ESTADOS" in captured_prompts[0]
+
+
+# ---------------------------------------------------------------------------
+# 7. Presupuesto de contexto, poda estructural, enrutamiento y sintesis por estados
+# ---------------------------------------------------------------------------
+
+
+def test_multi_event_budget_pruning_reduces_tokens_without_mutilating_clauses(engine, monkeypatch):
+    """En consultas multi-evento con pasajes stitched extensos (>450 palabras), ADA debe acotar a <=7
+    evidencias unicas y reducir sustancialmente las palabras entregadas conservando titulos e incisos completos."""
+    ada = engine.ada
+    captured_prompts: list[str] = []
+
+    def _fake_llm(prompt: str):
+        if "Query to translate:" in prompt:
+            return None, {}
+        captured_prompts.append(prompt)
+        return json.dumps({"summary": "test", "answerability": "EVIDENCIA_INSUFICIENTE"}), {
+            "successful_provider": "Mock"
+        }
+
+    monkeypatch.setattr(ada, "_call_llm", _fake_llm)
+    res = ada.analyze_situation(RUNON_COMMAS_QUERY, top_k=5)
+
+    me = res.get("multi_event") or {}
+    cb = me.get("context_budget") or {}
+    assert cb.get("raw_words", 0) > 4000
+    assert cb.get("delivered_words", 0) < cb.get("raw_words", 0)
+    assert cb.get("reduction_pct", 0.0) >= 40.0, f"Se esperaba reduccion >=40%, obtenido: {cb}"
+    assert len(cb.get("pruned_passage_ids") or []) >= 3
+
+    # Deduplicacion estricta por (articulo, pagina) entre evidence y related
+    seen_art_page = set()
+    for item in (res.get("evidence") or []) + (res.get("related_passages") or []):
+        art_k = ada._canonical_article_key(item.get("article_id"))
+        pg = item.get("page")
+        if art_k and pg is not None:
+            key = (art_k, str(pg))
+            assert key not in seen_art_page, f"Duplicado (articulo, pagina) en bundle: {key}"
+            seen_art_page.add(key)
+
+    prompt = captured_prompts[0]
+    # Reglas clave de todos los estados presentes y sin mutilacion en el prompt podado
+    assert "Article 8 Technique Coinciding with the Time Signal" in prompt
+    assert "Any technique applied after the time signal" in prompt
+    assert "Landing on one buttock" in prompt
+    assert "Article 7 Osaekomi Time" in prompt
+    assert "Golden score period" in prompt or "golden score" in prompt.lower()
+    assert "CARE system" in prompt
+    # Directivas anti-evasion y desglose cronologico
+    assert "PROHIBIDO comprimir o evadir la respuesta" in prompt
+    assert "Estado 1, Estado 2, Estado 3" in prompt
+    assert "PROHIBICIÓN DE LIMITACIONES FICTICIAS" in prompt
+
+
+def test_adaptive_model_routing_escalates_multi_event_and_keeps_simple_on_lite(monkeypatch):
+    """Consultas simples y traduccion conservan gemini-flash-lite-latest; multi-evento prioriza
+    gemini-2.5-flash -> gemini-1.5-flash y conserva fallback automatico hacia flash-lite."""
+    from llm_provider import MultiProviderLLMManager
+
+    ada = ArbitrationDecisionAssistant.__new__(ArbitrationDecisionAssistant)
+    mgr = MultiProviderLLMManager(
+        primary_provider="Gemini",
+        fallback_policy="automatic",
+        gemini_api_key="test-key",
+        groq_api_key=None,
+        gemini_model="gemini-flash-lite-latest",
+    )
+    ada.llm_manager = mgr
+
+    called_models: list[str] = []
+
+    def _mock_generate(prompt: str, **kwargs):
+        called_models.append(mgr.gemini_model)
+        return json.dumps({"summary": "ok", "answerability": "RESPALDADA"}), {
+            "successful_provider": "Gemini",
+            "successful_model": mgr.gemini_model,
+            "token_usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+        }
+
+    monkeypatch.setattr(mgr, "generate_with_fallback", _mock_generate)
+
+    # 1. Consulta simple / traduccion: mantiene modelo ligero
+    ada._active_analytical_routing = False
+    _txt1, meta1 = ada._call_llm("simple query")
+    assert called_models[-1] == "gemini-flash-lite-latest"
+    assert not (meta1.get("analytical_routing") or {}).get("enabled")
+
+    # 2. Consulta multi-evento: prioriza gemini-2.5-flash
+    called_models.clear()
+    ada._active_analytical_routing = True
+    try:
+        _txt2, meta2 = ada._call_llm("complex multi-event prompt")
+    finally:
+        ada._active_analytical_routing = False
+    assert called_models == ["gemini-2.5-flash"]
+    assert (meta2.get("analytical_routing") or {}).get("selected_model") == "gemini-2.5-flash"
+    # El modelo configurado del manager debe quedar restaurado tras la llamada
+    assert mgr.gemini_model == "gemini-flash-lite-latest"
+
+    # 3. Fallback automatico: 2.5-flash falla -> 1.5-flash falla -> flash-lite responde
+    called_models.clear()
+
+    def _mock_fallback(prompt: str, **kwargs):
+        called_models.append(mgr.gemini_model)
+        if mgr.gemini_model in ("gemini-2.5-flash", "gemini-1.5-flash"):
+            return None, {"errors": {"Gemini": {"error_type": "QUOTA", "message": "429"}}}
+        return json.dumps({"summary": "ok-fallback", "answerability": "RESPALDADA"}), {
+            "successful_provider": "Gemini",
+            "successful_model": mgr.gemini_model,
+            "token_usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+        }
+
+    monkeypatch.setattr(mgr, "generate_with_fallback", _mock_fallback)
+    ada._active_analytical_routing = True
+    try:
+        txt3, meta3 = ada._call_llm("complex multi-event prompt")
+    finally:
+        ada._active_analytical_routing = False
+    assert txt3 is not None
+    assert called_models == ["gemini-2.5-flash", "gemini-1.5-flash", "gemini-flash-lite-latest"]
+    assert meta3["analytical_routing"]["fallback_to_base"] is True
+    assert mgr.gemini_model == "gemini-flash-lite-latest"
+
+
+def test_multi_event_state_chronology_passes_dig_with_pruned_stitched_evidence(engine, monkeypatch):
+    """E2E con LLM simulado: citas literales tomadas desde ventanas podadas de pasajes stitched
+    superan DIG completo y conservan el desglose Estado 1..N en extended_analysis sin compresion evasiva."""
+    ada = engine.ada
+
+    def _fake_llm(prompt: str):
+        if "Query to translate:" in prompt:
+            return None, {}
+        payload = {
+            "summary": (
+                "La mesa detiene el combate porque expiró el tiempo regular (4 minutos) y ninguna técnica aplicada "
+                "después de la señal de fin de tiempo es válida [SOR-2026-08-P153-S182], por lo que deben anularse las "
+                "inmovilizaciones posteriores y decidirse mediante revisión CARE [SOR-2026-08-P164-S186] si la proyección "
+                "de azul iniciada en el último segundo fue efectiva de inmediato con caída sentado (yuko para azul, "
+                "empate y Golden Score) [SOR-2026-08-P172-S189] o gana blanco."
+            ),
+            "normative_basis": (
+                "Art. 8 [SOR-2026-08-P153-S182], Art. 16 [SOR-2026-08-P172-S189] "
+                "y Art. 13 [SOR-2026-08-P164-S186]."
+            ),
+            "citations": [
+                "SOR-2026-08-P153-S182",
+                "SOR-2026-08-P172-S189",
+                "SOR-2026-08-P164-S186",
+            ],
+            "conditions_and_exceptions": (
+                "Si el Osaekomi hubiera comenzado en tiempo regular, la prórroga solo alcanza hasta Ippon, Sore-made o "
+                "Toketa [SOR-2026-08-P153-S182]."
+            ),
+            "extended_analysis": (
+                "Estado 1: Blanco lidera por yuko al acercarse el fin de los 4 minutos [SOR-2026-08-P164-S186]. "
+                "Estado 2: La proyección de azul al límite de tiempo con caída sobre un glúteo vale yuko si es resultado "
+                "inmediato iniciado en el último segundo [SOR-2026-08-P153-S182][SOR-2026-08-P172-S189]. "
+                "Estado 3: Las inmovilizaciones posteriores tras la señal de tiempo quedan invalidadas [SOR-2026-08-P153-S182] "
+                "y si existe empate técnico tras revisión CARE se continúa en Golden Score [SOR-2026-08-P164-S186]."
+            ),
+            "limitations": "Ninguna",
+            "answerability": "RESPALDADA",
+            "evidence_quotes": [
+                {
+                    "passage_id": "SOR-2026-08-P153-S182",
+                    "quote": "Any immediate result of a technique started at the very latest in the last second of the valid time shall be valid.",
+                    "supports": "Validez del resultado inmediato iniciado en el último segundo.",
+                },
+                {
+                    "passage_id": "SOR-2026-08-P153-S182",
+                    "quote": "2. Although a throwing technique may be applied simultaneously with the time signal, if the referee or the IJF Head Referee Director(s) and/or the IJF Referee Supervisor(s) decide that it will not be effective immediately, the referee shall announce Sore-made!, without any value for scoring purposes.",
+                    "supports": "Excepción si la técnica simultánea no es efectiva de inmediato.",
+                },
+                {
+                    "passage_id": "SOR-2026-08-P153-S182",
+                    "quote": "Any technique applied after the time signal to indicate the expiry of the time of the contest shall not be valid, even if the referee has not yet announced Sore-made!.",
+                    "supports": "Invalidez de técnicas aplicadas después de la señal de fin de tiempo.",
+                },
+                {
+                    "passage_id": "SOR-2026-08-P153-S182",
+                    "quote": "If Osaekomi! started in regular time (not in golden score) and the remaining time is insufficient to allow for the completion of the Osaekomi!, the time allotted for the contest shall be extended until either ippon (or equivalence yuko or waza-ari) is announced or the referee announces Sore-made!, or to allow until Toketa! and the referee announces Sore-Made!.",
+                    "supports": "Límite de prórroga de Osaekomi hasta Toketa y Sore-Made.",
+                },
+                {
+                    "passage_id": "SOR-2026-08-P172-S189",
+                    "quote": "h) Landing on one buttock, with or without touching with elbows and/or arms the mat: yuko",
+                    "supports": "Caída sentado sobre un glúteo equivale a yuko.",
+                },
+                {
+                    "passage_id": "SOR-2026-08-P164-S186",
+                    "quote": "1. In regular time (4 minutes), a contest can be won by:",
+                    "supports": "Duración regular de 4 minutos.",
+                },
+                {
+                    "passage_id": "SOR-2026-08-P164-S186",
+                    "quote": "b) When both athletes have no technical score, or the technical scores are equal at the end of the regular contest time, the contest shall continue in golden score regardless of the number of shido given.",
+                    "supports": "Empate en marcador técnico pasa a Golden Score.",
+                },
+                {
+                    "passage_id": "SOR-2026-08-P164-S186",
+                    "quote": "5. CARE system\nThe IJF Head Referee Director(s) and IJF Referee Supervisor(s) are responsible for all \nrules and decisions during the contest.",
+                    "supports": "Revisión CARE y responsabilidad de la mesa técnica.",
+                },
+            ],
+            "evidence_conflicts": [],
+        }
+        return json.dumps(payload, ensure_ascii=False), {
+            "successful_provider": "Gemini",
+            "successful_model": "gemini-2.5-flash",
+            "token_usage": {"prompt_tokens": 900, "completion_tokens": 220, "total_tokens": 1120},
+        }
+
+    monkeypatch.setattr(ada, "_call_llm", _fake_llm)
+    res = ada.analyze_situation(RUNON_COMMAS_QUERY, top_k=5)
+    assert res["status"] == "SUCCESS", f"DIG rechazo respuesta cronologica: {res.get('decision_integrity')}"
+    assert "Estado 1:" in res["structured_answer"]["extended_analysis"]
+    assert "Estado 2:" in res["structured_answer"]["extended_analysis"]
+    assert "Estado 3:" in res["structured_answer"]["extended_analysis"]
+
 
