@@ -23,7 +23,7 @@ from typing import Optional, Dict, Any, Tuple, List
 from rre_engine import ReasoningRetrievalEngine
 from citation_resolver import resolve_url, format_citations
 from corpus_config import get_active_corpus_config
-from llm_provider import MultiProviderLLMManager
+from llm_provider import MultiProviderLLMManager, is_truncated as _is_truncated
 
 from response_structurer import (
     StructuredAnswer,
@@ -241,6 +241,7 @@ class ArbitrationDecisionAssistant:
 
         attempted_models: List[str] = []
         prior_errors: Dict[str, Any] = {}
+        prior_calls: List[Dict[str, Any]] = []   # F1: llamadas de toda la cascada (modelo, segundos, finish_reason)
         try:
             for cand in candidates:
                 mgr.gemini_model = cand
@@ -249,7 +250,9 @@ class ArbitrationDecisionAssistant:
                 attempted_models.append(cand)
                 text, meta = _single_call()
                 meta = dict(meta or {})
+                prior_calls += list(meta.get("calls") or [])
                 if text:
+                    meta["calls"] = list(prior_calls)
                     meta["analytical_routing"] = {
                         "enabled": True,
                         "selected_model": cand,
@@ -272,6 +275,7 @@ class ArbitrationDecisionAssistant:
         # Fallback automatico al modelo base configurado (gemini-flash-lite-latest) y proveedor secundario (Groq)
         text, meta = _single_call()
         meta = dict(meta or {})
+        meta["calls"] = prior_calls + list(meta.get("calls") or [])
         attempted_models.append(orig_model)
         meta["analytical_routing"] = {
             "enabled": True,
@@ -300,17 +304,21 @@ class ArbitrationDecisionAssistant:
             # evalua despues la respuesta igual que siempre; esto no relaja ningun control.
             text, meta = self._invoke_with_adaptive_routing(prompt, json_mode=True, json_schema=True)
             problems = contract_problems(text) if text else ["sin_texto"]
-            attempts = [{"provider": (meta or {}).get("successful_provider"), "problems": problems}]
+            attempts = [{"provider": (meta or {}).get("successful_provider"), "problems": problems,
+                         "finish_reason": (meta or {}).get("finish_reason"), "truncated": bool((meta or {}).get("truncated"))}]
             all_metas = [meta or {}]
             if text and problems:
                 text2, meta2 = self._invoke_with_adaptive_routing(prompt, json_mode=True, json_schema=True)
                 problems2 = contract_problems(text2) if text2 else ["sin_texto"]
-                attempts.append({"provider": (meta2 or {}).get("successful_provider"), "problems": problems2})
+                attempts.append({"provider": (meta2 or {}).get("successful_provider"), "problems": problems2,
+                                 "finish_reason": (meta2 or {}).get("finish_reason"),
+                                 "truncated": bool((meta2 or {}).get("truncated"))})
                 all_metas.append(meta2 or {})
                 if text2:
                     text, meta = text2, meta2
             meta = dict(meta or {})
             meta["json_contract"] = {"attempts": attempts, "valid": not attempts[-1]["problems"]}
+            meta["calls"] = [c for m in all_metas for c in (m.get("calls") or [])]
             if len(all_metas) > 1:
                 # Consumo real: el reintento tambien se factura; se suman los tokens de TODOS los intentos.
                 usage = {}
@@ -1227,6 +1235,13 @@ class ArbitrationDecisionAssistant:
                     "Sin modelo generativo disponible no es posible establecer que los pasajes recuperados "
                     "respalden la consulta."
                 )
+            if llm_answer and llm_meta.get("truncated"):
+                # F1: diagnostico, no decision. La abstencion se mantiene; solo se explica su causa tecnica.
+                reason_text += (" La respuesta del modelo se cortó al alcanzar el límite de salida de tokens "
+                                f"(finish_reason={llm_meta.get('finish_reason')}); no se pudo validar completa.")
+                if decision_integrity is not None and "DIG-00_JSON" in (decision_integrity.get("failed_checks") or []):
+                    decision_integrity = dict(decision_integrity, failed_checks=[
+                        *decision_integrity["failed_checks"], "DIG-00_TRUNCADO"])
             abstain_msg = (
                 f"⚠️ **Abstención Normativa Oficial ({self.config['version_label']})**\n\n"
                 f"{reason_text}\n\n"
@@ -1884,6 +1899,9 @@ class ArbitrationDecisionAssistant:
         client = GeminiClient(model=_v4.verifier_model())
         text = client.generate(prompt, json_mode=True)
         usage = dict(getattr(client, "last_usage", {}) or {})
+        # F1: el veredicto truncado deja frases sin juicio (modo REDUCIDA); queda registrado en verification.verifier.
+        usage["finish_reason"] = getattr(client, "last_finish_reason", None)
+        usage["truncated"] = _is_truncated(usage["finish_reason"])
         return text, usage, getattr(client, "last_model_version", None) or client.model
 
     def _decision_integrity_gate(self) -> DecisionIntegrityGate:

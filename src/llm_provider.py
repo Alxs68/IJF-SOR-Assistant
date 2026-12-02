@@ -57,6 +57,15 @@ ANALYSIS_RESPONSE_SCHEMA = {
 }
 
 
+# Motivos de fin que indican salida cortada por el limite de tokens (Gemini: MAX_TOKENS; Groq/OpenAI: length).
+TRUNCATION_FINISH_REASONS = frozenset({"MAX_TOKENS", "LENGTH"})
+
+
+def is_truncated(finish_reason: Optional[str]) -> bool:
+    """True si el proveedor declaro que la salida se corto por el limite de tokens de salida."""
+    return str(finish_reason or "").strip().upper() in TRUNCATION_FINISH_REASONS
+
+
 class LLMProviderError(Exception):
     """Base exception for LLM provider errors."""
     def __init__(self, message: str, error_type: str, retry_after: Optional[int] = None, status_code: Optional[int] = None):
@@ -412,7 +421,10 @@ class MultiProviderLLMManager:
             "fallback_triggered": False,
             "fallback_reason": None,
             "token_usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
-            "errors": {}
+            "errors": {},
+            # Diagnostico por llamada (F1): proveedor, modelo, segundos, finish_reason y tipo de error.
+            "calls": [],
+            "truncated": False,
         }
 
         # Candidate order
@@ -436,15 +448,23 @@ class MultiProviderLLMManager:
                 else:
                     break
 
+            t0 = time.time()
+            call = {"provider": prov, "model": client.model}
+            meta["calls"].append(call)
             try:
                 text = (client.generate(prompt=prompt, system_prompt=system_prompt, json_mode=True,
                                         **({"json_schema": True} if json_schema else {})) if json_mode
                         else client.generate(prompt=prompt, system_prompt=system_prompt))
+                call["secs"] = round(time.time() - t0, 2)
+                call["finish_reason"] = getattr(client, "last_finish_reason", "STOP")
+                call["truncated"] = is_truncated(call["finish_reason"])
+                call["thoughts_tokens"] = int((getattr(client, "last_usage", {}) or {}).get("thoughts_tokens", 0) or 0)
                 if text:
                     meta["successful_provider"] = prov
                     meta["successful_model"] = client.model
                     meta["model_version"] = getattr(client, "last_model_version", None)
-                    meta["finish_reason"] = getattr(client, "last_finish_reason", "STOP")
+                    meta["finish_reason"] = call["finish_reason"]
+                    meta["truncated"] = call["truncated"]
                     meta["token_usage"] = getattr(client, "last_usage", {
                         "prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0
                     })
@@ -452,6 +472,8 @@ class MultiProviderLLMManager:
                         meta["fallback_triggered"] = True
                     return text, meta
             except LLMProviderError as e:
+                call["secs"] = round(time.time() - t0, 2)
+                call["error_type"] = e.error_type
                 meta["errors"][prov] = {
                     "error_type": e.error_type,
                     "message": str(e),
