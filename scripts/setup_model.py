@@ -159,8 +159,11 @@ def verify_and_setup(rebuild_matrix=False):
         corpus_texts = []
         passage_ids = []
         for p in passages:
+            # Composicion EXACTA con la que se genero la matriz versionada dense_embeddings_candidate.npy:
+            # encabezado + UN ESPACIO + texto (sin punto). Cambiarla altera los 385 vectores y la recuperacion.
+            # tests/test_onnx_embedder.py comprueba esta equivalencia (coseno >= 0.9999 en todos los pasajes).
             heading = " / ".join(p.get("heading_path") or [])
-            t = f"{heading}. {p.get('text_original', '')}".strip()
+            t = f"{heading} {p.get('text_original', '')}".strip()
             corpus_texts.append(t)
             passage_ids.append(p["passage_id"])
 
