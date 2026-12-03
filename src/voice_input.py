@@ -272,7 +272,6 @@ _TEMPLATE = r"""<!doctype html>
     attach();
     setInterval(attach, 700);
   })();
-  }
 
   // Si el texto no puede escribirse en el campo, se muestra con un boton para copiarlo y pegarlo a mano.
   function offerCopy(text) {
