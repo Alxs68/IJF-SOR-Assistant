@@ -23,7 +23,9 @@ Controles duros que se conservan del DIG: respuesta JSON y ausencia de influenci
 Subconsultas (M3, sub_queries con 2+ ids): cada 'sub_answers[i].answer' pasa por las MISMAS capas (1b, 1c, 2) contra
   la union deduplicada de pasajes entregados. Una subconsulta sin frases respaldadas o sin cita pertinente queda
   SIN_RESPALDO y las demas se responden: la falta de respaldo de una parte nunca abstiene toda la consulta. Se
-  registra 'subquery_coverage'. Siguen abstiendo toda la respuesta: JSON invalido, DIG-04/DIG-08 y el modo reducido
+  registra 'subquery_coverage'. M5: si sus frases se retiran pero el resumen verificado las respalda con un pasaje
+  que la recuperacion asigno a esa subconsulta (matched_sub_ids), toma esas frases del resumen
+  (cobertura 'source': 'resumen_verificado'); las declaradas SIN_RESPALDO por el modelo u omitidas no cambian. Siguen abstiendo toda la respuesta: JSON invalido, DIG-04/DIG-08 y el modo reducido
   (sin verificador LLM decide el DIG completo, como antes).
 Modo degradado (sin verificador LLM): capa 1 y despues DECIDE EL DIG COMPLETO sobre la respuesta ya corregida
   (comportamiento conservador: sin verificacion semantica no se relaja ningun control); se marca 'REDUCIDA'.
@@ -302,8 +304,24 @@ def _sub_answers_in(obj, sub_ids):
             for sid in sub_ids}
 
 
-def _finalize_sub_answers(obj, subs, sub_ids, pertinent_pids, removed, lang):
-    """Vuelca los campos virtuales verificados a 'sub_answers' y devuelve la cobertura por subconsulta."""
+def _summary_support(summary_units, sid, pertinent_pids, pid_subs):
+    """M5: frases del resumen YA verificado que respaldan la subconsulta 'sid': citan un pasaje con cita pertinente
+    que la recuperacion asigno a esa subconsulta (matched_sub_ids). Devuelve (frases, pasajes)."""
+    units, pids = [], set()
+    for u in summary_units:
+        hit = {p for p in D.SOR_ID.findall(u) if p in pertinent_pids and sid in pid_subs.get(p, ())}
+        if hit:
+            units.append(u)
+            pids |= hit
+    return units, sorted(pids)
+
+
+def _finalize_sub_answers(obj, subs, sub_ids, pertinent_pids, removed, lang, summary_units=(), pid_subs=None):
+    """Vuelca los campos virtuales verificados a 'sub_answers' y devuelve la cobertura por subconsulta.
+    M5: una subconsulta que se queda sin frases (o sin cita pertinente) por la verificacion, pero cuyo contenido el
+    resumen verificado SI respalda con un pasaje de esa subconsulta, toma esas frases del resumen y conserva el
+    veredicto del modelo: el desglose no puede ser mas estricto que el resumen que se muestra a la vez."""
+    pid_subs = pid_subs or {}
     coverage, out = {}, []
     for sid in sub_ids:
         key = SUB_PREFIX + sid
@@ -322,16 +340,24 @@ def _finalize_sub_answers(obj, subs, sub_ids, pertinent_pids, removed, lang):
             reason = "sin_cita_pertinente"
         elif entry["verdict"] == "SIN_RESPALDO":
             reason = "declarada_por_el_modelo"
+        if reason in ("sin_frases_respaldadas", "sin_cita_pertinente"):
+            units, pids = _summary_support(summary_units, sid, pertinent_pids, pid_subs)
+            if units:
+                text, cited, reason = " ".join(units), pids, None
+                entry["aligned_with_summary"] = True
         if reason and reason != "declarada_por_el_modelo":
             entry.update(verdict="SIN_RESPALDO", answer=NO_SUPPORT_TEXT[lang])
         elif entry["verdict"] == "SIN_RESPALDO":
             entry["answer"] = text or NO_SUPPORT_TEXT[lang]
         else:
             entry["answer"] = text
+        aligned = entry.pop("aligned_with_summary", False)
         out.append(entry)
         coverage[sid] = {"verdict": entry["verdict"],
                          "status": "SIN_RESPALDO" if entry["verdict"] == "SIN_RESPALDO" else "RESPALDADA",
                          "reason": reason, "cited_passages": cited, "removed_sentences": n_removed}
+        if aligned:
+            coverage[sid]["source"] = "resumen_verificado"
     obj["sub_answers"] = out
     return coverage
 
@@ -474,8 +500,11 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
     supported_subs = []
     if sub_mode:
         lang = _lang(query)
+        pid_subs = {p.get("passage_id"): set(p.get("matched_sub_ids") or ())
+                    for p in [*evidence, *related] if p.get("passage_id")}
         rec["subquery_coverage"] = _finalize_sub_answers(obj, subs, sub_ids, {q["passage_id"] for q in quotes},
-                                                         rec["removed"], lang)
+                                                         rec["removed"], lang, summary_units=_units(obj.get("summary")),
+                                                         pid_subs=pid_subs)
         supported_subs = [s for s in obj["sub_answers"] if s["verdict"] != "SIN_RESPALDO"]
         if _placeholder(obj.get("summary")):
             # El veredicto unificado se quedo sin frases respaldadas: se compone con las respuestas verificadas.

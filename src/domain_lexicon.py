@@ -295,6 +295,10 @@ SPANISH_TO_ENGLISH_SYNONYMS = {
     "gluteos": "buttock",
     "nalga": "buttock",
     "nalgas": "buttock",
+    # Misma forma del corpus para la caida sentado cuando la consulta ya esta en ingles (traduccion o subconsulta
+    # tecnica de M1): el SOR la describe como "landing on one buttock / both buttocks" (Art. 15, yuko).
+    "sitting": "sitting buttock landing",
+    "seated": "seated buttock landing",
     "desequilibrio": "unbalanced kuzushi",
     "mesa": "technical table referee supervisor",
     "detener": "stop",

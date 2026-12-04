@@ -284,3 +284,58 @@ def test_e2e_without_v4_the_prompt_has_no_sub_answers(ada, monkeypatch):
     res = ada.analyze_situation(" ".join(es for es, _ in E2E_SUBS), top_k=5)
     assert prompts and A.expected_sub_ids(prompts[-1]) == [] and '"sub_answers"' not in prompts[-1]
     assert "sub_answers" not in (res.get("structured_answer") or {})
+
+
+# ---------------------------------------------------------------------------
+# M5: el desglose no es mas estricto que el resumen verificado que se muestra a la vez
+# ---------------------------------------------------------------------------
+
+def _mapped(map_a=("Q1",), map_b=("Q2",)):
+    return [dict(PASSAGES[0], matched_sub_ids=list(map_a)), dict(PASSAGES[1], matched_sub_ids=list(map_b))]
+
+
+SUMMARY_2 = f"Se anuncia al establecerse el control [{PA}]. El área mide al menos 14 m x 14 m [{PB}]."
+BAD_Q1 = [dict(GOOD[0], answer=f"El árbitro levanta la bandera azul INVENTADO [{PA}]."), GOOD[1], GOOD[2]]
+
+
+def run_mapped(gate, ans, llm_call, passages):
+    return V.verify(ans, QUERY, "When is osaekomi announced? Minimum area size? Referee chair colour?",
+                    passages[:1], passages[1:], gate, llm_call=llm_call, sub_queries=SUBS)
+
+
+def test_m5_subanswer_removed_but_supported_by_the_summary_is_aligned(gate):
+    out, rec = run_mapped(gate, answer(BAD_Q1, summary=SUMMARY_2), verdict(unsupported_marker="INVENTADO"), _mapped())
+    s, cov = subs_of(out), rec["verification"]["subquery_coverage"]
+    assert s["Q1"]["verdict"] == "SI" and s["Q1"]["answer"] == f"Se anuncia al establecerse el control [{PA}]."
+    assert cov["Q1"]["status"] == "RESPALDADA" and cov["Q1"]["reason"] is None
+    assert cov["Q1"]["source"] == "resumen_verificado" and cov["Q1"]["cited_passages"] == [PA]
+    assert cov["Q1"]["removed_sentences"] == 1                          # la retirada queda registrada
+    assert "source" not in cov["Q2"] and json.loads(out)["response_kind"] == "PARCIAL"   # Q3 declarada SIN_RESPALDO
+
+
+def test_m5_no_alignment_when_the_summary_sentence_is_also_unsupported(gate):
+    summ = f"Se anuncia con bandera azul INVENTADO [{PA}]. El área mide al menos 14 m x 14 m [{PB}]."
+    out, rec = run_mapped(gate, answer(BAD_Q1, summary=summ), verdict(unsupported_marker="INVENTADO"), _mapped())
+    assert subs_of(out)["Q1"]["verdict"] == "SIN_RESPALDO"
+    assert rec["verification"]["subquery_coverage"]["Q1"]["reason"] == "sin_frases_respaldadas"
+
+
+def test_m5_no_alignment_with_a_passage_retrieved_for_another_subquery(gate):
+    out, rec = run_mapped(gate, answer(BAD_Q1, summary=SUMMARY_2), verdict(unsupported_marker="INVENTADO"),
+                          _mapped(map_a=("Q2",)))
+    assert subs_of(out)["Q1"]["verdict"] == "SIN_RESPALDO"
+    assert "source" not in rec["verification"]["subquery_coverage"]["Q1"]
+
+
+def test_m5_declared_and_omitted_subanswers_are_never_aligned(gate):
+    subs = [GOOD[1], dict(GOOD[2])]                                      # Q1 omitida, Q3 declarada SIN_RESPALDO
+    summ = SUMMARY_2 + f" Otra frase sobre la silla [{PA}]."
+    out, rec = run_mapped(gate, answer(subs, summary=summ), verdict(), _mapped(map_a=("Q1", "Q3")))
+    cov = rec["verification"]["subquery_coverage"]
+    assert cov["Q1"]["reason"] == "omitida" and cov["Q3"]["reason"] == "declarada_por_el_modelo"
+    assert subs_of(out)["Q1"]["verdict"] == subs_of(out)["Q3"]["verdict"] == "SIN_RESPALDO"
+
+
+def test_m5_without_retrieval_mapping_behaviour_is_unchanged(gate):
+    out, rec = run(gate, answer(BAD_Q1, summary=SUMMARY_2), verdict(unsupported_marker="INVENTADO"))
+    assert subs_of(out)["Q1"]["verdict"] == "SIN_RESPALDO"

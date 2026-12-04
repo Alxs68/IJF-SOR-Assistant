@@ -86,3 +86,112 @@
 - respuesta solo sobre cuándo cantar «Mate!» (entrada no inmediata, más de 2 m o sin progresión) [P151, P161];
 - V4 retiró 4 frases;
 - no hay veredicto sobre la puntuación.
+
+## Texto completo K2–K5 (para auditoría normativa)
+
+Textos tal como salieron tras V4. Las citas `[Pxxx-Sxxx]` abrevian `SOR-2026-08-Pxxx-Sxxx`.
+
+### K2
+
+**Consulta:** Un atleta sale del área de competición sin ser forzado mientras intenta una técnica, ¿qué sanción recibe? ¿puede puntuar la técnica que inició dentro?
+
+**Brazo A** (SUCCESS)
+
+- **Resumen:** Si un atleta sale del área de competición, la acción iniciada dentro puede puntuar siempre que continúe ininterrumpidamente en la proximidad del límite y a no más de dos metros en el área de seguridad [P151-S178]. Los pasajes del SOR 2026 entregados no contienen ninguna mención sobre la imposición de una sanción específica por salir del área de competición en esta situación [P151-S178].
+- **Condiciones:** Regla general: Todas las acciones son válidas y pueden continuar sin mate si alguna parte del cuerpo de cualquiera de los atletas toca el área de competición y la acción comenzó dentro [P151-S178]. Cualquier técnica nueva aplicada cuando ambos atletas están fuera no será reconocida [P151-S178].
+- **Pasajes recuperados:** P153-S182, P151-S178, P149-S177, P167-S187, P197-S207
+
+**Brazo B** (SUCCESS, NO_CUBIERTA)
+
+- **Resumen:** La sanción por salir del área no está contenida en los pasajes, pero la técnica iniciada dentro y continuada fuera puede puntuar bajo condiciones de proximidad [P151-S178].
+- **Q1 · SIN_RESPALDO** — *¿Qué sanción recibe un atleta que sale del área de competición sin ser forzado mientras intenta una técnica?*  
+  Los pasajes entregados no contienen información sobre la sanción específica de salida de área [P151-S178].  
+  V4: SIN_RESPALDO (declarada_por_el_modelo); pasajes citados: P151-S178
+- **Q2 · SIN_RESPALDO** — *¿Puede puntuar la técnica que el atleta inició dentro del área de competición?*  
+  Los pasajes del SOR entregados no contienen respaldo suficiente para responder esta subconsulta.  
+  V4: SIN_RESPALDO (sin_frases_respaldadas); pasajes citados: —
+- **Condiciones:** Excepción a) La acción puede considerarse para puntuación si el lanzamiento continúa ininterrumpido en la proximidad del límite y no más de dos metros en el área de seguridad [P151-S178].
+- **Pasajes recuperados:** P149-S177, P151-S178, P112-S143, P154-S182, P096-S114, P198-S208
+
+### K3
+
+**Consulta:** Un entrenador da instrucciones a su atleta durante el combate fuera de las pausas, ¿qué consecuencia tiene para el entrenador? ¿afecta al resultado del atleta?
+
+**Brazo A** (SUCCESS)
+
+- **Resumen:** Si un entrenador da indicaciones durante el combate fuera de las pausas, recibe un primer aviso y, en caso de repetición, es excluido del área de competición por el resto del día [P089-S104]. Los pasajes entregados no contienen información que indique que esta sanción al entrenador afecte directamente al resultado deportivo del atleta en el combate [P089-S104].
+- **Condiciones:** Regla general: El entrenador solo puede dar instrucciones durante la pausa después de Mate! y antes de Hajime! [P089-S104]. Condición/Sanción: Si da indicaciones durante el combate recibe un primer aviso y en caso de repetición es excluido del área de competición por el resto del día [P089-S104].
+- **Pasajes recuperados:** P089-S104, P116-S154, P197-S207, P236-S259, P195-S202
+
+**Brazo B** (SUCCESS, PARCIAL)
+
+- **Resumen:** El entrenador recibe una primera advertencia al dar indicaciones fuera del intervalo entre Mate! y Hajime!, y en caso de repetición es excluido del área de competición por el resto del día según [P089-S104].
+- **Q1 · CONDICIONAL** — *¿Cuáles son las consecuencias para el entrenador cuando da instrucciones a su atleta durante el combate fuera de las pausas permitidas?*  
+  El entrenador recibe una primera advertencia si es la primera infracción y, en caso de repetición, es excluido del área de competición por el resto del día conforme a [P089-S104].  
+  V4: RESPALDADA; pasajes citados: P089-S104
+- **Q2 · SIN_RESPALDO** — *¿Afecta al resultado del atleta el hecho de que su entrenador le dé instrucciones durante el combate fuera de las pausas?*  
+  Los pasajes del SOR entregados no contienen respaldo suficiente para responder esta subconsulta.  
+  V4: SIN_RESPALDO (sin_frases_respaldadas); pasajes citados: —
+- **Condiciones:** Regla general: la labor de asesoramiento técnico solo está autorizada durante la pausa después de Mate! y antes de Hajime! [P089-S104]. Notificación: si el árbitro sanciona al entrenador, el Director de Arbitraje lo comunicará de inmediato al Director de Educación [P089-S104].
+- **Pasajes recuperados:** P089-S104, P161-S184, P116-S154, P198-S208, P137-S177, P151-S178, P058-S074
+
+### K4
+
+**Consulta:** Durante una inmovilización, uke rodea con sus piernas una pierna de tori, ¿se anuncia toketa? ¿cuántos segundos de osaekomi hacen falta para ippon?
+
+**Brazo A** (SUCCESS)
+
+- **Resumen:** Durante una inmovilización, si el cuerpo o la pierna de tori están controlados por las piernas de uke, se debe anunciar toketa [P173-S190]. Para alcanzar la puntuación de ippon por osaekomi se necesitan 20 segundos [P152-S180].
+- **Condiciones:** El deportista que aplica la técnica de osaekomi o sus variantes no debe tener su cuerpo o su pierna controlados por las piernas del oponente ni desde arriba ni desde abajo de la pierna [P173-S190].
+- **Pasajes recuperados:** P173-S190, P174-S190, P152-S180, P167-S187, P177-S193
+
+**Brazo B** (SUCCESS, COMPLETA)
+
+- **Resumen:** Sí, el árbitro debe anunciar Toketa cuando el oponente controla la pierna o cuerpo de tori con sus piernas según [P173-S190]. Para alcanzar la puntuación de Ippon en osaekomi-waza, se requiere mantener la inmovilización durante 20 segundos conforme a [P167-S187].
+- **Q1 · SI** — *Durante una inmovilización, si uke rodea con sus piernas una pierna de tori, ¿se anuncia toketa?*  
+  Sí, según [P173-S190], si el atleta que aplica la inmovilización tiene su cuerpo o pierna controlados por las piernas del adversario, el árbitro debe anunciar Toketa.  
+  V4: RESPALDADA; pasajes citados: P173-S190
+- **Q2 · SI** — *¿Cuántos segundos de osaekomi hacen falta para puntuar ippon?*  
+  Son necesarios 20 segundos de inmovilización continua tras la voz de Osaekomi para que se otorgue Ippon conforme a [P167-S187].  
+  V4: RESPALDADA; pasajes citados: P167-S187
+- **Condiciones:** Regla general: tori no debe tener su cuerpo ni su pierna o piernas controladas por las piernas de uke por arriba o por abajo; si esto ocurre tras anunciarse Osaekomi, el árbitro anunciará Toketa [P173-S190]. Excepción de continuidad: no se anuncia Toketa si el defensor hace puente sin contacto de la espalda pero el atacante mantiene el control inicial [P173-S190].
+- **Pasajes recuperados:** P173-S190, P167-S187, P175-S191, P168-S188, P191-S198, P164-S186, P177-S193
+
+### K5
+
+**Consulta:** Un judoka aplica una luxación de codo estando de pie y proyecta al oponente, ¿está permitido? ¿qué sanción corresponde? ¿cuenta la proyección como puntuación?
+
+**Brazo A** (ABSTAIN)
+
+- Modo: Abstención (la respuesta IA no superó la validación de citas SOR primarias)
+
+**Brazo B** (SUCCESS, COMPLETA)
+
+- **Resumen:** No está permitido ejecutar una luxación de codo (kansetsu-waza) en tachi-waza junto con una técnica de proyección que aumente el riesgo de lesión y prive a uke de escape, infracción que se sanciona con hansoku-make directo [P191-S198]. La proyección no concede puntuación técnica alguna al infractor y su oponente es declarado vencedor por ippon [P191-S198].
+- **Q1 · NO** — *Un judoka aplica una luxación de codo estando de pie y proyecta al oponente, ¿está permitido?*  
+  No está permitido: aplicar kansetsu-waza en tachi-waza combinado con una técnica de proyección que conlleve mayor riesgo de lesión y sin opción de escape para uke está estrictamente prohibido [P191-S198].  
+  V4: RESPALDADA; pasajes citados: P191-S198
+- **Q2 · CONDICIONAL** — *¿Qué sanción corresponde cuando un judoka aplica una luxación de codo estando de pie y proyecta al oponente?*  
+  Corresponde hansoku-make directo si la luxación en tachi-waza se ejecuta con o sin técnica de proyección generando un alto riesgo de lesión donde uke no tiene posibilidad de escapar, ejecutada con una o dos manos sobre un brazo [P191-S198].  
+  V4: RESPALDADA; pasajes citados: P191-S198
+- **Q3 · NO** — *¿Cuenta la proyección como puntuación cuando se aplica una luxación de codo estando de pie y se proyecta al oponente?*  
+  La proyección no otorga puntuación a quien la ejecuta; al sancionarse la infracción con hansoku-make, es el oponente quien gana el combate por ippon [P191-S198].  
+  V4: RESPALDADA; pasajes citados: P191-S198
+- **Condiciones:** Constituye infracción sancionada con hansoku-make cuando se aplica kansetsu-waza en tachi-waza «without a judo throwing technique or with a judo throwing technique with a higher risk of injury, where uke has no possibility to escape, performed with one or two hands on one arm» [P191-S198]. Como requisito previo imperativo, el árbitro central «must consult with the IJF Head Referee Director(s) and/or the IJF Referee Supervisor(s)» antes de otorgar el hansoku-make [P191-S198].
+- **Pasajes recuperados:** P191-S198, P184-S194, P168-S188, P159-S183, P157-S183, P149-S177
+
+## Auditoría técnica previa a la validación del Product Owner (2026-12-04)
+
+| ID | Observación | Acción |
+|---|---|---|
+| K1 Q4 | **Veredicto NO probablemente erróneo.** El Art. 15 del SOR 2026 (P168-S188) valora como **yuko** «Landing on both buttocks, close to 90 degrees to the front, 90 degrees or more to the rear (yuko and no shido)» y «Landing on one buttock». B citó solo P167 (criterios de ippon), porque la recuperación de Q4 no trajo P168. | Corregida la recuperación (ver abajo). Hay que repetir K1 con Gemini para confirmar el veredicto. |
+| K2 | El resumen conservaba «puede puntuar… [P151]» y, a la vez, Q2 quedaba en SIN_RESPALDO tras la verificación. Q1 (sanción por salir del área) no tiene respaldo en ningún brazo: no se recuperó la regla de shido. | M5 corrige la incoherencia: Q2 toma la frase verificada del resumen y K2 pasaría a PARCIAL. Lo de Q1 queda para M6, porque es de recuperación. |
+| K3 | Q2 en SIN_RESPALDO coincide con A («los pasajes no indican que afecte al resultado»). Correcto con la evidencia entregada. | Ninguna. |
+| K4 | Q1 (toketa) correcto según P173. Q2 (20 s para ippon) cita P167, que contiene «20 seconds after the announcement of Osaekomi!»; A citó P152 («a) Ippon: 20 seconds»), que es la tabla de tiempos. Ambas citas respaldan la cifra. | Ninguna. |
+| K5 | Q1 dice que una luxación de codo de pie con proyección «no está permitida» sin matiz. El pasaje (P191) sanciona con hansoku-make el kansetsu-waza en tachi-waza «without a judo throwing technique or with a judo throwing technique with a higher risk of injury, where uke has no possibility to escape». Q2 sí recoge esa condición (CONDICIONAL). | Pendiente del Product Owner: decidir si Q1 debía ser CONDICIONAL. |
+
+**Recuperación de «cae sentado» (`src/domain_lexicon.py`):**
+- el léxico ya convertía `sentado`/`glúteo(s)`/`nalga(s)` en «buttock», pero la subconsulta técnica de M1 está en inglés («uke lands sitting») y el canal principal del RRE trabaja sobre esa forma;
+- se añaden `sitting` → «sitting buttock landing» y `seated` → «seated buttock landing»;
+- con los interruptores RRE de producción, la subconsulta K1 Q4 recupera en el top-3 **P172-S189** («h) Landing on one buttock… : yuko») y **P168-S188** (lista de yuko, «Landing on both buttocks»).
+- Se probó también ampliar las entradas españolas con «buttocks … landing», y se descartó: diluía el token «buttock» y hacía perder P172 en las narrativas multi-evento (4 tests).

@@ -91,3 +91,22 @@
   - Coste: B tarda unas 2 veces más y gasta un 32 % más de tokens.
   - Defecto detectado en K2: el resumen verificado contradice un `sub_answer` en SIN_RESPALDO.
 - **Pendiente:** M5 (coherencia del resumen con `sub_answers`), M6 (recuperación del shido por salir del área), validación normativa de los veredictos por el Product Owner, y la tabla `f1.3.x` → `P038` del RRE.
+
+## 2026-12-04: cierre de calidad M0 (M5 y léxico de caída sentado)
+
+- **Rama:** `refactor/m0-limpieza-ab`.
+- **M5, `src/answer_verification.py`:**
+  - si las frases de un `sub_answer` se retiran (`sin_frases_respaldadas` o `sin_cita_pertinente`) pero el resumen verificado conserva frases que citan un pasaje pertinente asignado a esa subconsulta por la recuperación (`matched_sub_ids`), la subconsulta toma esas frases del resumen y conserva el veredicto del modelo;
+  - la cobertura queda con `source: "resumen_verificado"`;
+  - las subconsultas omitidas o declaradas SIN_RESPALDO por el modelo no cambian, y sin `matched_sub_ids` el comportamiento es el de antes.
+- **`src/domain_lexicon.py`:** `sitting` → «sitting buttock landing» y `seated` → «seated buttock landing». Las entradas españolas no cambian.
+  - Motivo: el SOR 2026 valora como yuko la caída sobre los glúteos (P168-S188, P172-S189), y la subconsulta inglesa de K1 Q4 no los recuperaba.
+  - Ampliar también las entradas españolas se descartó: hacía perder P172 en las narrativas multi-evento.
+- **Tests:**
+  - 5 de M5 en `tests/test_sub_answers_verification.py`;
+  - `test_rre_seated_landing_retrieves_yuko_article`, con los interruptores RRE de producción.
+- **Auditoría:** sección nueva en `.agents/ab_report_m0.md`, con K1 Q4 probablemente erróneo y K5 Q1 sin matiz.
+- **Pendiente:**
+  - repetir K1 (y K2) con Gemini para confirmar el veredicto con P168 (autorización aparte);
+  - M6, recuperación del shido por salir del área;
+  - validación del Product Owner.
