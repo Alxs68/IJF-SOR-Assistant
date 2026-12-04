@@ -10,7 +10,7 @@ import json
 import urllib.request
 import urllib.error
 import time
-from typing import Dict, Any, Optional, Tuple
+from typing import Callable, Dict, Any, Optional, Tuple
 
 def _load_env_fallback():
     """Safely populates environment variables from .env if present and not already set in os.environ."""
@@ -188,6 +188,45 @@ class LLMProviderError(Exception):
         self.error_type = error_type  # 'QUOTA', 'AUTH', 'NOT_FOUND', 'TEMPORARY', 'CONTENT', 'CONFIG', 'DEADLINE'
         self.retry_after = retry_after
         self.status_code = status_code
+
+
+# Espera exponencial ante HTTP 503 (sobrecarga temporal): se reintenta el MISMO modelo antes de pasar al siguiente
+# modelo o proveedor. LLM_503_BACKOFF="2,4" (segundos por reintento); "0" lo desactiva.
+DEFAULT_503_BACKOFF = (2.0, 4.0)
+_sleep = time.sleep
+
+
+def backoff_503_delays() -> Tuple[float, ...]:
+    raw = os.environ.get("LLM_503_BACKOFF", "").strip()
+    if not raw:
+        return DEFAULT_503_BACKOFF
+    try:
+        delays = tuple(float(x) for x in raw.split(",") if x.strip())
+    except ValueError:
+        return DEFAULT_503_BACKOFF
+    return tuple(d for d in delays if d > 0)
+
+
+def call_with_503_backoff(fn: Callable[[], Any], deadline: Optional[float] = None,
+                          on_retry: Optional[Callable[[int, float], None]] = None) -> Any:
+    """Ejecuta fn(); ante LLMProviderError 503 espera 2 s, 4 s... y lo reintenta. Otros errores, reintentos agotados o
+    falta de plazo para esperar y lanzar otra llamada (MIN_CALL_SECS) propagan el error para que actue la cascada."""
+    delays = backoff_503_delays()
+    attempt = 0
+    while True:
+        try:
+            return fn()
+        except LLMProviderError as e:
+            if e.status_code != 503 or attempt >= len(delays):
+                raise
+            wait = delays[attempt]
+            left = remaining_secs(deadline)
+            if left is not None and left < wait + MIN_CALL_SECS:
+                raise
+            attempt += 1
+            if on_retry:
+                on_retry(attempt, wait)
+            _sleep(wait)
 
 
 class BaseLLMClient:
@@ -444,7 +483,9 @@ class MultiProviderLLMManager:
     """
     SUPPORTED_PROVIDERS = {
         "Gemini": {
-            "models": ["gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-flash-latest", "gemini-2.5-flash", "gemini-1.5-flash", "gemini-2.5-pro", "gemini-1.5-pro"],
+            # Solo alias y modelos vigentes para claves nuevas (2026-12): 2.5-flash y la familia 1.5 se retiraron.
+            "models": ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-4-hydrogen",
+                       "gemini-3.5-flash"],
             "client_class": GeminiClient,
             "env_key": "GEMINI_API_KEY",
             "env_model": "GEMINI_MODEL"
@@ -591,20 +632,25 @@ class MultiProviderLLMManager:
             t0 = time.time()
             call = {"provider": prov, "model": client.model}
             meta["calls"].append(call)
-            timeout_kw = {}
-            if deadline is not None:
-                left = remaining_secs(deadline)
-                if left < MIN_CALL_SECS:
-                    call.update(secs=0.0, error_type="DEADLINE")
-                    meta["errors"][prov] = {"error_type": "DEADLINE", "message": "plazo global de la consulta agotado",
-                                            "status_code": None, "retry_after": None}
-                    meta["deadline_exhausted"] = True
-                    break
-                timeout_kw = {"timeout": min(float(request_timeout(prov)), left)}
+            if deadline is not None and remaining_secs(deadline) < MIN_CALL_SECS:
+                call.update(secs=0.0, error_type="DEADLINE")
+                meta["errors"][prov] = {"error_type": "DEADLINE", "message": "plazo global de la consulta agotado",
+                                        "status_code": None, "retry_after": None}
+                meta["deadline_exhausted"] = True
+                break
+
+            def _once(client=client, prov=prov):
+                # El timeout se recalcula en cada intento: la espera por 503 consume plazo.
+                timeout_kw = ({} if deadline is None
+                              else {"timeout": min(float(request_timeout(prov)), remaining_secs(deadline))})
+                if json_mode:
+                    return client.generate(prompt=prompt, system_prompt=system_prompt, json_mode=True,
+                                           **({"json_schema": json_schema} if json_schema else {}), **timeout_kw)
+                return client.generate(prompt=prompt, system_prompt=system_prompt, **timeout_kw)
+
             try:
-                text = (client.generate(prompt=prompt, system_prompt=system_prompt, json_mode=True,
-                                        **({"json_schema": json_schema} if json_schema else {}), **timeout_kw) if json_mode
-                        else client.generate(prompt=prompt, system_prompt=system_prompt, **timeout_kw))
+                text = call_with_503_backoff(_once, deadline,
+                                             on_retry=lambda n, _w, call=call: call.update(retries_503=n))
                 call["secs"] = round(time.time() - t0, 2)
                 call["finish_reason"] = getattr(client, "last_finish_reason", "STOP")
                 call["truncated"] = is_truncated(call["finish_reason"])

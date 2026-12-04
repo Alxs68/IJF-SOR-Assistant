@@ -303,3 +303,28 @@ Además, P163 (sin subconsulta asignada) y, como relacionado, P196.
 - **Recuperación:** objetivo cumplido. K5 entrega los tres pasajes que validó el Product Owner, y K1 los de yuko.
 - **Respuesta:** queda **sin confirmar** con el modelo principal; los tiempos de espera y el 402 lo impidieron.
 - **Para la luz verde:** hace falta recargar los créditos y repetir K1 y K5.
+
+## Re-verificación final de K1 y K5 tras la actualización de modelos (2026-12-04)
+
+**Cambios previos (estructurales):**
+- `src/llm_provider.py`: lista de modelos vigentes, sin `gemini-2.5-flash` ni la familia 1.5, que dan 404 a las claves nuevas. Además, ante HTTP 503 se espera 2 s y luego 4 s, reintentando el mismo modelo antes de pasar al siguiente (`call_with_503_backoff`, configurable con `LLM_503_BACKOFF`).
+- `src/ada_assistant.py`: la cascada analítica pasa a `gemini-flash-latest` → `gemini-3.5-flash-lite` → `gemini-4-hydrogen` y, como último recurso, el modelo base y Groq. El verificador V4 también usa la espera ante 503.
+- Los modelos se confirmaron con la lista de modelos de la API (sin generación).
+- Clave nueva de nivel gratuito: los 402 ya no se repiten.
+
+**Corrida (brazo B, `ADA_QUERY_DECOMPOSITION=1`, 5 s de pausa entre consultas; datos en `live_k1_k5_final.json`):**
+
+| ID | Estado | Modelo de la respuesta | Causa |
+|---|---|---|---|
+| K1 | ABSTAIN (DIG-05, DIG-06) | `gemini-3.5-flash-lite` | `gemini-flash-latest` agotó el tiempo (35 s) en el análisis y en el verificador: V4 en modo REDUCIDA y DIG completo |
+| K5 | ABSTAIN (DIG-07) | `gemini-3.5-flash-lite` | Igual que K1. Además la descomposición también agotó el tiempo (división de respaldo, sin subconsultas M8) y el modelo lite citó P255, un pasaje no entregado (la capa 1b retiró la frase) |
+
+**Recuperación:**
+- **K1:** la descomposición con el modelo funcionó, con las dimensiones M8 (Q2 gradación, Q4 control). Entrega **P168 y P172** (yuko) y **P161** (mate).
+- **K5:** con la división de respaldo, entrega P184 y P179 (Art. 18.1.2) y P254.
+
+**Conclusión:**
+- No hubo ningún 503 en esta corrida: la espera ante 503 no llegó a actuar.
+- El bloqueo es **la latencia de `gemini-flash-latest`**: con esta clave supera los 35 s de `LLM_TIMEOUT_GEMINI_SECS`. Afecta al verificador, al análisis y a la descomposición.
+- Sin verificador, el DIG completo se abstiene por diseño.
+- Las respuestas de K1 y K5 **siguen sin confirmar**; el merge sigue bloqueado.

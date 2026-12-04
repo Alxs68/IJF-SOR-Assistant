@@ -132,3 +132,14 @@
 - **Pendiente:**
   - recargar los créditos y repetir K1 y K5 antes del merge;
   - defectos conocidos: modelo lite que cita IDs no entregados (K1), capa 1c con números de enumeración (M7), shido por salir del área (M6).
+
+## 2026-12-04: modelos vigentes, espera ante 503 y re-verificación final de K1 y K5
+
+- **`src/llm_provider.py`:** lista de modelos Gemini vigentes (fuera `gemini-2.5-flash`, `gemini-1.5-flash` y `gemini-1.5-pro`) y `call_with_503_backoff` (2 s → 4 s, mismo modelo, dentro del plazo; `LLM_503_BACKOFF=0` lo desactiva).
+- **`src/ada_assistant.py`:** cascada analítica `gemini-flash-latest` → `gemini-3.5-flash-lite` → `gemini-4-hydrogen` → modelo base y Groq; espera ante 503 también en el verificador V4.
+- **Tests:** 2 adaptados y 3 nuevos en `tests/test_llm_provider.py`. pytest completo: 1149 pasan, 0 fallan.
+- **En vivo (clave nueva de nivel gratuito):** K1 y K5 **ABSTAIN**. `gemini-flash-latest` agota los 35 s en el análisis y en el verificador (V4 REDUCIDA); responde `gemini-3.5-flash-lite` y el DIG completo se abstiene (K1: DIG-05/06; K5: DIG-07). No hubo ningún 503.
+- **Pendiente para el merge:** resolver la latencia del verificador y repetir K1 y K5. Opciones, por decidir:
+  - subir `LLM_TIMEOUT_GEMINI_SECS` y el presupuesto del verificador;
+  - cambiar `ADA_VERIFIER_MODEL` a un modelo más rápido.
+

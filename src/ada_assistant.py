@@ -28,6 +28,7 @@ import contextvars
 from llm_provider import (MultiProviderLLMManager, is_truncated as _is_truncated, query_budget_secs as _query_budget_secs,
                           request_timeout as _request_timeout, remaining_secs as _remaining_secs,
                           MIN_CALL_SECS as _MIN_CALL_SECS, env_int as _env_int,
+                          call_with_503_backoff as _call_with_503_backoff,
                           QUERY_DECOMPOSITION_SCHEMA as _QUERY_DECOMPOSITION_SCHEMA,
                           ANALYSIS_SUB_ANSWERS_SCHEMA as _ANALYSIS_SUB_ANSWERS_SCHEMA,
                           SUB_ANSWER_VERDICTS as _SUB_ANSWER_VERDICTS)
@@ -306,14 +307,15 @@ class ArbitrationDecisionAssistant:
             return bool(rre_obj.enable_shadow_mode_multisource)
         return False
 
-    ANALYTICAL_GEMINI_CANDIDATES = ("gemini-flash-latest", "gemini-2.5-flash", "gemini-3.5-flash", "gemini-1.5-flash")
+    # Cascada vigente para claves nuevas (2026-12); el modelo base (flash-lite-latest) y Groq quedan como ultimo recurso.
+    ANALYTICAL_GEMINI_CANDIDATES = ("gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-4-hydrogen")
 
     def _invoke_with_adaptive_routing(
         self, prompt: str, json_mode: bool = False, json_schema: bool = False,
         analytical: bool = False, deadline: Optional[float] = None
     ) -> Tuple[Optional[str], Dict[str, Any]]:
         """Enruta consultas multi-evento hacia modelos de mayor razonamiento analitico
-        (gemini-2.5-flash / gemini-1.5-flash antes de gemini-flash-lite-latest) manteniendo
+        (ANALYTICAL_GEMINI_CANDIDATES antes de gemini-flash-lite-latest) manteniendo
         fallback automatico, sin alterar el flujo ligero de consultas simples ni la traduccion.
 
         F6: el enrutado ('analytical'), el plazo, el modelo y la politica viajan como parametros de cada llamada; el
@@ -2158,8 +2160,12 @@ class ArbitrationDecisionAssistant:
                 break
             # Reintento (F4a) solo si el veredicto se corto: doble presupuesto de salida, dentro del plazo total.
             budget = max_out if attempt == 0 else min(max_out * 2, 32768)
-            text = client.generate(prompt, json_mode=True, timeout=min(float(timeout), max(1.0, left)),
-                                   max_output_tokens_override=budget, thinking_budget_override=thinking)
+            # Ante 503 se espera y se reintenta (2 s, 4 s) dentro del mismo plazo total del verificador.
+            text = _call_with_503_backoff(
+                lambda budget=budget: client.generate(
+                    prompt, json_mode=True, timeout=min(float(timeout), max(1.0, deadline - time.time())),
+                    max_output_tokens_override=budget, thinking_budget_override=thinking),
+                deadline)
             last = dict(getattr(client, "last_usage", {}) or {})
             for k, v in last.items():
                 if isinstance(v, (int, float)):
