@@ -289,3 +289,70 @@ def test_ada_delivers_the_same_deduplicated_budgeted_bundle_to_the_generator(eng
     assert all("matched_sub_ids" in e for e in ev)
     assert len({s for e in ev for s in e["matched_sub_ids"]}) >= 2
     assert prompts and all(pid in prompts[-1] for pid in pids)
+
+
+# ---------------------------------------------------------------------------
+# M0: nodo correlativo por remision del grafo (solo estructura)
+# ---------------------------------------------------------------------------
+
+CLAUSE_HI = ("Applying the restricted action from the standing position with a higher risk of injury where the "
+             "opponent has no possibility to escape will be penalised with the heavy consequence.")
+CLAUSE_LO = ("Applying the restricted action from the standing position with a lower risk of injury where the "
+             "opponent has the possibility to escape will be penalised with the light consequence.")
+
+
+class _GraphRRE(_FakeRRE):
+    """_FakeRRE con corpus minimo y grafo: X remite al articulo Y (arista hacia su primer pasaje)."""
+
+    def __init__(self, by_query):
+        super().__init__(by_query)
+        self.passages = [
+            _p("X1", f"Heavy list. 5. a) {CLAUSE_HI} See also Article Y - list of light consequences.", "Article X", 10),
+            _p("Y0", "Article Y Light consequences. General introduction of the light consequence list.", "Article Y", 5),
+            _p("Y1", f"Light list. 29. {CLAUSE_LO}", "Article Y", 6),
+            _p("Y2", _text(200), "Article Y", 7),
+        ]
+        self.passages_by_id = {p["passage_id"]: p for p in self.passages}
+        self.graph_adj = {"X1": [{"target": "Y0", "relation": "references_article"}]}
+
+
+def test_correlated_node_is_the_parallel_clause_of_the_referenced_article():
+    eng = _GraphRRE({})
+    nodes = eng._correlated_nodes("X1")
+    assert [n["passage_id"] for n in nodes] == ["Y1"]                    # ni el encabezado Y0 ni el ajeno Y2
+    assert nodes[0]["relation"] == "correlated_reference" and nodes[0]["correlation"] >= R.CORRELATION_MIN
+    assert eng._correlated_nodes("Y1") == []                             # sin remision, sin correlativo
+    assert _FakeRRE({})._correlated_nodes("X1") == []                    # motor sin grafo: nada
+
+
+def test_balanced_fill_adds_correlated_node_before_global_and_inherits_subqueries():
+    x1 = _p("X1", f"Heavy list. 5. a) {CLAUSE_HI} See also Article Y - list.", "Article X", 10)
+    eng = _GraphRRE({"s1": [x1], "s2": [_p("B", _text(100), "Article 2", 2)]})
+    base = {"status": "SUCCESS", "evidence": [_p("G", _text(300), "Article 9", 9)], "related_passages": []}
+    res = eng._retrieve_balanced_subqueries(base, ["s1", "s2"], ["d1", "d2"], sub_ids=["Q1", "Q2"],
+                                            per_sub_k=2, total=4)
+    ids = [e["passage_id"] for e in res["evidence"]]
+    assert ids == ["X1", "B", "Y1", "G"]
+    y1 = res["evidence"][2]
+    assert y1["correlated_from"] == "X1" and y1["matched_sub_ids"] == ["Q1"]
+    assert res["multi_event"]["coverage"]["Q1"] == ["X1", "Y1"]
+
+
+def test_correlated_node_never_exceeds_the_budget():
+    x1 = _p("X1", f"Heavy list. 5. a) {CLAUSE_HI} See also Article Y - list.", "Article X", 10)
+    eng = _GraphRRE({"s1": [x1], "s2": [_p("B", _text(100), "Article 2", 2)]})
+    base = {"status": "SUCCESS", "evidence": [], "related_passages": []}
+    res = eng._retrieve_balanced_subqueries(base, ["s1", "s2"], ["d1", "d2"], sub_ids=["Q1", "Q2"],
+                                            per_sub_k=1, total=2)
+    assert [e["passage_id"] for e in res["evidence"]] == ["X1", "B"]
+
+
+def test_correlation_components_contain_no_hardcoded_sor_rules():
+    import inspect
+    import re
+    forbidden = [r"SOR-2026-08-P\d+", r"\bArt(?:icle|\.|iculo)\s*\d+", r"\bpage\s*==\s*\d+",
+                 r"\b(?:ippon|waza-ari|yuko|shido|hansoku-make|osaekomi|toketa|matte|mate|kansetsu|shime)\b"]
+    for fn in (R.ReasoningRetrievalEngine._correlated_nodes, R.ReasoningRetrievalEngine._article_passages):
+        src = inspect.getsource(fn)
+        for pat in forbidden:
+            assert not re.search(pat, src, re.IGNORECASE), (pat, fn.__qualname__)

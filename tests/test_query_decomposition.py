@@ -298,3 +298,26 @@ def test_decomposition_is_computed_once_per_query(engine, monkeypatch):
     ada._analyze_situation_core(QUERY, top_k=5, decomposition_state=state)
     ada._analyze_situation_core(QUERY, top_k=5, decomposition_state=state)   # re-ensamblado
     assert calls["decomp"] == 1 and state["value"]["source"] == "llm"
+
+
+def test_decision_dimensions_rule_is_generic():
+    """Regla 12: control del combate y gradacion de la consecuencia, sin tecnicas, sanciones ni articulos."""
+    import re
+    prompt = QD.build_prompt("<consulta>", 6)
+    rule = prompt.split("12. Decision dimensions:", 1)[1].split("Output ONLY", 1)[0].lower()
+    assert "referee's control of the contest" in rule and "graduation of the consequence" in rule
+    assert "implicit sub-question" in rule
+    for pat in (r"\bmate\b", r"\bkansetsu", r"\bshime", r"\bshido\b", r"\bhansoku", r"\bart(?:icle|\.)\s*\d",
+                r"\bpage\s*\d", r"sor-2026"):
+        assert not re.search(pat, rule), pat
+
+
+def test_html_entities_from_the_model_are_decoded():
+    subs = [_sub(1, "&iquest;Est&aacute; permitido el agarre?", "Is the grip &amp; hold allowed?"),
+            _sub(2, "&iquest;Qu&eacute; consecuencia tiene?", "What is the consequence?")]
+    d = QD.parse_and_validate(_payload(subs, "Is the grip &amp; hold allowed and what is the consequence?"),
+                              "¿Está permitido el agarre? ¿Qué consecuencia tiene?")
+    q1, q2 = d["sub_queries"]
+    assert q1["question_es"] == "¿Está permitido el agarre?" and q1["source_span"] == "¿Está permitido el agarre?"
+    assert q1["technical_en"] == "Is the grip & hold allowed?" and q2["question_es"] == "¿Qué consecuencia tiene?"
+    assert d["search_query_en"] == "Is the grip & hold allowed and what is the consequence?"

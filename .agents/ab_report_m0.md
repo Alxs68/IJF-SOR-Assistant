@@ -261,3 +261,45 @@ Además, P163 (sin subconsulta asignada) y, como relacionado, P196.
 
 - **Conclusión K2:** la incoherencia desaparece, pero **M5 no se activó en esta pasada**, porque la frase de Q2 se verificó directamente (no hay `source: resumen_verificado`). El mecanismo M5 solo está comprobado con los 5 tests deterministas.
 - Q1 sigue sin respaldo, porque no se recupera la regla de shido por salir del área (M6).
+
+## M8: dimensiones de decisión y nodo correlativo; prueba en vivo de K1, K2 y K5 (2026-12-04)
+
+### Validación normativa del Product Owner (K5)
+
+- La luxación de pie **está prohibida siempre**. Lo que depende del caso es la consecuencia:
+  - riesgo mínimo (uke puede escapar o evitarla): sanción leve;
+  - riesgo alto o posibilidad de lesión (incluida la proyección): sanción grave;
+  - además, el árbitro debe **detener el combate de inmediato** en cuanto ve el intento.
+- La seguridad del competidor va primero.
+- El SOR recoge los tres criterios en pasajes distintos:
+  - P161-S184: detención inmediata ante el intento;
+  - P187-S194: gradación de menor riesgo;
+  - P191-S198: gradación de mayor riesgo.
+- En la A/B, la recuperación solo había entregado P191.
+
+### Cambios (estructurales, sin artículos, sanciones ni técnicas en el código o el prompt)
+
+- **`src/query_decomposition.py`:**
+  - nueva regla 12 del prompt: cuando la consulta evalúa la validez, la prohibición o la consecuencia de una acción en combate, se cubren como subconsultas propias, implícitas si el usuario no las pidió, (a) el control del combate por el árbitro (continuar o detener) y (b) la gradación de la consecuencia (severidad, riesgo, atenuantes y agravantes);
+  - se decodifican las entidades HTML que a veces devuelve el modelo (`&iquest;Est&aacute;…`).
+- **`src/rre_engine.py`:** `_correlated_nodes` sigue cada remisión explícita del grafo hasta el artículo citado y elige el apartado paralelo. Es el pasaje con una frase similar (≥ 0.5) a la frase que remite, es decir, la misma conducta con otra gradación.
+  - Con presupuesto sobrante, el reparto equilibrado lo añade antes del relleno global, y el pasaje hereda las subconsultas de su origen.
+  - Ejemplo en el corpus: P191 ↔ P187, similitud 0.886.
+
+### Resultado en vivo (brazo B, `ADA_QUERY_DECOMPOSITION=1`; datos en `live_k1_k2_k5.json`)
+
+**Incidencias del proveedor en esta corrida:**
+- `gemini-flash-latest` agotó el tiempo en K1 y K2, que respondieron con `gemini-flash-lite-latest`;
+- en K5, el verificador V4 agotó el tiempo (35 s): modo REDUCIDA y DIG completo;
+- la repetición de K1 y K5 falló con **HTTP 402, créditos prepago de Gemini agotados**, sin ninguna llamada; esos resultados se descartaron.
+
+| ID | Estado | Recuperación | Respuesta |
+|---|---|---|---|
+| K1 | PARCIAL (lite) | Q3/Q4 → **P172 y P168** (yuko); P161 también entra | Q1 SI, Q2 SI [P151]; **Q3 y Q4 SIN_RESPALDO**: el modelo lite citó P171, un pasaje no entregado, en lugar de P172, y la capa 1b retiró la frase. El texto retirado decía «recibe yuko». |
+| K2 | PARCIAL (lite) | La dimensión de control (Q2, implícita) recupera **P160-S184** (excepciones al mate en el límite, «no more than two metres») | Q1 SIN_RESPALDO (sanción por salir: sigue sin recuperarse); **Q2 SI** (no mate hasta 2 m) [P160]; Q3 SI [P151] |
+| K5 | ABSTAIN (verificador agotó el tiempo) | Las 5 subconsultas (3 explícitas, más control y gradación) recuperan **P191, P187 (correlativo) y P161** | Sin respuesta visible: el DIG completo falló DIG-06/07 en modo REDUCIDA |
+
+**Conclusión:**
+- **Recuperación:** objetivo cumplido. K5 entrega los tres pasajes que validó el Product Owner, y K1 los de yuko.
+- **Respuesta:** queda **sin confirmar** con el modelo principal; los tiempos de espera y el 402 lo impidieron.
+- **Para la luz verde:** hace falta recargar los créditos y repetir K1 y K5.

@@ -20,5 +20,7 @@ Orden aprobado por el Product Owner (2026-12-04): M1 → M2 → M3 → M4 → M0
 - [x] **M5.** Coherencia entre el resumen y `sub_answers` en V4 (caso K2), en `src/answer_verification.py`. Además, `sitting`/`seated` → «buttock landing» (yuko, Art. 15), en `src/domain_lexicon.py`.
 - [x] **Re-verificación K1 y K2 con Gemini.** K1 Q4 = yuko (CONDICIONAL, cita P168); K2 PARCIAL (Q2 SI, sin necesitar M5).
 - [ ] **M7 (propuesta).** Falso positivo de la capa 1c de V4: los números de enumeración («4)», «Estado 4») se toman por cifras sin respaldo.
+- [x] **M8.** Dimensiones de decisión (control del combate y gradación) en la descomposición, y nodo correlativo por remisión del grafo. Recuperación de K5 y K1 confirmada en vivo.
+- [ ] **Re-verificación final K1 y K5 con Gemini.** Bloqueada por HTTP 402 (créditos agotados); requisito para el merge a `main`.
 - [ ] **M6 (propuesta).** Recuperación de la regla de shido por salir del área de combate (K2 Q1, falla en A y en B).
 - [ ] **Deuda pendiente.** Tabla fija de figuras `f1.3.x` → pasajes `P038` en `rre_engine.py` (~l.1570). Lista de palabras clave en español para detectar el idioma en `_translate_to_technical_english`.

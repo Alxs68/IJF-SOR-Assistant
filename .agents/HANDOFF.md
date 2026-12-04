@@ -118,3 +118,17 @@
 - **K2:** PARCIAL. Q2 = SI, respaldada directamente; Q1 = SIN_RESPALDO, declarada por el modelo. M5 no llegó a activarse en la ejecución real; queda cubierto por los tests.
 - **Defecto nuevo:** la capa 1c de V4 retira frases que empiezan por un número de enumeración («4)», «Estado 4») como si fueran «cifras sin respaldo».
 - **Pendiente:** corregir el falso positivo de la capa 1c, M6 (shido por salir del área) y la validación del Product Owner (condición de los 2 m con el yuko; K5 Q1).
+
+## 2026-12-04: M8, dimensiones de decisión y nodo correlativo (estructural)
+
+- **Validación del Product Owner (K5):** la luxación de pie está prohibida siempre; la consecuencia se gradúa por riesgo (escape posible o no) y el árbitro detiene el combate de inmediato. El SOR lo recoge en P161, P187 y P191.
+- **`src/query_decomposition.py`:** regla 12 del prompt (control del combate y gradación de la consecuencia, como subconsultas implícitas) y decodificación de entidades HTML del modelo.
+- **`src/rre_engine.py`:** `_correlated_nodes`, apartado paralelo del artículo citado por una remisión del grafo, con similitud de frase ≥ 0.5. El reparto equilibrado lo añade en las plazas sobrantes, antes del relleno global, con `correlated_from` y las subconsultas de su origen. Sin IDs, artículos ni sanciones en el código; hay test de cero hardcodeo.
+- **Tests nuevos:** 4 en `tests/test_multi_event_budget.py` y 2 en `tests/test_query_decomposition.py`.
+- **R@5 en DEV:** 0.806.
+- **En vivo:** la recuperación queda confirmada (K5 trae P191, P187 y P161; K1 trae P172 y P168).
+  - Respuestas degradadas por el proveedor: tiempo agotado en `gemini-flash-latest` (respuestas con lite) y en el verificador de K5.
+  - Después, **HTTP 402: créditos de Gemini agotados**.
+- **Pendiente:**
+  - recargar los créditos y repetir K1 y K5 antes del merge;
+  - defectos conocidos: modelo lite que cita IDs no entregados (K1), capa 1c con números de enumeración (M7), shido por salir del área (M6).

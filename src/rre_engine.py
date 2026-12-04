@@ -240,6 +240,9 @@ MULTI_EVENT_K_MIN = 2           # minimo por subconsulta
 MULTI_EVENT_HARD_CAP = 12       # tope duro de pasajes entregados al generador y al verificador
 MULTI_EVENT_MAX_WORKERS = 3     # hilos de recuperacion (limite de RAM de produccion)
 DEDUP_SIMILARITY = 0.85         # similitud textual a partir de la cual dos pasajes son el mismo
+CORRELATION_MIN = 0.5           # parecido minimo entre el apartado que remite y su apartado paralelo
+CORRELATION_MIN_TOKENS = 8      # frases mas cortas (encabezados, numeraciones) no cuentan para la correlacion
+_CORR_SENT_SPLIT = re.compile(r"(?<=[.;])\s+")
 _DEDUP_TOKEN_RE = re.compile(r"\w+", re.UNICODE)
 
 
@@ -1129,6 +1132,67 @@ class ReasoningRetrievalEngine:
                     texts.add(text)
             cache[anchor] = pids
         return cache[anchor]
+
+    def _article_passages(self, article_id):
+        """Pasajes del corpus con ese article_id (cacheado)."""
+        cache = self.__dict__.setdefault("_article_passages_cache", None)
+        if cache is None:
+            cache = {}
+            for p in getattr(self, "passages", None) or []:
+                cache.setdefault(str(p.get("article_id") or "").strip().lower(), []).append(p)
+            self._article_passages_cache = cache
+        return cache.get(str(article_id or "").strip().lower(), [])
+
+    def _correlated_nodes(self, pid):
+        """Nodos correlativos de un pasaje, solo por estructura (sin identificadores ni articulos fijos): por cada
+        remision explicita del grafo (graph_adj), el apartado del pasaje que remite (la frase que menciona el articulo
+        citado, sin la mencion, y la frase anterior) se compara frase a frase con los pasajes del articulo citado; se
+        eligen los que tienen una frase paralela (text_similarity >= CORRELATION_MIN): la misma conducta con otra
+        gradacion o condicion. Registros con formato de evidencia, del mas parecido al menos; cacheado por pasaje."""
+        cache = self.__dict__.setdefault("_correlated_cache", {})
+        if pid in cache:
+            return cache[pid]
+        by_id, adj = getattr(self, "passages_by_id", None) or {}, getattr(self, "graph_adj", None) or {}
+        src = by_id.get(pid) or {}
+        sents = [s for s in _CORR_SENT_SPLIT.split(" ".join(str(src.get("text_original") or "").split())) if s]
+        scores: Dict[str, float] = {}
+        for nb in adj.get(pid, []):
+            art = str((by_id.get(nb.get("target")) or {}).get("article_id") or "").strip()
+            if not art:
+                continue
+            mention = re.compile(rf"(?<![\w.]){re.escape(art)}(?!\w|\.\d)", re.IGNORECASE)
+            ctx = []
+            for i, s in enumerate(sents):
+                if mention.search(s):
+                    for c in (sents[i - 1] if i else "", mention.sub(" ", s)):
+                        toks = set(_DEDUP_TOKEN_RE.findall(c.lower()))
+                        if len(toks) >= CORRELATION_MIN_TOKENS:
+                            ctx.append(toks)
+            if not ctx:
+                continue
+            for p in self._article_passages(art):
+                cpid = p.get("passage_id")
+                if not cpid or cpid == pid:
+                    continue
+                best = 0.0
+                for t in _CORR_SENT_SPLIT.split(" ".join(str(p.get("text_original") or "").split())):
+                    tt = set(_DEDUP_TOKEN_RE.findall(t.lower()))
+                    if len(tt) >= CORRELATION_MIN_TOKENS:
+                        best = max([best] + [text_similarity(c, tt) for c in ctx])
+                if best >= CORRELATION_MIN and best > scores.get(cpid, 0.0):
+                    scores[cpid] = best
+        out = []
+        for cpid, sim in sorted(scores.items(), key=lambda x: x[1], reverse=True):
+            p = by_id[cpid]
+            url = f"{p.get('source_url', '')}#page={p.get('pdf_page_index')}"
+            out.append({"passage_id": cpid, "article_id": p.get("article_id"), "page": p.get("pdf_page_index"),
+                        "title": p.get("heading_path", [""])[0] if p.get("heading_path") else f"Articulo {p.get('article_id')}",
+                        "score": 0.0, "source_url": url, "text_original": p.get("text_original", ""),
+                        "is_seed": False, "is_stitched": False, "relation": "correlated_reference",
+                        "correlation": round(sim, 3),
+                        "source_spans": [{"kun": cpid, "page": p.get("pdf_page_index"), "url": url}]})
+        cache[pid] = out
+        return out
 
     def _boost_anchor(self, scores, anchor, bonus, inject=None):
         """Suma 'bonus' a los pasajes del ancla ya candidatos; con 'inject', incorpora tambien los que faltan."""
@@ -2072,7 +2136,18 @@ class ReasoningRetrievalEngine:
                         break
             if not progressed:
                 break
-        # Plazas sobrantes: evidencia de la consulta global, en su orden.
+        # Plazas sobrantes (1): nodo correlativo de cada pasaje seleccionado (remision explicita del grafo hacia el
+        # apartado paralelo del articulo citado), heredando las subconsultas de su pasaje de origen.
+        correlated_from: Dict[str, str] = {}
+        for src_pid in list(dedup.order):
+            if len(dedup.order) >= total:
+                break
+            for node in self._correlated_nodes(src_pid):
+                if len(dedup.order) >= total:
+                    break
+                if _take(node, None):
+                    correlated_from[node["passage_id"]] = src_pid
+        # Plazas sobrantes (2): evidencia de la consulta global, en su orden.
         for item in base_res.get("evidence") or []:
             if len(dedup.order) >= total:
                 break
@@ -2086,9 +2161,15 @@ class ReasoningRetrievalEngine:
                 dup, _rule = dedup.duplicate_of(item)
                 if dup is not None and ids[i] not in matched[dup]:
                     matched[dup].append(ids[i])
+        for pid, src_pid in correlated_from.items():
+            for sid in matched.get(src_pid, []):
+                if sid not in matched[pid]:
+                    matched[pid].append(sid)
         merged_evidence = []
         for pid in dedup.order:
             rec = ev_by_pid[pid]
+            if pid in correlated_from:
+                rec["correlated_from"] = correlated_from[pid]
             rec["matched_sub_ids"] = list(matched[pid])
             rec["matched_subqueries"] = [ids.index(s) for s in matched[pid]]
             merged_evidence.append(rec)
