@@ -16,4 +16,7 @@ Orden aprobado por el Product Owner (2026-12-04): M1 → M2 → M3 → M4 → M0
   - trazabilidad en un `st.expander` cerrado;
   - píldoras y `📄 Pág. N` intactos;
   - "Article X" → "Artículo X" en español.
-- [ ] **M0. Limpieza de hardcodeo.** Quitar las equivalencias fijas del prompt de traducción, el diccionario local de la traducción y la regla P168/P169 de `rre_engine.py`. Medir R@5 en DEV y una A/B solo con Gemini (autorización aparte).
+- [x] **M0. Limpieza de hardcodeo y A/B con Gemini.** `src/rre_engine.py`, `src/ada_assistant.py`, `src/normative_ontology.py`. Rama `refactor/m0-limpieza-ab`. R@5 DEV 0.806. A/B en `.agents/ab_report_m0.md`.
+- [ ] **M5 (propuesta).** Coherencia entre el resumen y `sub_answers` en V4: una frase respaldada en el resumen no debe dejar la subconsulta en SIN_RESPALDO (caso K2).
+- [ ] **M6 (propuesta).** Recuperación de la regla de shido por salir del área de combate (K2 Q1, falla en A y en B).
+- [ ] **Deuda pendiente.** Tabla fija de figuras `f1.3.x` → pasajes `P038` en `rre_engine.py` (~l.1570). Lista de palabras clave en español para detectar el idioma en `_translate_to_technical_english`.

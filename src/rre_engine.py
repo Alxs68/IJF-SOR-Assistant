@@ -1627,14 +1627,13 @@ class ReasoningRetrievalEngine:
             if ref_analysis.get("intent_type") != "NONE":
                 rrf_scores = RefereeCommandDisambiguator.apply_disambiguation(rrf_scores, self.passages_by_id, ref_analysis)
 
-        # Phase 3: Lateral scoring alignment (Article 15 Waza-ari / Yuko)
+        # Phase 3: valoracion de caidas laterales -> ancla estructural F5 (articulo de waza-ari/yuko con los criterios
+        # de caida de lado y grados; normative_ontology.TOPIC_ANCHORS), nunca identificadores de pasaje.
         if self.enable_semantic_ranker:
             clean_q = query.lower()
             is_lateral_scoring = any(w in clean_q for w in ["costado", "perpendicular", "lateral", "90"]) and any(w in clean_q for w in ["puntuacion", "puntuación", "score", "valoracion", "valora", "cae", "caida"])
             if is_lateral_scoring:
-                for pid in ("SOR-2026-08-P168-S188", "SOR-2026-08-P169-S188"):
-                    if pid in self.passages_by_id:
-                        rrf_scores[pid] = rrf_scores.get(pid, 0.0) + 0.12
+                self._boost_anchor(rrf_scores, "lateral_landing_score", 0.12, inject=0.0)
 
         # Phase 3: Normative Semantic Ranker (if enabled)
         if self.enable_semantic_ranker:

@@ -633,24 +633,12 @@ class ArbitrationDecisionAssistant:
                "Translate the following judo inquiry from Spanish into concise, precise technical English for retrieval against the official IJF Sport and Organisation Rules (SOR 2026).\n")
             +
             "CRITICAL RULES:\n"
-            "1. Strictly preserve all official Japanese judo terminology exactly as spelled (e.g. Ippon, Waza-ari, Shido, Hansoku-make, Osaekomi, Tori, Uke, Tatami, Matte, Hajime, Shime-waza, Kansetsu-waza, Toketa, Seoi-nage, Reverse seoi-nage, etc.).\n"
-            "2. Map colloquial, descriptive, or informal actions to official IJF SOR normative phrases:\n"
-            "   - insult / insulta / ofensa verbal -> derogatory remarks, calls or gestures to opponent or referee\n"
-            "   - agredir / agresión física / golpe -> action against the spirit of judo, deliberate action causing injury\n"
-            "   - falta de respeto / conducta antideportiva -> acts against the spirit of judo\n"
-            "   - cadetes reverse seoi-nage -> cadet reverse seoi-nage\n"
-            "   - defensa con la cabeza -> head defence uke\n"
-            "   - mano/brazo/pie/pierna en la cara o rostro del oponente -> put hand arm foot or leg directly on opponent face\n"
-            "   - entrenador / coach vestimenta / dress code -> coaches' dress code\n"
-            "   - veteranos / master / categoría de edad -> regulations for veterans age divisions contest duration category combining\n"
-            "   - antidopaje / control dopaje -> medical and anti-doping handbook doping control selection procedure\n"
-            "   - accion simultanea / ambos caen / ataque simultaneo -> simultaneous action both athletes fall tatami\n"
-            "   - saludo / saludo equipos / equipos mixtos / reverencia -> bowing ceremony team competition mixed team encounter rei otagai-ni technical table\n"
-            "   - tiempo de tolerancia / presentarse en el tatami / comparecer / incomparecencia -> failure to appear\n"
-            "   - disciplinario / comite disciplinario -> IJF Disciplinary Committee Disciplinary Code sports integrity betting sanctions\n"
+            "1. Strictly preserve every official Japanese judo term exactly as the user spelled it.\n"
+            "2. Express colloquial, descriptive or informal wording with the normative vocabulary an official rulebook "
+            "would use for the same action, actor or situation, without changing what is asked.\n"
             "3. Translate terminology only: do NOT add penalties, scores, outcomes, article numbers or numeric values that are not present in the user query.\n"
             "4. Output ONLY the translated technical English query without any explanation, markdown formatting, quotes, or trailing notes.\n"
-            + ("5. Faithful translation: apart from the mappings in rule 2, do not add words or concepts that are not in the query "
+            + ("5. Faithful translation: apart from the wording of rule 2, do not add words or concepts that are not in the query "
                "(no other sports, systems, bodies, procedures or judo topics). If the query is not about judo, translate it literally.\n"
                if any_lang else "")
             # ADA_TRANSLATE_FAITHFUL=1: la traduccion se usa para recuperar y para verificar la pertinencia (DIG-05);
@@ -690,10 +678,10 @@ class ArbitrationDecisionAssistant:
         except Exception:
             pass
 
-        # Robust offline deterministic dictionary projection fallback.
+        # Proyeccion local sin modelo: solo el lexico central (domain_lexicon.SPANISH_TO_ENGLISH_SYNONYMS, via el
+        # RRE); las palabras sin entrada se conservan tal cual. Se descartan solo palabras funcionales del espanol.
         # Phase 6 (C2): tokens are read with accented letters intact (\w is Unicode-aware) so that words
-        # such as "cómo" or "dimensión" are not split into fragments, and only pure Spanish function words
-        # are dropped. No word carries normative meaning here; content words are kept as before.
+        # such as "cómo" or "dimensión" are not split into fragments.
         spanish_function_words = {
             "como", "cual", "cuales", "cuando", "donde", "que", "quien", "quienes", "cuanto", "cuantos",
             "lo", "le", "les", "me", "nos", "pero", "sobre", "hasta", "durante", "desde", "hacia",
@@ -707,16 +695,6 @@ class ArbitrationDecisionAssistant:
                 continue
             if clean_w in self.rre.SPANISH_TO_ENGLISH_SYNONYMS:
                 proj_parts.append(self.rre.SPANISH_TO_ENGLISH_SYNONYMS[clean_w])
-            elif clean_w in {"saludo", "saludos", "saludar"}:
-                proj_parts.append("bowing bow ceremony rei otagai-ni")
-            elif clean_w in {"equipos", "equipo"}:
-                proj_parts.append("team teams")
-            elif clean_w in {"mixtos", "mixto", "mixtas", "mixta"}:
-                proj_parts.append("mixed")
-            elif clean_w in {"tolerancia"}:
-                proj_parts.append("tolerance")
-            elif clean_w in {"presentarse", "presenta", "comparecer", "comparecencia"}:
-                proj_parts.append("appear appearance failure to appear")
             elif clean_w not in {"en", "la", "de", "del", "por", "para", "con", "el", "los", "las", "un", "una", "al", "es", "son", "se", "su", "sus", "cual", "que"}:
                 proj_parts.append(clean_w)
         if proj_parts:

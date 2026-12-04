@@ -74,3 +74,20 @@
 - **Tests nuevos:** `tests/test_m4_presentation.py` (10), entre ellos un AppTest de las píldoras dentro del desplegable y la comprobación de que el diff no toca voz, PWA ni barra lateral.
 - **Sin comprobar:** la vista en un navegador con una respuesta real de Gemini.
 - **Siguiente paso:** M0, limpieza del hardcodeo, R@5 en DEV y A/B solo con Gemini (autorización aparte).
+
+## 2026-12-04: M0 cerrada
+
+- **Rama:** `refactor/m0-limpieza-ab`, creada desde M4.
+- **`src/rre_engine.py`:** la regla de caída lateral ya no apunta a `P168-S188`/`P169-S188`. Usa el ancla estructural F5 `lateral_landing_score` (`normative_ontology.TOPIC_ANCHORS`: `Article 15` con «side» y «degree» en el texto), mediante `_boost_anchor(..., 0.12, inject=0.0)`. Resuelve a los mismos 2 pasajes, así que el comportamiento no cambia. Retirarla sin más hacía fallar TC04 (Art. 14 en lugar del Art. 15).
+- **`src/ada_assistant.py`:**
+  - el prompt de traducción ya no lleva la lista de equivalencias por tema ni la lista de términos japoneses de ejemplo; quedan dos reglas genéricas (conservar los términos japoneses y usar vocabulario normativo);
+  - la proyección local sin modelo usa solo `domain_lexicon.SPANISH_TO_ENGLISH_SYNONYMS`; las ramas propias eran código muerto, porque el léxico ya cubría esas palabras.
+- **Tests:**
+  - `test_translation_glossary_does_not_attach_outcomes_to_situations` exigía el glosario fijo; se sustituye por `test_translation_prompt_has_no_fixed_glossary_nor_outcomes`;
+  - nuevo `test_rre_has_no_fixed_lateral_scoring_passages`.
+- **R@5 en DEV:** 0.806, igual que la referencia.
+- **A/B con Gemini (autorizada):** detalles en `.agents/ab_report_m0.md`.
+  - Éxito: B 5/5, A 4/5. B responde 10 de 13 subconsultas con respaldo. K1 sale COMPLETA, con las 4 subconsultas respaldadas.
+  - Coste: B tarda unas 2 veces más y gasta un 32 % más de tokens.
+  - Defecto detectado en K2: el resumen verificado contradice un `sub_answer` en SIN_RESPALDO.
+- **Pendiente:** M5 (coherencia del resumen con `sub_answers`), M6 (recuperación del shido por salir del área), validación normativa de los veredictos por el Product Owner, y la tabla `f1.3.x` → `P038` del RRE.
