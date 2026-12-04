@@ -28,7 +28,9 @@ import contextvars
 from llm_provider import (MultiProviderLLMManager, is_truncated as _is_truncated, query_budget_secs as _query_budget_secs,
                           request_timeout as _request_timeout, remaining_secs as _remaining_secs,
                           MIN_CALL_SECS as _MIN_CALL_SECS, env_int as _env_int,
-                          QUERY_DECOMPOSITION_SCHEMA as _QUERY_DECOMPOSITION_SCHEMA)
+                          QUERY_DECOMPOSITION_SCHEMA as _QUERY_DECOMPOSITION_SCHEMA,
+                          ANALYSIS_SUB_ANSWERS_SCHEMA as _ANALYSIS_SUB_ANSWERS_SCHEMA,
+                          SUB_ANSWER_VERDICTS as _SUB_ANSWER_VERDICTS)
 import query_decomposition as _qd
 # F4a: presupuesto y plazos PROPIOS del verificador V4 (su veredicto JSON juzga cada frase; un veredicto cortado deja
 # frases sin juicio y la verificacion cae al modo REDUCIDA). Ajustables por entorno.
@@ -88,8 +90,9 @@ def _with_compact_directive(prompt):
     return text[:i] + COMPACT_RETRY_DIRECTIVE + "\n" + text[i:]
 
 
-def contract_problems(text):
-    """Lista de incumplimientos de FORMATO del contrato (vacia si es valido). No juzga el contenido."""
+def contract_problems(text, expected_sub_ids=()):
+    """Lista de incumplimientos de FORMATO del contrato (vacia si es valido). No juzga el contenido.
+    expected_sub_ids (M3): ids de las subconsultas; 'sub_answers' debe tener exactamente una entrada valida por id."""
     obj = _parse_answer(text)
     if not isinstance(obj, dict):
         return ["json_invalido"]
@@ -99,7 +102,70 @@ def contract_problems(text):
     for i, q in enumerate(obj.get("evidence_quotes") or []):
         if not isinstance(q, dict) or not all(isinstance(q.get(f), str) for f in ("passage_id", "quote")):
             probs.append(f"cita_mal_formada:{i}")
+    if expected_sub_ids:
+        probs += sub_answer_problems(obj, expected_sub_ids)
     return probs
+
+
+# M3: subconsultas de la descomposicion previa (ADA_QUERY_DECOMPOSITION=1). El prompt las lista con sus ids tras esta
+# marca; la llamada de analisis las lee de ahi para exigir 'sub_answers' (esquema y contrato) sin cambiar su firma.
+SUB_ANSWERS_MARKER = "SUBCONSULTAS OBLIGATORIAS (ids:"
+_SUB_IDS_RE = re.compile(re.escape(SUB_ANSWERS_MARKER) + r"\s*([^)]*)\)")
+
+
+def expected_sub_ids(prompt):
+    m = _SUB_IDS_RE.search(prompt or "")
+    return [x.strip() for x in m.group(1).split(",") if x.strip()] if m else []
+
+
+def sub_answer_problems(obj, expected_ids):
+    """'sub_answers' cubre el 100 % de las subconsultas: una entrada por id esperado, con veredicto valido y texto."""
+    items = obj.get("sub_answers")
+    if not isinstance(items, list):
+        return ["falta:sub_answers" if items is None else "tipo:sub_answers"]
+    probs, seen = [], set()
+    for i, it in enumerate(items):
+        if not isinstance(it, dict) or not isinstance(it.get("id"), str) or not isinstance(it.get("answer"), str):
+            probs.append(f"sub_answer_mal_formada:{i}")
+            continue
+        sid = it["id"].strip()
+        if sid not in expected_ids:
+            probs.append(f"sub_answer_desconocida:{sid}")
+        elif sid in seen:
+            probs.append(f"sub_answer_duplicada:{sid}")
+        if str(it.get("verdict") or "").strip().upper() not in _SUB_ANSWER_VERDICTS:
+            probs.append(f"sub_answer_veredicto:{sid}")
+        if not it["answer"].strip():
+            probs.append(f"sub_answer_vacia:{sid}")
+        seen.add(sid)
+    probs += [f"falta_sub_answer:{sid}" for sid in expected_ids if sid not in seen]
+    return probs
+
+
+def sub_answers_prompt(sub_queries):
+    """Bloque del prompt con las subconsultas y las reglas de 'sub_answers' (solo estructura: sin casos)."""
+    ids = [s["id"] for s in sub_queries]
+    lines = "\n".join(f"- {s['id']}: {s.get('question_es') or s.get('technical_en')}" for s in sub_queries)
+    return (
+        f"{SUB_ANSWERS_MARKER} {', '.join(ids)}):\n{lines}\n"
+        "Reglas de 'sub_answers': (a) una entrada por CADA id anterior, en el mismo orden, sin omitir ninguna ni añadir "
+        "otras; (b) verdict: SI o NO si los pasajes lo resuelven; CONDICIONAL si depende de una condición que los "
+        "pasajes establecen (indícala); SIN_RESPALDO si los pasajes entregados no contienen la regla necesaria (entonces "
+        "'answer' indica qué falta, sin cifras ni reglas); (c) 'answer': 1 o 2 frases que aplican la norma al caso, con "
+        "el identificador [SOR-...] del pasaje que la respalda y su fragmento literal en evidence_quotes; no reproduzcas "
+        "ni expliques el contenido del artículo; (d) una subconsulta SIN_RESPALDO no impide responder las demás: "
+        "answerability = RESPALDADA si al menos una subconsulta está respaldada.\n"
+    )
+
+
+SUB_SUMMARY_TEXT = ('  "summary": "VEREDICTO UNIFICADO: en 1 a 3 frases, la resolución directa del caso que cruza las '
+                    'respuestas de TODAS las subconsultas (Sí/No y sus condiciones), con el identificador '
+                    '[SOR-2026-08-Pxxx-Sxxx] de cada regla aplicada. No repitas ni desarrolles el contenido de los '
+                    'artículos: aplícalos al caso. Si alguna subconsulta quedó SIN_RESPALDO, dilo en una frase. '
+                    'PROHIBIDO iniciar con introducciones, saludos o frases meta.",\n')
+SUB_ANSWERS_KEY_TEXT = ('  "sub_answers": [{"id": "Q1", "verdict": "SI | NO | CONDICIONAL | SIN_RESPALDO", '
+                        '"answer": "respuesta directa a esa subconsulta aplicada al caso, con el identificador '
+                        '[SOR-...] del pasaje que la respalda"}],\n')
 # Respuesta unica y validacion integral (ADA_UNIFIED_ANSWER=1). Reglas que la poda de frases accesorias puede
 # resolver: solo cifras o terminos sin respaldo literal; cualquier otro fallo del DIG mantiene la abstencion.
 PRUNABLE_CHECKS = {"DIG-06_CIFRAS_RESPALDADAS", "DIG-07_TERMINOS_RESPALDADOS"}
@@ -372,8 +438,11 @@ class ArbitrationDecisionAssistant:
             # LLM_JSON_SCHEMA=1: esquema estructurado obligatorio (Gemini) + validacion del contrato y
             # UN reintento controlado si la respuesta no es JSON valido o no cumple el contrato. El DIG
             # evalua despues la respuesta igual que siempre; esto no relaja ningun control.
-            text, meta = self._invoke_with_adaptive_routing(prompt, json_mode=True, json_schema=True, **route)
-            problems = contract_problems(text) if text else ["sin_texto"]
+            # M3: con subconsultas en el prompt, esquema con 'sub_answers' obligatorio y contrato que exige el 100 %.
+            sub_ids = expected_sub_ids(prompt)
+            schema = _ANALYSIS_SUB_ANSWERS_SCHEMA if sub_ids else True
+            text, meta = self._invoke_with_adaptive_routing(prompt, json_mode=True, json_schema=schema, **route)
+            problems = contract_problems(text, sub_ids) if text else ["sin_texto"]
             attempts = [{"provider": (meta or {}).get("successful_provider"), "problems": problems,
                          "finish_reason": (meta or {}).get("finish_reason"), "truncated": bool((meta or {}).get("truncated"))}]
             all_metas = [meta or {}]
@@ -386,9 +455,9 @@ class ArbitrationDecisionAssistant:
                 # Si la cascada analitica ya habia caido al modelo base, el reintento no la repite.
                 retry_prompt = _with_compact_directive(prompt) if compact else prompt
                 retry_analytical = analytical and not ((meta or {}).get("analytical_routing") or {}).get("fallback_to_base")
-                text2, meta2 = self._invoke_with_adaptive_routing(retry_prompt, json_mode=True, json_schema=True,
+                text2, meta2 = self._invoke_with_adaptive_routing(retry_prompt, json_mode=True, json_schema=schema,
                                                                   analytical=retry_analytical, deadline=deadline)
-                problems2 = contract_problems(text2) if text2 else ["sin_texto"]
+                problems2 = contract_problems(text2, sub_ids) if text2 else ["sin_texto"]
                 attempts.append({"provider": (meta2 or {}).get("successful_provider"), "problems": problems2,
                                  "finish_reason": (meta2 or {}).get("finish_reason"),
                                  "truncated": bool((meta2 or {}).get("truncated"))})
@@ -1142,6 +1211,17 @@ class ArbitrationDecisionAssistant:
         import decision_integrity as _dig_mod
         unified = bool(_dig_mod.FIX_ALL_VISIBLE_FIELDS)
         T = self._contract_texts(unified)
+        # M3: subconsultas de la descomposicion recuperadas por separado (M2) -> 'sub_answers' obligatorio y 'summary'
+        # como veredicto unificado. Requiere la verificacion V4 (que valida cada respuesta por subconsulta); sin
+        # descomposicion compuesta o sin V4, el prompt no cambia.
+        answer_sub_queries = (
+            list(decomposition.get("sub_queries") or [])
+            if (decomposition and decomposition.get("is_compound") and decomp_budget is not None and multi_event_active
+                and unified and _v4.enabled())
+            else []
+        )
+        if answer_sub_queries:
+            T = dict(T, summary=SUB_SUMMARY_TEXT)
         prompt = (
             "Eres el Asistente de Decisión Arbitral (ADA) oficial de la Federación Internacional de Judo (IJF).\n"
             f"Edición normativa aplicable: {self.config['version_label']} (14 de agosto de 2026).\n\n"
@@ -1159,6 +1239,7 @@ class ArbitrationDecisionAssistant:
             f"{T['summary']}"
             f"{T['normative_basis']}"
             '  "citations": ["Lista de identificadores citados, ej: SOR-2026-08-Pxxx-Sxxx"],\n'
+            f"{SUB_ANSWERS_KEY_TEXT if answer_sub_queries else ''}"
             f"{T['conditions']}"
             f"{T['extended']}"
             f"{T['limitations']}"
@@ -1188,6 +1269,7 @@ class ArbitrationDecisionAssistant:
             f"{T['rule13']}"
             f"{self._rigor_rule()}"
             + (self._multi_event_methodology_prompt() if multi_event_active else "")
+            + (sub_answers_prompt(answer_sub_queries) if answer_sub_queries else "")
             + "12. Language Policy: Detect the language of the user query and requested output language. "
             + ("Write the entire JSON response (summary, normative_basis, conditions_and_exceptions, extended_analysis, limitations) in fluent, precise ENGLISH using official IJF terminology (e.g. 'Hansoku-make', 'Osaekomi', 'Shido', 'Direct Hansoku-make', 'Contest Area', 'Safety Area').\n\n" if language == "en" else "Write the entire JSON response in clear, rigorous SPANISH using official IJF terminology, unless the user query explicitly demands another language.\n\n" if language == "es" else "If the query is in English, write the entire JSON response in fluent, precise ENGLISH using official IJF terminology. If the query is in Spanish, write the response in SPANISH.\n\n")
             + f"Consulta del usuario / User query: {situation_query}\n"
@@ -1294,6 +1376,10 @@ class ArbitrationDecisionAssistant:
             _deliv = {p.get("passage_id") for p in [*evidence, *related] if p.get("passage_id")}
             if str(_o.get("answerability", "")).strip().upper() == "EVIDENCIA_INSUFICIENTE" and _ids <= _deliv:
                 citations_valid = True
+            elif answer_sub_queries and isinstance(_o.get("sub_answers"), list):
+                # M3: con subconsultas, las citas se validan por subconsulta en V4 (la capa 1b retira las ajenas o sin
+                # cita literal); una cita invalida en una subconsulta no abstiene las demas.
+                citations_valid = True
         if llm_answer and citations_valid and _reasm.quote_repair_enabled():
             _delivered = {p.get("passage_id"): p for p in [*evidence, *related] if p.get("passage_id")}
             _fixed, quote_repairs = _reasm.repair_quotes(llm_answer, _delivered, self._decision_integrity_gate())
@@ -1341,7 +1427,8 @@ class ArbitrationDecisionAssistant:
                 # excepciones como completado). Sustituye la decision del DIG; ver answer_verification.
                 llm_answer, decision_integrity = _v4.verify(
                     llm_answer, situation_query, search_query_en, evidence, related, self._decision_integrity_gate(),
-                    llm_call=self._call_verifier, supplementary_texts=supp_texts, instruction_text=extra.get("instruction_text", ""))
+                    llm_call=self._call_verifier, supplementary_texts=supp_texts, instruction_text=extra.get("instruction_text", ""),
+                    sub_queries=answer_sub_queries or None)
                 _vrec = decision_integrity["verification"]
                 _add_usage(query_token_usage, "verification_tokens", (_vrec.get("verifier") or {}).get("usage"),
                            (_vrec.get("verifier") or {}).get("model"))
@@ -1595,6 +1682,16 @@ class ArbitrationDecisionAssistant:
         structured_dict = structured.to_dict()
         if unified:
             structured_dict.update(answer_mode="UNIFIED", response_status="SUCCESS")
+        subquery_coverage = None
+        if answer_sub_queries:
+            # M3: respuestas por subconsulta ya verificadas (V4) y su cobertura, para la presentacion (M4).
+            # Solo se exponen si V4 las verifico (hay registro de cobertura).
+            subquery_coverage = ((decision_integrity or {}).get("verification") or {}).get("subquery_coverage")
+            _final = _parse_answer(llm_answer) or {}
+            if subquery_coverage is not None and isinstance(_final.get("sub_answers"), list):
+                structured_dict["sub_answers"] = _final["sub_answers"]
+                if _final.get("response_kind"):
+                    structured_dict["response_kind"] = _final["response_kind"]
         return {
             "status": "SUCCESS",
             "query": situation_query,
@@ -1613,6 +1710,7 @@ class ArbitrationDecisionAssistant:
             "supplementary_context": supplementary_context,
             "decision_integrity": decision_integrity,
             "multi_event": multi_event_meta,
+            **({"subquery_coverage": subquery_coverage} if subquery_coverage is not None else {}),
         }
 
     # --- Deteccion y descomposicion estructural de consultas narrativas multi-evento (100% generica) ---

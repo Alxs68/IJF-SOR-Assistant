@@ -32,3 +32,25 @@
   - el re-ensamblado (`extra_related`) puede añadir pasajes que pidió el DIG por encima del tope de 12;
   - si `RRE_ENABLE_SHADOW_MODE_MULTISOURCE` se activa, su inicialización diferida es la única no protegida frente a hilos, porque la consulta global se ejecuta antes.
 - **Siguiente paso:** M3, síntesis con `sub_answers` y verificador por subconsulta (`SIN_RESPALDO`).
+
+## 2026-12-04: M3 cerrada
+
+- **Rama:** `refactor/m3-sintesis-verificacion`, creada desde M2.
+- **Cuándo se activa:** con `ADA_QUERY_DECOMPOSITION=1`, una descomposición compuesta, ruta M2, `ADA_UNIFIED_ANSWER=1` y `ADA_VERIFICATION_V4=1`. Sin V4 el prompt no cambia: no se piden `sub_answers` que nadie verificaría.
+- **`src/llm_provider.py`:** `ANALYSIS_SUB_ANSWERS_SCHEMA`, el esquema del análisis con `sub_answers` obligatorio (`id`, `verdict` SI/NO/CONDICIONAL/SIN_RESPALDO, `answer`), situado antes de `summary`. El esquema anterior no cambia.
+- **`src/ada_assistant.py`:**
+  - el prompt lleva el bloque «SUBCONSULTAS OBLIGATORIAS (ids: …)» y las reglas de `sub_answers`;
+  - `summary` pasa a ser el veredicto unificado (1–3 frases, sin desarrollar los artículos);
+  - `contract_problems(text, expected_sub_ids)` exige el 100 % de las subconsultas, y si falta alguna se reintenta una vez con el esquema nuevo;
+  - las citas se validan por subconsulta en V4, así que una cita inválida no abstiene las demás;
+  - `structured_answer` lleva `sub_answers` y `response_kind`, y el resultado lleva `subquery_coverage`, **solo si V4 los verificó**.
+- **`src/answer_verification.py`:**
+  - cada `sub_answers[i]` pasa por las capas 1b, 1c y 2 contra la unión deduplicada de pasajes;
+  - si queda sin frases o sin cita pertinente, o fue omitida, pasa a `SIN_RESPALDO` con un texto estándar;
+  - un resumen vaciado se recompone con las respuestas verificadas;
+  - `response_kind` = COMPLETA/PARCIAL/NO_CUBIERTA y `answerability` = RESPALDADA;
+  - se registra `subquery_coverage` (veredicto, estado, motivo, pasajes citados y frases retiradas).
+- **Cuándo se sigue absteniendo toda la consulta:** JSON inválido, DIG‑04 o DIG‑08, y el modo REDUCIDA (sin verificador LLM decide el DIG completo). DIG‑05 y DIG‑09 sin tocar.
+- **Tests nuevos:** `tests/test_sub_answers_verification.py` (15). pytest sin `test_voice_field_lookup`: 1122 pasan, 0 fallan.
+- **Sin medir con modelo real:** si Gemini rellena bien `sub_answers` y si el verificador real poda en exceso. Hace falta una A/B solo con Gemini, con autorización aparte.
+- **Siguiente paso:** M4, presentación (veredicto y `sub_answers` a la vista, trazabilidad plegada, visor intacto).

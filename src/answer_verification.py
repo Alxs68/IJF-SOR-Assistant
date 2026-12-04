@@ -20,6 +20,11 @@ Capa 3 (completado): las oraciones con excepcion de la misma unidad derivada que
 Respuestas negativas: una respuesta EVIDENCIA_INSUFICIENTE se emite si solo declara lo que los pasajes no contienen
   (sin cifras) y el verificador la considera respaldada.
 Controles duros que se conservan del DIG: respuesta JSON y ausencia de influencia SHADOW (DIG-04, DIG-08).
+Subconsultas (M3, sub_queries con 2+ ids): cada 'sub_answers[i].answer' pasa por las MISMAS capas (1b, 1c, 2) contra
+  la union deduplicada de pasajes entregados. Una subconsulta sin frases respaldadas o sin cita pertinente queda
+  SIN_RESPALDO y las demas se responden: la falta de respaldo de una parte nunca abstiene toda la consulta. Se
+  registra 'subquery_coverage'. Siguen abstiendo toda la respuesta: JSON invalido, DIG-04/DIG-08 y el modo reducido
+  (sin verificador LLM decide el DIG completo, como antes).
 Modo degradado (sin verificador LLM): capa 1 y despues DECIDE EL DIG COMPLETO sobre la respuesta ya corregida
   (comportamiento conservador: sin verificacion semantica no se relaja ningun control); se marca 'REDUCIDA'.
   Una primera version usaba solo similitud semantica (coseno >= 0,45) y emitia respuestas de otro tema que el DIG
@@ -36,6 +41,16 @@ FIELDS = ("summary", "normative_basis", "conditions_and_exceptions", "extended_a
 CLAIM_FIELDS = ("summary", "normative_basis", "conditions_and_exceptions", "extended_analysis")
 PLACEHOLDERS = {"", "no aplica", "not applicable", "n/a", "ninguna", "none", "nenhuma", "não se aplica", "nao se aplica"}
 HARD_CHECKS = ("DIG-04_CITA_NO_SHADOW", "DIG-08_SIN_INFLUENCIA_SHADOW")
+SUB_PREFIX = "sub_answers."          # campo virtual de cada respuesta por subconsulta durante la verificacion
+SUB_VERDICTS = ("SI", "NO", "CONDICIONAL", "SIN_RESPALDO")
+NO_SUPPORT_TEXT = {
+    "es": "Los pasajes del SOR entregados no contienen respaldo suficiente para responder esta subconsulta.",
+    "en": "The SOR passages provided do not contain enough support to answer this sub-question.",
+}
+ALL_UNSUPPORTED_TEXT = {
+    "es": "Los pasajes del SOR entregados no contienen respaldo suficiente para responder ninguna de las subconsultas.",
+    "en": "The SOR passages provided do not contain enough support to answer any of the sub-questions.",
+}
 MAX_EXCEPTIONS = 6
 DEFAULT_VERIFIER_MODEL = "gemini-flash-latest"
 # Nombre del documento con su edicion ("SOR 2026", "Sport and Organisation Rules 2026"): es una referencia, no una
@@ -193,11 +208,11 @@ def _strip_ids(text, pids):
     return re.sub(r"\s{2,}", " ", text).strip()
 
 
-def _remove_citations(obj, pids, removed, reason, layer="1b"):
+def _remove_citations(obj, pids, removed, reason, layer="1b", fields=FIELDS):
     """Retira las frases cuyas UNICAS citas son 'pids'; en las demas solo quita esos identificadores."""
     if not pids:
         return
-    for field in FIELDS:
+    for field in fields:
         units = _units(obj.get(field))
         if not units:
             continue
@@ -264,6 +279,63 @@ def _verdict_complete(verdict, n_sentences):
     return set(range(1, n_sentences + 1)) <= seen
 
 
+def _lang(query):
+    try:
+        return "en" if D.query_language(query) == "en" else "es"
+    except Exception:  # noqa: BLE001
+        return "es"
+
+
+def _sub_answers_in(obj, sub_ids):
+    """Respuesta por subconsulta normalizada: una por id esperado, en orden. Una omitida o mal formada queda
+    SIN_RESPALDO (motivo 'omitida'); las que no se pidieron se descartan."""
+    given = {}
+    for it in obj.get("sub_answers") or []:
+        if not isinstance(it, dict):
+            continue
+        sid = str(it.get("id") or "").strip()
+        if sid in sub_ids and sid not in given:
+            verdict = str(it.get("verdict") or "").strip().upper()
+            given[sid] = {"id": sid, "verdict": verdict if verdict in SUB_VERDICTS else "SIN_RESPALDO",
+                          "answer": str(it.get("answer") or "").strip()}
+    return {sid: given.get(sid) or {"id": sid, "verdict": "SIN_RESPALDO", "answer": "", "omitted": True}
+            for sid in sub_ids}
+
+
+def _finalize_sub_answers(obj, subs, sub_ids, pertinent_pids, removed, lang):
+    """Vuelca los campos virtuales verificados a 'sub_answers' y devuelve la cobertura por subconsulta."""
+    coverage, out = {}, []
+    for sid in sub_ids:
+        key = SUB_PREFIX + sid
+        entry = dict(subs[sid])
+        text = str(obj.pop(key, "") or "").strip()
+        if _placeholder(text):
+            text = ""
+        cited = sorted(set(D.SOR_ID.findall(text)) & pertinent_pids)
+        n_removed = sum(1 for r in removed if r.get("field") == key)
+        reason = None
+        if entry.pop("omitted", False):
+            reason = "omitida"
+        elif entry["verdict"] != "SIN_RESPALDO" and not text:
+            reason = "sin_frases_respaldadas"
+        elif entry["verdict"] != "SIN_RESPALDO" and not cited:
+            reason = "sin_cita_pertinente"
+        elif entry["verdict"] == "SIN_RESPALDO":
+            reason = "declarada_por_el_modelo"
+        if reason and reason != "declarada_por_el_modelo":
+            entry.update(verdict="SIN_RESPALDO", answer=NO_SUPPORT_TEXT[lang])
+        elif entry["verdict"] == "SIN_RESPALDO":
+            entry["answer"] = text or NO_SUPPORT_TEXT[lang]
+        else:
+            entry["answer"] = text
+        out.append(entry)
+        coverage[sid] = {"verdict": entry["verdict"],
+                         "status": "SIN_RESPALDO" if entry["verdict"] == "SIN_RESPALDO" else "RESPALDADA",
+                         "reason": reason, "cited_passages": cited, "removed_sentences": n_removed}
+    obj["sub_answers"] = out
+    return coverage
+
+
 def build_prompt(question, passages, quotes, exceptions, sentences):
     return PROMPT.format(
         question=question,
@@ -274,8 +346,11 @@ def build_prompt(question, passages, quotes, exceptions, sentences):
 
 
 def verify(answer, query, search_query_en, evidence, related, gate, llm_call=None,
-           supplementary_texts=(), instruction_text=""):
+           supplementary_texts=(), instruction_text="", sub_queries=None):
     """Verifica y corrige 'answer' (JSON del contrato). Devuelve (respuesta_json, registro).
+
+    sub_queries (M3): subconsultas de la descomposicion ([{'id', 'question_es', ...}]); con 2 o mas, cada
+    'sub_answers' se verifica por separado (ver el docstring del modulo).
 
     llm_call(prompt) -> (texto, usage_dict, modelo) o lanza excepcion.
     registro['decision'] es 'PERMITIR' o 'ABSTENER' (compatible con el flujo de ADA); el detalle va en
@@ -292,6 +367,16 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
         rec["reasons"].append("DIG-00_JSON")
         return result("ABSTENER", answer)
     obj = dict(obj)
+    sub_ids = [str(s.get("id")) for s in (sub_queries or []) if isinstance(s, dict) and s.get("id")]
+    sub_mode = len(sub_ids) >= 2
+    subs = {}
+    fields = FIELDS
+    if sub_mode:
+        # Cada respuesta por subconsulta es un campo virtual: pasa por las mismas capas que el resto del texto.
+        subs = _sub_answers_in(obj, sub_ids)
+        for sid in sub_ids:
+            obj[SUB_PREFIX + sid] = subs[sid]["answer"]
+        fields = FIELDS + tuple(SUB_PREFIX + sid for sid in sub_ids)
     delivered = {p.get("passage_id"): p for p in [*evidence, *related] if p.get("passage_id")}
     negative = str(obj.get("answerability", "")).strip().upper() == "EVIDENCIA_INSUFICIENTE"
     rec["negative"] = negative
@@ -307,15 +392,15 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
                 rec["expanded_quotes"].append({"passage_id": q["passage_id"], "from": q.get("quote"), "to": text})
             quotes.append(dict(q, quote=text))
     # ---- Capa 1b: pasajes citados sin cita valida ---------------------------------------------------------------
-    visible = json.dumps({k: obj.get(k) for k in (*FIELDS, "citations")}, ensure_ascii=False)
+    visible = json.dumps({k: obj.get(k) for k in (*fields, "citations")}, ensure_ascii=False)
     cited = set(D.SOR_ID.findall(visible))
     with_quote = {q["passage_id"] for q in quotes}
-    _remove_citations(obj, cited - with_quote, rec["removed"], "pasaje citado sin cita literal valida")
+    _remove_citations(obj, cited - with_quote, rec["removed"], "pasaje citado sin cita literal valida", fields=fields)
     # ---- Capa 1c: cifras afirmadas sin respaldo en los pasajes citados ------------------------------------------
     support_text = " ".join(_ptext(delivered[pid]) for pid in with_quote)
     ok_nums = D.numbers_in(support_text) | D.numbers_in(f"{query} {search_query_en or ''}") | query_word_numbers(query)
     summary_units_before = len(_units(obj.get("summary")))
-    for field in FIELDS:
+    for field in fields:
         units = _units(obj.get(field))
         if not units:
             continue
@@ -333,7 +418,7 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
         rec["references"] = reference_shadow(obj)
 
     # ---- Capa 2: verificador LLM --------------------------------------------------------------------------------
-    sentences = [{"field": f, "text": u} for f in FIELDS for u in _units(obj.get(f))]
+    sentences = [{"field": f, "text": u} for f in fields for u in _units(obj.get(f))]
     exceptions = _exception_candidates(quotes, delivered, gate) if quotes else []
     passages = {pid: delivered[pid] for pid in dict.fromkeys(q["passage_id"] for q in quotes)}
     verdict = None
@@ -363,14 +448,15 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
             rec["removed"].append({"field": sentences[i - 1]["field"], "sentence": sentences[i - 1]["text"],
                                    "reason": "sin respaldo en los pasajes: " + str(sv[i].get("unsupported") or "")[:200],
                                    "layer": "2"})
-        for field in FIELDS:
+        for field in fields:
             kept = [s["text"] for i, s in enumerate(sentences, 1) if s["field"] == field and i not in drop]
             if _units(obj.get(field)):
                 obj[field] = " ".join(kept).strip()
         # Citas no pertinentes; los pasajes que se quedan sin cita pertinente dejan de citarse.
         quotes = [q for i, q in enumerate(quotes, 1) if qv.get(i, True)]
         pertinent_pids = {q["passage_id"] for q in quotes}
-        _remove_citations(obj, with_quote - pertinent_pids, rec["removed"], "pasaje citado sin cita pertinente", layer="2")
+        _remove_citations(obj, with_quote - pertinent_pids, rec["removed"], "pasaje citado sin cita pertinente", layer="2",
+                          fields=fields)
         # Capa 3: excepciones pertinentes -> se anaden con su cita literal.
         added = [e for i, e in enumerate(exceptions, 1) if ev.get(i)]
         if added:
@@ -384,14 +470,41 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
         rec["mode"] = "REDUCIDA" if (llm_call is None or sentences) else "SIN_CONTENIDO"
         answers_question = bool(quotes) or negative
 
+    remaining_ids = set(D.SOR_ID.findall(json.dumps({k: obj.get(k) for k in fields}, ensure_ascii=False)))
+    supported_subs = []
+    if sub_mode:
+        lang = _lang(query)
+        rec["subquery_coverage"] = _finalize_sub_answers(obj, subs, sub_ids, {q["passage_id"] for q in quotes},
+                                                         rec["removed"], lang)
+        supported_subs = [s for s in obj["sub_answers"] if s["verdict"] != "SIN_RESPALDO"]
+        if _placeholder(obj.get("summary")):
+            # El veredicto unificado se quedo sin frases respaldadas: se compone con las respuestas verificadas.
+            obj["summary"] = (" ".join(f"({s['id']}) {s['answer']}" for s in supported_subs)
+                              if supported_subs else ALL_UNSUPPORTED_TEXT[lang])
+            rec["summary_rebuilt"] = True
+        n_sub = len(obj["sub_answers"])
+        obj["response_kind"] = ("COMPLETA" if len(supported_subs) == n_sub
+                                else "NO_CUBIERTA" if not supported_subs else "PARCIAL")
+        # Toda subconsulta queda contestada (respaldada o SIN_RESPALDO): la respuesta se presenta como respuesta, igual
+        # que una respuesta negativa verificada.
+        obj["answerability"] = "RESPALDADA"
     for field in FIELDS:
         if not str(obj.get(field) or "").strip():
             obj[field] = "No aplica" if field != "limitations" else "Ninguna"
     obj["evidence_quotes"] = quotes
-    remaining_ids = set(D.SOR_ID.findall(json.dumps({k: obj.get(k) for k in FIELDS}, ensure_ascii=False)))
     fixed = json.dumps(obj, ensure_ascii=False)
 
     # ---- Decision ---------------------------------------------------------------------------------------------
+    if sub_mode and verdict is not None:
+        # Respaldo por subconsulta: lo no respaldado ya es SIN_RESPALDO dentro de la respuesta. Solo abstienen toda
+        # la consulta los controles duros (DIG-04/DIG-08), igual que en el resto de modos.
+        if not answers_question:
+            rec["answers_question"] = False
+        hard = gate.evaluate(fixed, query, search_query_en, evidence, related,
+                             supplementary_texts=supplementary_texts, instruction_text=instruction_text)
+        rec["hard_checks"] = {c["code"]: c["passed"] for c in hard["checks"] if c["code"] in HARD_CHECKS}
+        rec["reasons"] += [c for c, ok in rec["hard_checks"].items() if not ok]
+        return result("ABSTENER" if rec["reasons"] else "PERMITIR", fixed)
     if _placeholder(obj.get("summary")):
         rec["reasons"].append("sin_respuesta_respaldada")
         if summary_units_before:

@@ -84,6 +84,28 @@ QUERY_DECOMPOSITION_SCHEMA = {
 }
 
 
+# M3 (subconsultas de la descomposicion): el mismo esquema del analisis con 'sub_answers' OBLIGATORIO, una entrada por
+# subconsulta (id, veredicto y respuesta directa). Va despues de las citas y antes del 'summary' (veredicto unificado).
+SUB_ANSWER_VERDICTS = ("SI", "NO", "CONDICIONAL", "SIN_RESPALDO")
+_SUB_ANSWER_ITEM = {
+    "type": "OBJECT",
+    "properties": {"id": _STR, "verdict": {"type": "STRING", "format": "enum", "enum": list(SUB_ANSWER_VERDICTS)},
+                   "answer": _STR},
+    "required": ["id", "verdict", "answer"],
+    "propertyOrdering": ["id", "verdict", "answer"],
+}
+ANALYSIS_SUB_ANSWERS_PROPERTY_ORDER = ["evidence_quotes", "answerability", "citations", "sub_answers", "summary",
+                                       "normative_basis", "conditions_and_exceptions", "limitations",
+                                       "evidence_conflicts", "extended_analysis"]
+ANALYSIS_SUB_ANSWERS_SCHEMA = {
+    "type": "OBJECT",
+    "properties": dict(ANALYSIS_RESPONSE_SCHEMA["properties"],
+                       sub_answers={"type": "ARRAY", "items": _SUB_ANSWER_ITEM}),
+    "required": list(ANALYSIS_RESPONSE_SCHEMA["required"]) + ["sub_answers"],
+    "propertyOrdering": ANALYSIS_SUB_ANSWERS_PROPERTY_ORDER,
+}
+
+
 def _response_schema(json_schema):
     """json_schema=True -> esquema del analisis de ADA (comportamiento anterior); un dict -> ese esquema."""
     return json_schema if isinstance(json_schema, dict) else ANALYSIS_RESPONSE_SCHEMA
