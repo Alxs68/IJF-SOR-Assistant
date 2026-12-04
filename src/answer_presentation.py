@@ -23,6 +23,65 @@ TITLES = {
 }
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Consultas compuestas (M4): veredicto unificado y desglose por subconsulta a la vista; la fundamentacion
+# (regla aplicable y aplicacion al caso) y las pildoras del visor van en un desplegable cerrado. Solo cuando la
+# respuesta trae 'sub_answers' verificados por V4; una consulta simple se presenta exactamente como antes.
+# ---------------------------------------------------------------------------------------------------------------
+TRACE_FIELDS = ("normative_basis", "extended_analysis")
+VERDICT_STYLES = {
+    "SI": ("✅", "verdict-si"), "NO": ("⛔", "verdict-no"),
+    "CONDICIONAL": ("⚠️", "verdict-condicional"), "SIN_RESPALDO": ("❔", "verdict-sin-respaldo"),
+}
+COMPOUND_LABELS = {
+    "es": {"SI": "Sí", "NO": "No", "CONDICIONAL": "Condicional", "SIN_RESPALDO": "Sin respaldo documental",
+           "breakdown": "Desglose por subconsulta",
+           "trace": "⚖️ Ver trazabilidad normativa y artículos aplicados (SOR)"},
+    "en": {"SI": "Yes", "NO": "No", "CONDICIONAL": "Conditional", "SIN_RESPALDO": "No documentary support",
+           "breakdown": "Breakdown by sub-question",
+           "trace": "⚖️ View normative traceability and applied articles (SOR)"},
+}
+
+
+def compound_label(key, lang="es"):
+    return COMPOUND_LABELS["en" if lang == "en" else "es"][key]
+
+
+def sub_answers_view(struct, lang="es"):
+    """[{id, verdict, icon, label, css, answer}] de las subrespuestas verificadas, en su orden. Una entrada sin id o
+    con veredicto desconocido se omite; sin texto, se muestra como sin respaldo. [] si no hay desglose."""
+    items = (struct or {}).get("sub_answers") if isinstance(struct, dict) else None
+    if not isinstance(items, list):
+        return []
+    labels = COMPOUND_LABELS["en" if lang == "en" else "es"]
+    out = []
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        sid = str(it.get("id") or "").strip()
+        verdict = str(it.get("verdict") or "").strip().upper()
+        answer = str(it.get("answer") or "").strip()
+        if not sid or verdict not in VERDICT_STYLES:
+            continue
+        if is_placeholder(answer):
+            verdict, answer = "SIN_RESPALDO", ""
+        icon, css = VERDICT_STYLES[verdict]
+        out.append({"id": sid, "verdict": verdict, "icon": icon, "label": labels[verdict], "css": css,
+                    "answer": answer})
+    return out
+
+
+def has_sub_answers(struct):
+    return bool(sub_answers_view(struct))
+
+
+def compound_sections(struct, lang="es"):
+    """(visibles, trazabilidad): reparte unified_sections entre la vista principal (veredicto, condiciones,
+    limites) y el desplegable de trazabilidad (regla aplicable y aplicacion al caso). No genera contenido."""
+    sections = unified_sections(struct, lang)
+    return ([s for s in sections if s[0] not in TRACE_FIELDS], [s for s in sections if s[0] in TRACE_FIELDS])
+
+
 ORIGIN_LABELS = {
     "es": {"LLM": "Respuesta LLM", "LOCAL": "Respuesta local", "MIXTA": "Respuesta mixta",
            "SIN_RESPUESTA": "Sin respuesta", "ACLARACION": "Solicitud de aclaración",

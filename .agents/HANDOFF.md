@@ -54,3 +54,23 @@
 - **Tests nuevos:** `tests/test_sub_answers_verification.py` (15). pytest sin `test_voice_field_lookup`: 1122 pasan, 0 fallan.
 - **Sin medir con modelo real:** si Gemini rellena bien `sub_answers` y si el verificador real poda en exceso. Hace falta una A/B solo con Gemini, con autorización aparte.
 - **Siguiente paso:** M4, presentación (veredicto y `sub_answers` a la vista, trazabilidad plegada, visor intacto).
+
+## 2026-12-04: M4 cerrada
+
+- **Rama:** `refactor/m4-presentacion-colapsada`, creada desde M3.
+- **Cuándo se activa:** solo si la respuesta unificada trae `sub_answers` verificados por V4 (ruta M3). Con `ADA_QUERY_DECOMPOSITION=0`, una consulta no compuesta o sin V4, la presentación es la de antes.
+- **`src/answer_presentation.py`:**
+  - `sub_answers_view(struct, lang)`: id, veredicto, icono (✅ Sí, ⛔ No, ⚠️ Condicional, ❔ Sin respaldo documental), clase CSS y texto;
+  - `has_sub_answers(struct)`;
+  - `compound_sections(struct, lang)`: veredicto, condiciones y límites a la vista; regla aplicable y aplicación al caso a la trazabilidad;
+  - `compound_label` (es/en).
+- **`app.py`:**
+  - `_render_answer_block`: veredicto unificado, «Desglose por subconsulta» con una tarjeta por subconsulta y condiciones y límites, todo con `_rich_html`, así que los distintivos `📄 Pág. N` se conservan;
+  - `_render_query_item`: desplegable cerrado «⚖️ Ver trazabilidad normativa y artículos aplicados (SOR)» con la regla, la aplicación al caso y las píldoras del visor (misma clave `ijf_cit_pills_{i}` y mismo callback `pdf_page`/`pdf_quote`/`pdf_article`/`pdf_visible`);
+  - en la vista simple, las píldoras siguen bajo la respuesta;
+  - CSS `.sub-answer` con un color por veredicto.
+- **`src/citation_render.py`:** `display_mention`: en español, "Article 6.5" se muestra como "Artículo 6.5". Solo cambia el texto visible; la verificación, el enlace y las píldoras no cambian.
+- **Sin cambios:** dictado por voz, PWA, barra lateral, visor PDF.
+- **Tests nuevos:** `tests/test_m4_presentation.py` (10), entre ellos un AppTest de las píldoras dentro del desplegable y la comprobación de que el diff no toca voz, PWA ni barra lateral.
+- **Sin comprobar:** la vista en un navegador con una respuesta real de Gemini.
+- **Siguiente paso:** M0, limpieza del hardcodeo, R@5 en DEV y A/B solo con Gemini (autorización aparte).

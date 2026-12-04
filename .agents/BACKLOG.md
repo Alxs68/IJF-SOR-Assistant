@@ -11,7 +11,7 @@ Orden aprobado por el Product Owner (2026-12-04): M1 → M2 → M3 → M4 → M0
 - [x] **M3. Síntesis y verificación por subconsulta.** `src/ada_assistant.py`, `src/llm_provider.py`, `src/answer_verification.py`. Rama `refactor/m3-sintesis-verificacion`; pytest 1122 pasan, 0 fallan:
   - campo `sub_answers` con veredicto SI/NO/CONDICIONAL/SIN_RESPALDO;
   - una subconsulta sin respaldo se marca `SIN_RESPALDO` y las demás se responden; nunca se abstiene la consulta entera.
-- [ ] **M4. Presentación.** `app.py`, `src/answer_presentation.py`, `src/citation_render.py`:
+- [x] **M4. Presentación.** `app.py`, `src/answer_presentation.py`, `src/citation_render.py`. Rama `refactor/m4-presentacion-colapsada`:
   - veredicto y `sub_answers` visibles;
   - trazabilidad en un `st.expander` cerrado;
   - píldoras y `📄 Pág. N` intactos;
