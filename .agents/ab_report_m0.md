@@ -195,3 +195,69 @@ Textos tal como salieron tras V4. Las citas `[Pxxx-Sxxx]` abrevian `SOR-2026-08-
 - se añaden `sitting` → «sitting buttock landing» y `seated` → «seated buttock landing»;
 - con los interruptores RRE de producción, la subconsulta K1 Q4 recupera en el top-3 **P172-S189** («h) Landing on one buttock… : yuko») y **P168-S188** (lista de yuko, «Landing on both buttocks»).
 - Se probó también ampliar las entradas españolas con «buttocks … landing», y se descartó: diluía el token «buttock» y hacía perder P172 en las narrativas multi-evento (4 tests).
+
+## Re-verificación con Gemini de K1 y K2 tras `c499329` (2026-12-04)
+
+- **Autorización:** el Product Owner autorizó solo K1 y K2, brazo B (`ADA_QUERY_DECOMPOSITION=1`).
+- **Configuración:** la misma que en la A/B. Solo Gemini.
+- **Datos:**
+  - `data/eval/m0_limpieza_2026_12_04/recheck_k1_k2.json`, primera pasada de K1 y K2;
+  - `recheck_k1_retry.json`, repetición única de K1.
+
+### K1, primera pasada: ABSTAIN (incidencia del proveedor, no de M5 ni del léxico)
+
+- **Modelo:** el análisis lo resolvió `gemini-flash-lite-latest`, no `gemini-flash-latest`.
+- **Verificador:** V4 quedó en modo **REDUCIDA**, sin veredicto completo del verificador LLM. En ese modo decide el DIG completo, que falló DIG-05, DIG-06, DIG-07 y DIG-09 y abstuvo toda la consulta. Es el comportamiento conservador previsto.
+- **Recuperación:** ya era correcta. P168-S188 quedó asignado a Q1 y Q4.
+- **Acción:** se repitió K1 una sola vez, registrando esta vez el verificador y el proveedor.
+
+### K1, repetición: SUCCESS / COMPLETA
+
+- **Modelos:** `gemini-flash-latest` para el análisis; verificador `gemini-3.8-flash`, con salida completa y STOP.
+- **Tokens:** 22 101 en total.
+- **DIG:** sin fallos.
+- **V4:** retiró 3 frases, ninguna de `sub_answers`.
+
+**Pasajes por subconsulta** (presupuesto: 4 subconsultas, k=3, total 10):
+
+| Sub | Pasajes |
+|---|---|
+| Q1 | P174, P159, P161 |
+| Q2 | P159, P167, P151 |
+| Q3 | P174, P161 |
+| Q4 | **P172-S189, P167-S187, P168-S188** |
+
+Además, P163 (sin subconsulta asignada) y, como relacionado, P196.
+
+**Veredicto unificado.**
+- El árbitro debe otorgar **yuko** por la caída sobre los glúteos, si la técnica se inició válidamente y terminó a no más de 2 metros en el área de seguridad [P151], [P168].
+- Debe permitir que tori continúe en ne-waza sin cantar mate, si inicia de inmediato osaekomi, shime o kansetsu con progresión [P151], [P159].
+- Si no hay acción inmediata, se rebasan los 2 metros o no hay progreso evidente, debe cantar mate [P151], [P161].
+
+| Sub | Veredicto | Respuesta | V4 | Pasajes citados |
+|---|---|---|---|---|
+| Q1 | CONDICIONAL | Otorgar yuko si la caída sentado cumple los criterios dentro de los 2 m, y permitir que tori continúe en ne-waza si aplica de inmediato osaekomi, shime o kansetsu con progresión | RESPALDADA | P151 |
+| Q2 | CONDICIONAL | Permitir continuar solo si terminó a ≤ 2 m en el área de seguridad, con osaekomi, shime o kansetsu inmediatos y con progresión | RESPALDADA | P151 |
+| Q3 | CONDICIONAL | Mate si tori no continúa de inmediato, si se superan los 2 m o si no hay progresión | RESPALDADA | P151, P161 |
+| Q4 | CONDICIONAL | **Se otorga yuko** si la proyección se inició válidamente, terminó a ≤ 2 m en el área de seguridad y la caída es sobre uno o ambos glúteos | RESPALDADA | **P151, P168** |
+
+**Frases retiradas por V4:**
+- dos frases que empezaban por «4)» y «Estado 4», retiradas en la capa 1c por «cifras sin respaldo ['4']». La capa 1c toma los números de enumeración por cifras afirmadas: es un **falso positivo nuevo** a corregir;
+- una frase de condiciones, retirada en la capa 2: atribuía a la caída sobre los glúteos la excepción del estómago, las caderas o las rodillas, que el SOR aplica a la caída de lado.
+
+**Conclusión K1:**
+- confirmado: Q4 pasa de «NO» a **yuko (CONDICIONAL)** citando P168-S188;
+- P172-S189 se recuperó para Q4, pero el modelo no lo citó;
+- pendiente del Product Owner: validar si la condición de los 2 m en el área de seguridad debe acompañar al yuko, o si basta con que la técnica fuera válida según el Art. 5.
+
+### K2: SUCCESS / PARCIAL (antes NO_CUBIERTA)
+
+- **Modelo:** `gemini-flash-lite-latest`. V4 en modo LLM, sin frases retiradas.
+
+| Sub | Veredicto | Respuesta | V4 |
+|---|---|---|---|
+| Q1 | SIN_RESPALDO | Declarada por el modelo: los pasajes no contienen la sanción por salir del área | `declarada_por_el_modelo` |
+| Q2 | **SI** | Una técnica iniciada dentro es válida y puede continuar si alguna parte del cuerpo de los atletas toca el área de competición | RESPALDADA, P151, **0 frases retiradas** |
+
+- **Conclusión K2:** la incoherencia desaparece, pero **M5 no se activó en esta pasada**, porque la frase de Q2 se verificó directamente (no hay `source: resumen_verificado`). El mecanismo M5 solo está comprobado con los 5 tests deterministas.
+- Q1 sigue sin respaldo, porque no se recupera la regla de shido por salir del área (M6).

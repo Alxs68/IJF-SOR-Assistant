@@ -1,0 +1,364 @@
+{
+ "flags": {
+  "RRE_ENABLE_SCOPE_PREFERENCE": "0",
+  "RRE_CHANNEL_CHAMPIONS": "1",
+  "DIG_NUMBER_NORMALIZATION": "v2",
+  "DIG_V3": "1",
+  "DIG_11_SUBORDINATE": "1",
+  "DIG06_REFS": "1",
+  "LLM_JSON_MODE": "1",
+  "LLM_JSON_SCHEMA": "1",
+  "ADA_UNIFIED_ANSWER": "1",
+  "ADA_TRANSLATE_ANY_LANG": "1",
+  "RRE_DENSE_BACKEND": "auto",
+  "RRE_UNIT_RETRIEVAL": "0",
+  "ADA_VERIFICATION_V4": "1",
+  "LLM_PROVIDER": "Gemini"
+ },
+ "rows": [
+  {
+   "id": "K1",
+   "query": "un competidor lanza a otro y este cae sentado en la zona de seguridad, el que lanzó va hacia el que cayó a iniciar una técnica de ne waza , ¿el árbitro que debe de hacer? ¿debe permitir continuar a tori? ¿debe dar mate? ¿debe dar puntuación o no?",
+   "B": {
+    "status": "SUCCESS",
+    "mode": "Síntesis Analítica IA (Gemini / gemini-flash-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+    "seconds": 55.1,
+    "provider": "Gemini",
+    "model": "gemini-flash-latest",
+    "token_usage": {
+     "prompt_tokens": 15563,
+     "completion_tokens": 6538,
+     "total_tokens": 22101,
+     "translation_tokens": {
+      "prompt_tokens": 533,
+      "completion_tokens": 524,
+      "total_tokens": 1057,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "analysis_tokens": {
+      "prompt_tokens": 9443,
+      "completion_tokens": 2525,
+      "total_tokens": 13253,
+      "thoughts_tokens": 1285,
+      "cached_tokens": 0
+     },
+     "by_model": {
+      "gemini-flash-latest": {
+       "prompt_tokens": 9976,
+       "completion_tokens": 3049
+      },
+      "gemini-3.8-flash": {
+       "prompt_tokens": 5587,
+       "completion_tokens": 3489
+      }
+     },
+     "verification_tokens": {
+      "prompt_tokens": 5587,
+      "completion_tokens": 3489,
+      "total_tokens": 9076,
+      "model": "gemini-3.8-flash"
+     }
+    },
+    "decomposition": {
+     "source": "llm",
+     "is_compound": true,
+     "search_query_en": "What is the referee procedure, including whether to call mate, award a score, or allow tori to continue in ne-waza, when a competitor executes a throw and uke lands sitting in the safety area?",
+     "sub_queries": [
+      {
+       "id": "Q1",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿el árbitro que debe de hacer?",
+       "question_es": "¿Cuál es el procedimiento arbitral cuando un competidor realiza una proyección y el uke cae sentado en la zona de seguridad, y tori continúa con una técnica de ne-waza?",
+       "technical_en": "What is the referee procedure when a competitor executes a throw and uke lands sitting in the safety area, and tori immediately continues with a ne-waza technique?"
+      },
+      {
+       "id": "Q2",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿debe permitir continuar a tori?",
+       "question_es": "¿Se debe permitir continuar la acción a tori en ne-waza cuando la caída ocurre en la zona de seguridad?",
+       "technical_en": "Should tori be allowed to continue the action in ne-waza when the landing occurs in the safety area?"
+      },
+      {
+       "id": "Q3",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿debe dar mate?",
+       "question_es": "¿Debe el árbitro anunciar mate cuando uke cae sentado en la zona de seguridad tras una proyección?",
+       "technical_en": "Must the referee call mate when uke lands sitting in the safety area after a throw?"
+      },
+      {
+       "id": "Q4",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿debe dar puntuación o no?",
+       "question_es": "¿Se debe otorgar puntuación cuando un competidor es proyectado y cae sentado en la zona de seguridad?",
+       "technical_en": "Should a score be awarded when a competitor is thrown and lands sitting in the safety area?"
+      }
+     ],
+     "dropped": [],
+     "fallback_reason": null
+    },
+    "response_kind": "COMPLETA",
+    "summary": "El árbitro debe otorgar puntuación de yuko por la caída sobre los glúteos si la técnica inició válidamente y culminó a no más de 2 metros en el área de seguridad [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151), [SOR-2026-08-P168-S188](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=168). Debe permitir la transición y continuación en ne-waza a tori sin cantar mate, siempre que este inicie inmediatamente osaekomi-waza, shime-waza o kansetsu-waza con progresión [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151), [SOR-2026-08-P159-S183](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=159). En caso de no existir acción inmediata, rebasar los 2 metros o no haber progreso evidente, el árbitro deberá anunciar mate [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151), [SOR-2026-08-P161-S184](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=161).",
+    "sub_answers": [
+     {
+      "id": "Q1",
+      "verdict": "CONDICIONAL",
+      "answer": "El árbitro debe otorgar yuko si la caída sentado cumple los criterios técnicos y espaciales dentro de los 2 metros del área de seguridad, y permitir que tori continúe inmediatamente en ne-waza si aplica de forma continua osaekomi-waza, shime-waza o kansetsu-waza con progresión [SOR-2026-08-P151-S178]."
+     },
+     {
+      "id": "Q2",
+      "verdict": "CONDICIONAL",
+      "answer": "Se debe permitir continuar a tori únicamente si la acción finalizó a no más de 2 metros en el área de seguridad, tori aplica de forma inmediata osaekomi-waza, shime-waza o kansetsu-waza y existe progresión evidente [SOR-2026-08-P151-S178]."
+     },
+     {
+      "id": "Q3",
+      "verdict": "CONDICIONAL",
+      "answer": "El árbitro debe cantar mate si tori no continúa inmediatamente en ne-waza, si la acción supera los 2 metros en el área de seguridad o si no hay progresión evidente [SOR-2026-08-P151-S178], [SOR-2026-08-P161-S184]."
+     },
+     {
+      "id": "Q4",
+      "verdict": "CONDICIONAL",
+      "answer": "Se otorga yuko siempre que la proyección haya iniciado válidamente dentro del área de combate, termine a no más de 2 metros en el área de seguridad y la caída sea sobre uno o ambos glúteos conforme a la definición técnica [SOR-2026-08-P151-S178], [SOR-2026-08-P168-S188]."
+     }
+    ],
+    "subquery_coverage": {
+     "Q1": {
+      "verdict": "CONDICIONAL",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P151-S178"
+      ],
+      "removed_sentences": 0
+     },
+     "Q2": {
+      "verdict": "CONDICIONAL",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P151-S178"
+      ],
+      "removed_sentences": 0
+     },
+     "Q3": {
+      "verdict": "CONDICIONAL",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P151-S178",
+       "SOR-2026-08-P161-S184"
+      ],
+      "removed_sentences": 0
+     },
+     "Q4": {
+      "verdict": "CONDICIONAL",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P151-S178",
+       "SOR-2026-08-P168-S188"
+      ],
+      "removed_sentences": 0
+     }
+    },
+    "conditions_and_exceptions": "Condiciones y excepciones: 1) Excepción espacial de tachi-waza: la proyección iniciada con al menos un atleta en contacto con el área de combate es puntuable si no excede los dos metros en el área de seguridad [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151). 2) Excepción espacial de ne-waza: el trabajo en el suelo es válido fuera del área de combate si la proyección terminó a no más de dos metros y uno de los judokas aplica inmediatamente osaekomi-waza, shime-waza o kansetsu-waza con progresión [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151).",
+    "normative_basis": "La resolución se fundamenta en el Article 5 Location (Valid Areas) [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151) (pág. 151) respecto a la validez de la proyección y el trabajo de ne-waza en la zona de seguridad hasta 2 metros; el Article 15 Waza-ari and Yuko [SOR-2026-08-P168-S188](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=168) (pág. 168) que estipula la puntuación de yuko por caída sobre uno o ambos glúteos; la regla general de transición de tachi-waza a ne-waza [SOR-2026-08-P159-S183](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=159) (pág. 159); y el Article 11 Application of Mate [SOR-2026-08-P161-S184](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=161) (pág. 161) respecto a las causales de interrupción.",
+    "limitations": "Se retiró de esta respuesta contenido que no estaba respaldado por los pasajes del SOR citados.",
+    "citations": [
+     "SOR-2026-08-P151-S178",
+     "SOR-2026-08-P168-S188",
+     "SOR-2026-08-P159-S183",
+     "SOR-2026-08-P161-S184"
+    ],
+    "evidence": [
+     {
+      "passage_id": "SOR-2026-08-P174-S190",
+      "article_id": "Article 17",
+      "page": 174,
+      "matched_sub_ids": [
+       "Q1",
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P159-S183",
+      "article_id": "GENERAL",
+      "page": 159,
+      "matched_sub_ids": [
+       "Q1",
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P161-S184",
+      "article_id": "Article 11",
+      "page": 161,
+      "matched_sub_ids": [
+       "Q1",
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P172-S189",
+      "article_id": "Article 16",
+      "page": 172,
+      "matched_sub_ids": [
+       "Q4"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P167-S187",
+      "article_id": "Article 14",
+      "page": 167,
+      "matched_sub_ids": [
+       "Q2",
+       "Q4"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P168-S188",
+      "article_id": "Article 15",
+      "page": 168,
+      "matched_sub_ids": [
+       "Q4"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P151-S178",
+      "article_id": "Article 5",
+      "page": 151,
+      "matched_sub_ids": [
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P163-S186",
+      "article_id": "Article 13",
+      "page": 163,
+      "matched_sub_ids": []
+     }
+    ],
+    "related": [
+     "SOR-2026-08-P196-S205"
+    ],
+    "multi_event": {
+     "mode": "balanced_budget",
+     "sub_ids": [
+      "Q1",
+      "Q2",
+      "Q3",
+      "Q4"
+     ],
+     "budget": {
+      "n_subqueries": 4,
+      "per_sub_k": 3,
+      "total": 10,
+      "hard_cap": 12,
+      "workers": 3
+     },
+     "coverage": {
+      "Q1": [
+       "SOR-2026-08-P174-S190",
+       "SOR-2026-08-P159-S183",
+       "SOR-2026-08-P161-S184"
+      ],
+      "Q2": [
+       "SOR-2026-08-P159-S183",
+       "SOR-2026-08-P167-S187",
+       "SOR-2026-08-P151-S178"
+      ],
+      "Q3": [
+       "SOR-2026-08-P174-S190",
+       "SOR-2026-08-P161-S184"
+      ],
+      "Q4": [
+       "SOR-2026-08-P172-S189",
+       "SOR-2026-08-P167-S187",
+       "SOR-2026-08-P168-S188"
+      ]
+     },
+     "uncovered_sub_ids": [],
+     "dedup_dropped": [
+      {
+       "passage_id": "SOR-2026-08-P160-S184",
+       "duplicate_of": "SOR-2026-08-P161-S184",
+       "rule": "similitud",
+       "sub_id": "Q3"
+      },
+      {
+       "passage_id": "SOR-2026-08-P160-S184",
+       "duplicate_of": "SOR-2026-08-P161-S184",
+       "rule": "similitud",
+       "sub_id": null
+      }
+     ],
+     "subquery_errors": {}
+    },
+    "dig": {
+     "failed_checks": [],
+     "answerability": null
+    },
+    "v4": {
+     "mode": "LLM",
+     "removed": 3,
+     "summary_rebuilt": null
+    },
+    "reassembly": null,
+    "verifier": {
+     "model": "gemini-3.8-flash",
+     "usage": {
+      "prompt_tokens": 5587,
+      "completion_tokens": 759,
+      "total_tokens": 9076,
+      "thoughts_tokens": 2730,
+      "cached_tokens": 0,
+      "finish_reason": "STOP",
+      "truncated": false,
+      "attempts": [
+       {
+        "max_output_tokens": 8192,
+        "finish_reason": "STOP"
+       }
+      ]
+     },
+     "secs": 23.73,
+     "parsed": true,
+     "complete": true
+    },
+    "llm_meta": {
+     "primary_provider": "Gemini",
+     "primary_model": null,
+     "successful_provider": "Gemini",
+     "successful_model": "gemini-flash-latest",
+     "fallback_triggered": false,
+     "errors": {},
+     "attempts": null
+    },
+    "v4_removed": [
+     {
+      "field": "conditions_and_exceptions",
+      "reason": "cifras sin respaldo ['4']",
+      "layer": "1c",
+      "sentence": "4) Obligación de mate: si no hay progresión evidente o se rebasan los 2 metros, el árbitro debe anunciar mate [SOR-2026-08-P161-S184]."
+     },
+     {
+      "field": "extended_analysis",
+      "reason": "cifras sin respaldo ['4']",
+      "layer": "1c",
+      "sentence": "- Estado 4 (Decisión arbitral): El árbitro debe otorgar el yuko correspondiente y permitir que tori continúe el ataque en ne-waza sin detener el combate."
+     },
+     {
+      "field": "conditions_and_exceptions",
+      "reason": "sin respaldo en los pasajes: El texto limita la no concesión de yuko si el estómago, caderas o rodillas tocan el tatami antes o al mismo tiempo específicamente a una caída de lado (90° o más hacia el frente), no a caídas sobre lo",
+      "layer": "2",
+      "sentence": "3) Restricción de puntuación: caer sobre los glúteos otorga yuko, pero no se otorgará si el frente del estómago, ambas caderas o ambas rodillas tocan el tatami antes o al mismo tiempo [SOR-2026-08-P168-S188]."
+     }
+    ]
+   }
+  }
+ ]
+}

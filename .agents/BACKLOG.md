@@ -18,6 +18,7 @@ Orden aprobado por el Product Owner (2026-12-04): M1 → M2 → M3 → M4 → M0
   - "Article X" → "Artículo X" en español.
 - [x] **M0. Limpieza de hardcodeo y A/B con Gemini.** `src/rre_engine.py`, `src/ada_assistant.py`, `src/normative_ontology.py`. Rama `refactor/m0-limpieza-ab`. R@5 DEV 0.806. A/B en `.agents/ab_report_m0.md`.
 - [x] **M5.** Coherencia entre el resumen y `sub_answers` en V4 (caso K2), en `src/answer_verification.py`. Además, `sitting`/`seated` → «buttock landing» (yuko, Art. 15), en `src/domain_lexicon.py`.
-- [ ] **Re-A/B K1 y K2 con Gemini.** Confirmar el veredicto de K1 Q4 con P168 recuperado y K2 en PARCIAL (autorización aparte).
+- [x] **Re-verificación K1 y K2 con Gemini.** K1 Q4 = yuko (CONDICIONAL, cita P168); K2 PARCIAL (Q2 SI, sin necesitar M5).
+- [ ] **M7 (propuesta).** Falso positivo de la capa 1c de V4: los números de enumeración («4)», «Estado 4») se toman por cifras sin respaldo.
 - [ ] **M6 (propuesta).** Recuperación de la regla de shido por salir del área de combate (K2 Q1, falla en A y en B).
 - [ ] **Deuda pendiente.** Tabla fija de figuras `f1.3.x` → pasajes `P038` en `rre_engine.py` (~l.1570). Lista de palabras clave en español para detectar el idioma en `_translate_to_technical_english`.

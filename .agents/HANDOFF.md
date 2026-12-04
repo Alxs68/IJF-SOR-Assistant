@@ -110,3 +110,11 @@
   - repetir K1 (y K2) con Gemini para confirmar el veredicto con P168 (autorización aparte);
   - M6, recuperación del shido por salir del área;
   - validación del Product Owner.
+
+## 2026-12-04: re-verificación con Gemini de K1 y K2 (autorizada; solo el brazo B)
+
+- **K1, primera pasada:** ABSTAIN. El análisis lo hizo `gemini-flash-lite-latest` y V4 quedó en modo REDUCIDA, así que decidió el DIG completo (DIG-05/06/07/09). Es una incidencia del proveedor; la recuperación ya traía P168.
+- **K1, repetición única:** COMPLETA, con `gemini-flash-latest` y verificador `gemini-3.8-flash`. **Q4 = CONDICIONAL: se otorga yuko**, citando P151 y **P168-S188**. Q4 recuperó P172, P167 y P168.
+- **K2:** PARCIAL. Q2 = SI, respaldada directamente; Q1 = SIN_RESPALDO, declarada por el modelo. M5 no llegó a activarse en la ejecución real; queda cubierto por los tests.
+- **Defecto nuevo:** la capa 1c de V4 retira frases que empiezan por un número de enumeración («4)», «Estado 4») como si fueran «cifras sin respaldo».
+- **Pendiente:** corregir el falso positivo de la capa 1c, M6 (shido por salir del área) y la validación del Product Owner (condición de los 2 m con el yuko; K5 Q1).
