@@ -20,7 +20,7 @@ import re
 import urllib.request
 import urllib.error
 from typing import Optional, Dict, Any, Tuple, List
-from rre_engine import ReasoningRetrievalEngine
+from rre_engine import ReasoningRetrievalEngine, multi_event_budget as _me_budget, MULTI_EVENT_HARD_CAP as _ME_HARD_CAP
 from citation_resolver import resolve_url, format_citations
 from corpus_config import get_active_corpus_config
 import time
@@ -803,20 +803,25 @@ class ArbitrationDecisionAssistant:
             else {"is_multi_event": False, "clauses": []}
         )
         multi_event_active = False
+        decomp_budget = None   # M2: (pasajes por subconsulta, total) cuando se recupera por la descomposicion
         decomp_rre, decomp_dom = _qd.retrieval_lists(decomposition) if decomposition else ([], [])
         if (decomposition and decomposition.get("is_compound") and len(decomp_rre) >= 2 and top_k >= 2
                 and hasattr(self.rre, "retrieve_multi_event")):
-            # Subconsultas de la descomposicion: cada una se recupera por separado y se fusiona de forma equilibrada.
-            max_merged_ev = min(7, max(6, top_k + 2))
+            # M2: subconsultas de la descomposicion recuperadas en paralelo, con presupuesto proporcional
+            # (k = max(K_MIN, ceil(B_MAX / n)); total = min(12, max(B_MAX, n * K_MIN))) y deduplicacion en cascada.
+            decomp_budget = _me_budget(len(decomp_rre))
+            sub_ids = [s.get("id") for s in decomposition.get("sub_queries") or []]
             retrieval_res = self.rre.retrieve_multi_event(
                 search_query_en,
                 sub_queries=decomp_rre,
                 top_k=top_k,
-                max_merged_evidence=max_merged_ev,
-                sub_top_k=4,
+                max_merged_evidence=decomp_budget[1],
+                sub_top_k=decomp_budget[0],
                 expand_graph=True,
                 domain_query=situation_query,
                 sub_domain_queries=decomp_dom if len(decomp_dom) == len(decomp_rre) else None,
+                balanced_budget=True,
+                sub_ids=sub_ids if len(sub_ids) == len(decomp_rre) else None,
             )
             multi_event_active = bool((retrieval_res.get("multi_event") or {}).get("enabled"))
         elif multi_event_info.get("is_multi_event"):
@@ -870,7 +875,15 @@ class ArbitrationDecisionAssistant:
 
         evidence = retrieval_res.get("evidence", []) if retrieval_res.get("status") != "ABSTAIN" else []
         related = retrieval_res.get("related_passages", []) if retrieval_res.get("status") != "ABSTAIN" else []
-        if multi_event_active:
+        if multi_event_active and decomp_budget is not None:
+            # M2: el RRE ya entrega la seleccion equilibrada y deduplicada; aqui solo se respeta el tope duro. No se
+            # re-poda ni se promueven otros pasajes, para no dejar a ninguna subconsulta sin su evidencia. El mismo
+            # paquete va al generador y al verificador.
+            evidence = list(evidence)[:decomp_budget[1]]
+            room = max(0, min(1, _ME_HARD_CAP - len(evidence)))
+            ev_ids = {e.get("passage_id") for e in evidence}
+            related = [r for r in related if r.get("passage_id") not in ev_ids][:room]
+        elif multi_event_active:
             target_ev_cap = min(7, max(6, top_k + 2))
             if evidence:
                 evidence, related = self._preserve_clause_evidence(
