@@ -63,6 +63,31 @@ ANALYSIS_RESPONSE_SCHEMA = {
     "propertyOrdering": ANALYSIS_PROPERTY_ORDER,
 }
 
+# Esquema de la descomposicion previa de la consulta (M1, ADA_QUERY_DECOMPOSITION=1): subconsultas atomicas con su
+# formulacion en espanol y en ingles tecnico. Solo FORMATO: query_decomposition valida el contenido (duplicados,
+# localizadores inventados, dependencias, tope de subconsultas). Los topes de cantidad no se envian al proveedor.
+_ENUM_KIND = {"type": "STRING", "format": "enum", "enum": ["explicit", "implicit"]}
+QUERY_DECOMPOSITION_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "sub_queries": {"type": "ARRAY", "items": {
+            "type": "OBJECT",
+            "properties": {"id": _STR, "kind": _ENUM_KIND, "depends_on": _STR, "source_span": _STR,
+                           "question_es": _STR, "technical_en": _STR},
+            "required": ["id", "kind", "question_es", "technical_en"],
+            "propertyOrdering": ["id", "kind", "depends_on", "source_span", "question_es", "technical_en"]}},
+        "is_compound": {"type": "BOOLEAN"},
+        "search_query_en": _STR,
+    },
+    "required": ["sub_queries", "is_compound", "search_query_en"],
+    "propertyOrdering": ["sub_queries", "is_compound", "search_query_en"],
+}
+
+
+def _response_schema(json_schema):
+    """json_schema=True -> esquema del analisis de ADA (comportamiento anterior); un dict -> ese esquema."""
+    return json_schema if isinstance(json_schema, dict) else ANALYSIS_RESPONSE_SCHEMA
+
 # Presupuesto de salida y plazos (F2). Valores por defecto = comportamiento anterior; se ajustan por entorno.
 #   LLM_MAX_OUTPUT_TOKENS        tope de salida de Gemini (incluye el razonamiento en modelos que razonan)
 #   LLM_MAX_OUTPUT_TOKENS_GROQ   tope de salida de Groq (por defecto, el mismo que Gemini)
@@ -153,7 +178,7 @@ class BaseLLMClient:
         self.last_model_version: Optional[str] = None
 
     def generate(self, prompt: str, system_prompt: Optional[str] = None, json_mode: bool = False,
-                 json_schema: bool = False) -> str:
+                 json_schema: Any = False) -> str:
         raise NotImplementedError
 
 
@@ -170,7 +195,7 @@ class GeminiClient(BaseLLMClient):
         super().__init__(api_key=key, model=mod)
 
     def generate(self, prompt: str, system_prompt: Optional[str] = None, json_mode: bool = False,
-                 json_schema: bool = False, timeout: Optional[float] = None,
+                 json_schema: Any = False, timeout: Optional[float] = None,
                  max_output_tokens_override: Optional[int] = None,
                  thinking_budget_override: Optional[int] = None) -> str:
         """*_override (F4a): presupuesto propio de una llamada concreta (p. ej. el verificador V4); sin ellos se usan
@@ -202,8 +227,9 @@ class GeminiClient(BaseLLMClient):
             # Salida JSON garantizada por el proveedor (LLM_JSON_MODE=1, solo llamadas de analisis).
             payload["generationConfig"]["responseMimeType"] = "application/json"
             if json_schema:
-                # Esquema estructurado obligatorio (LLM_JSON_SCHEMA=1): mismas claves que el contrato de ADA.
-                payload["generationConfig"]["responseSchema"] = ANALYSIS_RESPONSE_SCHEMA
+                # Esquema estructurado obligatorio (LLM_JSON_SCHEMA=1): mismas claves que el contrato de ADA, o el
+                # esquema propio de la llamada (p. ej. la descomposicion de la consulta).
+                payload["generationConfig"]["responseSchema"] = _response_schema(json_schema)
         headers = {"Content-Type": "application/json"}
 
         try:
@@ -295,7 +321,7 @@ class GroqClient(BaseLLMClient):
         super().__init__(api_key=key, model=mod)
 
     def generate(self, prompt: str, system_prompt: Optional[str] = None, json_mode: bool = False,
-                 json_schema: bool = False, timeout: Optional[float] = None) -> str:
+                 json_schema: Any = False, timeout: Optional[float] = None) -> str:
         if not self.api_key:
             raise LLMProviderError("Clave GROQ_API_KEY ausente o no configurada.", error_type="AUTH")
 
@@ -489,7 +515,7 @@ class MultiProviderLLMManager:
         prompt: str,
         system_prompt: Optional[str] = None,
         json_mode: bool = False,
-        json_schema: bool = False,
+        json_schema: Any = False,
         deadline: Optional[float] = None,
         gemini_model: Optional[str] = None,
         fallback_policy: Optional[str] = None
@@ -555,7 +581,7 @@ class MultiProviderLLMManager:
                 timeout_kw = {"timeout": min(float(request_timeout(prov)), left)}
             try:
                 text = (client.generate(prompt=prompt, system_prompt=system_prompt, json_mode=True,
-                                        **({"json_schema": True} if json_schema else {}), **timeout_kw) if json_mode
+                                        **({"json_schema": json_schema} if json_schema else {}), **timeout_kw) if json_mode
                         else client.generate(prompt=prompt, system_prompt=system_prompt, **timeout_kw))
                 call["secs"] = round(time.time() - t0, 2)
                 call["finish_reason"] = getattr(client, "last_finish_reason", "STOP")

@@ -27,7 +27,9 @@ import time
 import contextvars
 from llm_provider import (MultiProviderLLMManager, is_truncated as _is_truncated, query_budget_secs as _query_budget_secs,
                           request_timeout as _request_timeout, remaining_secs as _remaining_secs,
-                          MIN_CALL_SECS as _MIN_CALL_SECS, env_int as _env_int)
+                          MIN_CALL_SECS as _MIN_CALL_SECS, env_int as _env_int,
+                          QUERY_DECOMPOSITION_SCHEMA as _QUERY_DECOMPOSITION_SCHEMA)
+import query_decomposition as _qd
 # F4a: presupuesto y plazos PROPIOS del verificador V4 (su veredicto JSON juzga cada frase; un veredicto cortado deja
 # frases sin juicio y la verificacion cae al modo REDUCIDA). Ajustables por entorno.
 VERIFIER_DEFAULT_MAX_OUTPUT_TOKENS = 8192
@@ -257,7 +259,7 @@ class ArbitrationDecisionAssistant:
                 kw.update(gemini_model=model, fallback_policy=policy)
             if json_mode:
                 return self.llm_manager.generate_with_fallback(
-                    prompt, json_mode=True, **({"json_schema": True} if json_schema else {}), **kw
+                    prompt, json_mode=True, **({"json_schema": json_schema} if json_schema else {}), **kw
                 )
             return self.llm_manager.generate_with_fallback(prompt, **kw)
 
@@ -508,12 +510,13 @@ class ArbitrationDecisionAssistant:
             "'supports'; no uses una cita para respaldar una afirmación distinta de la que contiene.\n"
         )
 
-    def _translate_to_technical_english(self, query: str) -> str:
+    def _translate_to_technical_english(self, query: str, allow_llm: bool = True) -> str:
         """
         Translates a Spanish judo query into concise, official technical English for
         accurate cross-lingual retrieval against the IJF SOR corpus, while strictly
         preserving Japanese judo terminology (Ippon, Shido, Hansoku-make, etc.).
         Falls back to original query if not in Spanish or if translation fails.
+        allow_llm=False (M1): solo la proyeccion local, sin llamar al modelo (el proveedor ya fallo en esta consulta).
         """
         if not query or not isinstance(query, str):
             return ""
@@ -593,6 +596,8 @@ class ArbitrationDecisionAssistant:
         )
 
         try:
+            if not allow_llm:
+                raise RuntimeError("traduccion local: proveedor no disponible en esta consulta")
             llm_res = self._call_llm(prompt)
             raw_text = None
             trans_meta = {}
@@ -661,7 +666,9 @@ class ArbitrationDecisionAssistant:
         """Ciclo ADA completo; anade 'response_origin' (origen real de la respuesta: LLM, LOCAL, ACLARACION o
         SIN_RESPUESTA) derivado del flujo ejecutado."""
         self._last_search_query_en = None
-        res = self._analyze_situation_core(situation_query, top_k=top_k, language=language)
+        decomposition_state: Dict[str, Any] = {}   # M1: descomposicion de ESTA consulta (se reutiliza al re-ensamblar)
+        res = self._analyze_situation_core(situation_query, top_k=top_k, language=language,
+                                           decomposition_state=decomposition_state)
         targets = res.pop("_reassembly_targets", None) if isinstance(res, dict) else None
         if targets and _reasm.reassembly_enabled():
             # Re-ensamblado dirigido (un solo intento): se entregan ademas los pasajes reales que la respuesta o el
@@ -670,7 +677,8 @@ class ArbitrationDecisionAssistant:
                      "failed_checks": ((res.get("decision_integrity") or {}).get("failed_checks"))}
             res2 = self._analyze_situation_core(situation_query, top_k=top_k, language=language,
                                                 extra_related=targets,
-                                                search_query_en_override=self._last_search_query_en)
+                                                search_query_en_override=self._last_search_query_en,
+                                                decomposition_state=decomposition_state)
             if isinstance(res2, dict):
                 res2.pop("_reassembly_targets", None)
                 res2["reassembly"] = {"added": [t["passage_id"] for t in targets],
@@ -683,10 +691,48 @@ class ArbitrationDecisionAssistant:
                 res = res2
         if isinstance(res, dict):
             res["response_origin"] = response_origin(res)
+            if decomposition_state.get("value") is not None:
+                res["query_decomposition"] = decomposition_state["value"]
         return res
 
+    def _call_decomposition_llm(self, prompt: str) -> Tuple[Optional[str], Dict[str, Any]]:
+        """Llamada de descomposicion (M1): modelo base (economico), JSON con su esquema propio, sin enrutado analitico."""
+        return self._invoke_with_adaptive_routing(prompt, json_mode=True, json_schema=_QUERY_DECOMPOSITION_SCHEMA,
+                                                  analytical=False)
+
+    def _decompose_query(self, query: str) -> Dict[str, Any]:
+        """Subconsultas atomicas + consulta completa en ingles tecnico en UNA llamada (sustituye a la traduccion).
+        Si el modelo falla, la traduccion local y la division por interrogantes; si su salida no es valida, la
+        traduccion habitual y la misma division. Nunca lanza excepcion."""
+        max_n = _qd.max_subqueries()
+        text, meta = None, {}
+        try:
+            res = self._call_decomposition_llm(_qd.build_prompt(query, max_n))
+            if isinstance(res, tuple) and len(res) >= 2:
+                text, meta = res[0], dict(res[1] or {})
+            elif isinstance(res, str):
+                text = res
+        except Exception as exc:  # el respaldo estructural cubre cualquier fallo del proveedor
+            meta = {"errors": {"decomposition": str(exc)[:200]}}
+        self._last_translation_usage = meta.get("token_usage") or {
+            "prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+        decomposition = _qd.parse_and_validate(text, query, max_n) if text else None
+        if decomposition is None:
+            reason = "proveedor_no_disponible" if not text else "salida_no_valida"
+            decomp_usage = dict(self._last_translation_usage)
+            self._last_translation_usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+            search_en = self._translate_to_technical_english(query, allow_llm=bool(text))
+            trans_usage = getattr(self, "_last_translation_usage", None) or {}
+            # Se suman los tokens de las dos llamadas de la fase previa (descomposicion + traduccion de respaldo).
+            self._last_translation_usage = {k: int(decomp_usage.get(k, 0) or 0) + int(trans_usage.get(k, 0) or 0)
+                                            for k in ("prompt_tokens", "completion_tokens", "total_tokens")}
+            decomposition = _qd.structural_fallback(query, search_en, max_n)
+            decomposition["fallback_reason"] = reason
+        decomposition["model"] = meta.get("successful_model")
+        return decomposition
+
     def _analyze_situation_core(self, situation_query: str, top_k: int = 5, language: Optional[str] = None,
-                                extra_related=None, search_query_en_override=None):
+                                extra_related=None, search_query_en_override=None, decomposition_state=None):
         """
         Executes complete ADA arbitration reasoning cycle:
         1. Retrieval of evidence via RRE.
@@ -733,7 +779,21 @@ class ArbitrationDecisionAssistant:
         except Exception:
             pass
 
-        search_query_en = search_query_en_override or self._translate_to_technical_english(situation_query)
+        # M1 (ADA_QUERY_DECOMPOSITION=1): una sola llamada previa descompone la consulta en subconsultas atomicas y
+        # da su formulacion tecnica; sustituye a la traduccion. Se calcula una vez por consulta (re-ensamblado incluido).
+        decomposition = None
+        if decomposition_state is not None and "value" in decomposition_state:
+            decomposition = decomposition_state["value"]
+        elif _qd.enabled():
+            decomposition = self._decompose_query(situation_query)
+            if decomposition_state is not None:
+                decomposition_state["value"] = decomposition
+        if search_query_en_override:
+            search_query_en = search_query_en_override
+        elif decomposition is not None:
+            search_query_en = decomposition["search_query_en"]
+        else:
+            search_query_en = self._translate_to_technical_english(situation_query)
         self._last_search_query_en = search_query_en
 
         # Deteccion estructural de consultas narrativas secuenciales multi-evento (sin sobrecosto en consultas simples)
@@ -743,7 +803,23 @@ class ArbitrationDecisionAssistant:
             else {"is_multi_event": False, "clauses": []}
         )
         multi_event_active = False
-        if multi_event_info.get("is_multi_event"):
+        decomp_rre, decomp_dom = _qd.retrieval_lists(decomposition) if decomposition else ([], [])
+        if (decomposition and decomposition.get("is_compound") and len(decomp_rre) >= 2 and top_k >= 2
+                and hasattr(self.rre, "retrieve_multi_event")):
+            # Subconsultas de la descomposicion: cada una se recupera por separado y se fusiona de forma equilibrada.
+            max_merged_ev = min(7, max(6, top_k + 2))
+            retrieval_res = self.rre.retrieve_multi_event(
+                search_query_en,
+                sub_queries=decomp_rre,
+                top_k=top_k,
+                max_merged_evidence=max_merged_ev,
+                sub_top_k=4,
+                expand_graph=True,
+                domain_query=situation_query,
+                sub_domain_queries=decomp_dom if len(decomp_dom) == len(decomp_rre) else None,
+            )
+            multi_event_active = bool((retrieval_res.get("multi_event") or {}).get("enabled"))
+        elif multi_event_info.get("is_multi_event"):
             target_max_subs = 5 if multi_event_info.get("word_count", 0) >= 75 else 4
             orig_sub_queries = self._decompose_multi_event_query(situation_query, max_subqueries=target_max_subs)
             en_sub_queries = (
