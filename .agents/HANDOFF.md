@@ -172,3 +172,26 @@
   - Detalle en `.agents/ab_report_m0.md`.
 - **Estado:** rama lista para el merge a `main`, pendiente de la aprobación expresa del Product Owner y de la revisión del `git diff` por QA.
 - **Al desplegar en Oracle Cloud:** las dos variables van en `docker-compose.yml`, que tiene prioridad sobre `env_file`. Si el `.env` de producción las define, deben coincidir (8192 y 60).
+
+## 2026-12-05: segunda auditoría QA, M6 (parcial) y H5 (sin llamadas reales)
+
+- **Auditoría:** `docs/audits/AUDITORIA_QA_SEGUNDA_2026-12-05.md`.
+  - El Product Owner decide que H1 (documentos complementarios) queda fuera de este merge.
+  - Criterio H2: salir sin ser forzado = shido (Art. 18.1.1-5); salir empujado o forzado = mate, sin shido.
+- **`src/domain_lexicon.py` (M6):**
+  - salir, sale, forzado, empujado, step(s), stepping, pushed, forced, forces y push → «go outside contest area», y en forzado y empujado también «intentionally»;
+  - mat → «tatami contest area»;
+  - «area» sola deja de activar el dominio TATAMI_CONTEST_AREA, que añadía «dimensions metres» y traía el apartado de medidas.
+  - **Sin IDs de pasaje.**
+- **Recuperación local sin LLM:**
+  - Recuperan el Art. 18.1.1-5 (P177): «empujado» (ES) y «to avoid an attack».
+  - **Siguen fallando** K2 (global y por subconsultas), «pushed out», «forces the opponent outside» y «both step out … grip fight». Quedan como `xfail`.
+  - Causa: P177 es un pasaje largo que el canal denso no sitúa.
+  - Con «penalty → shido» K2 y «pushed» sí pasaban, pero se retiró: viola el invariante de `tests/test_audit_critical_cases.py`, según el cual la expansión no adelanta la sanción.
+  - R@5 DEV sigue en **0.806**, sin cambios por consulta.
+- **`src/answer_verification.py` (H5):**
+  - conectores colgantes («A continuación,», «Sin embargo,», «However,»…) se quitan solo en los campos podados, y los dos puntos o comas finales pasan a punto;
+  - se retira del resumen la frase que pertenece solo a una subconsulta y contradice su veredicto: una afirmación absoluta frente a NO, o una afirmación sobre una subconsulta que el modelo declaró SIN_RESPALDO;
+  - si la respuesta es PARCIAL, el resumen termina con la nota de alcance `PARTIAL_SCOPE_TEXT`.
+- **Tests:** nuevo `tests/test_area_exit_retrieval.py` (5 `xfail`); pytest completo: 1217 pasan, 0 fallan, 21 omitidas, 5 `xfail` y 13 nuevos en `tests/test_sub_answers_verification.py`.
+- **Pendiente:** pruebas de aceptación en vivo cuando el Product Owner las autorice; M6 completo (canal denso o unidades de artículo); H4 y H6 en real.

@@ -340,3 +340,78 @@ def test_m5_declared_and_omitted_subanswers_are_never_aligned(gate):
 def test_m5_without_retrieval_mapping_behaviour_is_unchanged(gate):
     out, rec = run(gate, answer(BAD_Q1, summary=SUMMARY_2), verdict(unsupported_marker="INVENTADO"))
     assert subs_of(out)["Q1"]["verdict"] == "SIN_RESPALDO"
+
+
+# ---------------------------------------------------------------------------
+# H5: conectores colgantes tras la poda y coherencia del resumen con el desglose
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text,expected", [
+    ("A continuación, solo debe permitir la transición.", "Solo debe permitir la transición."),
+    ("Sin embargo, se da mate.", "Se da mate."),
+    ("However, the referee calls mate.", "The referee calls mate."),
+    ("El árbitro decide lo siguiente:", "El árbitro decide lo siguiente."),
+    ("Después del mate se reanuda.", "Después del mate se reanuda."),     # sin coma: no es un conector de enlace
+    ("Se da mate.", "Se da mate."),
+])
+def test_strip_dangling_connectors(text, expected):
+    assert V._strip_dangling(text) == expected
+
+
+def test_dangling_connector_is_removed_when_the_previous_sentence_was_pruned(gate):
+    summ = f"Primera frase INVENTADO [{PA}]. A continuación, se anuncia al establecerse el control [{PA}]."
+    out, rec = run(gate, answer(GOOD, summary=summ), verdict(unsupported_marker="INVENTADO"))
+    assert json.loads(out)["summary"].startswith("Se anuncia al establecerse")
+    assert "summary" in rec["verification"]["connectors_stripped"]
+
+
+def test_connector_is_kept_when_nothing_was_pruned(gate):
+    summ = f"Sin embargo, se anuncia al establecerse el control [{PA}]. El área mide al menos 14 m x 14 m [{PB}]."
+    out, rec = run(gate, answer(GOOD[:2], summary=summ, quotes=((PA, QA), (PB, QB))),
+                   verdict(), subs=SUBS[:2])
+    assert json.loads(out)["summary"].startswith("Sin embargo,")
+    assert "connectors_stripped" not in rec["verification"]
+
+
+SUBS_2 = SUBS[:2]
+
+
+def test_summary_sentence_contradicting_a_no_verdict_is_removed(gate):
+    subs = [{"id": "Q1", "verdict": "NO", "answer": f"No se anuncia antes de establecerse el control [{PA}]."},
+            GOOD[1]]
+    summ = f"Sí, se permite anunciarlo en cualquier momento [{PA}]. El área mide al menos 14 m x 14 m [{PB}]."
+    out, rec = run_mapped_subs(gate, answer(subs, summary=summ), verdict(), _mapped(), SUBS_2)
+    obj = json.loads(out)
+    assert "cualquier momento" not in obj["summary"] and "14 m x 14 m" in obj["summary"]
+    assert any(r["layer"] == "coherencia" and "NO de Q1" in r["reason"] for r in rec["verification"]["removed"])
+    assert rec["decision"] == "PERMITIR"
+
+
+def test_negated_summary_sentence_is_coherent_with_a_no_verdict(gate):
+    subs = [{"id": "Q1", "verdict": "NO", "answer": f"No se anuncia antes de establecerse el control [{PA}]."},
+            GOOD[1]]
+    summ = f"No se permite anunciarlo antes del control [{PA}]. El área mide al menos 14 m x 14 m [{PB}]."
+    out, rec = run_mapped_subs(gate, answer(subs, summary=summ), verdict(), _mapped(), SUBS_2)
+    assert "No se permite" in json.loads(out)["summary"]
+    assert not any(r["layer"] == "coherencia" for r in rec["verification"]["removed"])
+
+
+def test_summary_sentence_about_a_declared_unsupported_subquery_is_removed(gate):
+    subs = [GOOD[0], {"id": "Q2", "verdict": "SIN_RESPALDO", "answer": "Los pasajes no lo contienen."}]
+    out, rec = run_mapped_subs(gate, answer(subs, summary=SUMMARY_2), verdict(), _mapped(), SUBS_2)
+    obj = json.loads(out)
+    assert "14 m x 14 m" not in obj["summary"] and obj["summary"].startswith("Se anuncia")
+    assert obj["summary"].endswith(V.PARTIAL_SCOPE_TEXT["es"])          # declara el alcance verificado
+    assert rec["verification"]["summary_scope_note"] == ["Q2"] and obj["response_kind"] == "PARCIAL"
+
+
+def test_complete_answer_has_no_scope_note(gate):
+    subs = [GOOD[0], GOOD[1]]
+    out, rec = run_mapped_subs(gate, answer(subs, summary=SUMMARY_2), verdict(), _mapped(), SUBS_2)
+    assert V.PARTIAL_SCOPE_TEXT["es"] not in json.loads(out)["summary"]
+    assert "summary_scope_note" not in rec["verification"]
+
+
+def run_mapped_subs(gate, ans, llm_call, passages, subs):
+    return V.verify(ans, QUERY, "When is osaekomi announced? Minimum area size?",
+                    passages[:1], passages[1:], gate, llm_call=llm_call, sub_queries=subs)

@@ -53,6 +53,25 @@ ALL_UNSUPPORTED_TEXT = {
     "es": "Los pasajes del SOR entregados no contienen respaldo suficiente para responder ninguna de las subconsultas.",
     "en": "The SOR passages provided do not contain enough support to answer any of the sub-questions.",
 }
+PARTIAL_SCOPE_TEXT = {
+    "es": "Parte de la consulta no tiene respaldo en los pasajes del SOR entregados: ver el desglose por subconsulta.",
+    "en": "Part of the question has no support in the SOR passages provided: see the breakdown by sub-question.",
+}
+# H5: conectores que enlazan con la frase anterior. Si la verificacion retira esa frase, quedan colgando al inicio.
+# Solo con coma detras, para no tocar usos que no son de enlace ("Despues del mate...").
+_DANGLING_LEAD = re.compile(
+    r"^\s*(?:a\s+continuaci[oó]n|adem[aá]s|asimismo|por\s+(?:lo\s+)?tanto|por\s+consiguiente|en\s+consecuencia|"
+    r"sin\s+embargo|no\s+obstante|por\s+otr[oa]\s+(?:lado|parte)|en\s+cambio|igualmente|de\s+igual\s+modo|"
+    r"del\s+mismo\s+modo|en\s+(?:ese|este|tal)\s+caso|por\s+ello|por\s+eso|entonces|luego|posteriormente|"
+    r"despu[eé]s|then|next|furthermore|moreover|additionally|in\s+addition|therefore|thus|hence|consequently|"
+    r"however|nevertheless|in\s+(?:that|this)\s+case|afterwards|subsequently|as\s+a\s+result)\s*,\s*",
+    re.IGNORECASE)
+_DANGLING_TAIL = re.compile(r"[\s,;:]+$")
+# H5: polaridad de una frase del resumen frente al veredicto NO de su subconsulta ("si" sin tilde es condicional).
+_NEGATION = re.compile(r"\b(?:no|nunca|jam[aá]s|ni|prohibid[oa]s?|not|never|cannot|can't|prohibited|forbidden|"
+                       r"neither|nor)\b", re.IGNORECASE)
+_ABSOLUTE_YES = re.compile(r"(?:^|[\s¿¡(«\"])(?:sí|siempre|est[aá]\s+permitid[oa]|se\s+permite|es\s+v[aá]lid[oa]|"
+                           r"yes|always|is\s+(?:allowed|permitted|valid))\b", re.IGNORECASE)
 MAX_EXCEPTIONS = 6
 DEFAULT_VERIFIER_MODEL = "gemini-flash-latest"
 # Nombre del documento con su edicion ("SOR 2026", "Sport and Organisation Rules 2026"): es una referencia, no una
@@ -150,6 +169,59 @@ def _placeholder(text):
 
 def _units(text):
     return [] if _placeholder(text) else (D.prune_units(str(text)) or [str(text)])
+
+
+def _strip_dangling(text):
+    """H5: quita el conector inicial que enlazaba con una frase retirada y la puntuacion de enlace del final."""
+    s = str(text or "").strip()
+    out = _DANGLING_LEAD.sub("", s, count=1)
+    if out != s and out:
+        out = out[0].upper() + out[1:]
+    if _DANGLING_TAIL.search(out):
+        out = _DANGLING_TAIL.sub("", out) + "."
+    return out
+
+
+def _strip_pruned_fields(obj, fields, rec):
+    """H5: limpia los conectores colgantes solo en los campos de los que la verificacion retiro alguna frase."""
+    pruned = {r.get("field") for r in rec["removed"]}
+    for field in fields:
+        if field in pruned and _units(obj.get(field)):
+            clean = _strip_dangling(obj.get(field))
+            if clean != str(obj.get(field)).strip():
+                obj[field] = clean
+                rec.setdefault("connectors_stripped", []).append(field)
+
+
+def _unit_sub(unit, pertinent_pids, pid_subs):
+    """Subconsulta a la que pertenece una frase del resumen: la unica a la que la recuperacion asigno todos los
+    pasajes que cita con cita pertinente. None si no cita ninguno o si cubre varias."""
+    subs = set()
+    for p in D.SOR_ID.findall(unit):
+        if p in pertinent_pids:
+            subs |= set(pid_subs.get(p, ()))
+    return next(iter(subs)) if len(subs) == 1 else None
+
+
+def _summary_coherence(obj, coverage, pertinent_pids, pid_subs, removed):
+    """H5: el resumen no puede afirmar lo que niega el desglose. Retira del resumen la frase que pertenece solo a
+    una subconsulta y la contradice: afirmacion absoluta frente a un veredicto NO, o cualquier afirmacion sobre una
+    subconsulta que el propio modelo declaro SIN_RESPALDO (las demas SIN_RESPALDO ya las alinea M5)."""
+    units = _units(obj.get("summary"))
+    kept = []
+    for u in units:
+        sid = _unit_sub(u, pertinent_pids, pid_subs)
+        cov = coverage.get(sid) or {}
+        if cov.get("verdict") == "NO" and _ABSOLUTE_YES.search(u) and not _NEGATION.search(u):
+            reason = f"contradice el veredicto NO de {sid}"
+        elif cov.get("verdict") == "SIN_RESPALDO" and cov.get("reason") == "declarada_por_el_modelo":
+            reason = f"afirma sobre {sid}, declarada SIN_RESPALDO"
+        else:
+            kept.append(u)
+            continue
+        removed.append({"field": "summary", "sentence": u, "reason": reason, "layer": "coherencia"})
+    if len(kept) != len(units):
+        obj["summary"] = " ".join(kept).strip()
 
 
 def _claim_numbers(text, query):
@@ -496,6 +568,7 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
         rec["mode"] = "REDUCIDA" if (llm_call is None or sentences) else "SIN_CONTENIDO"
         answers_question = bool(quotes) or negative
 
+    _strip_pruned_fields(obj, fields, rec)
     remaining_ids = set(D.SOR_ID.findall(json.dumps({k: obj.get(k) for k in fields}, ensure_ascii=False)))
     supported_subs = []
     if sub_mode:
@@ -505,12 +578,18 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
         rec["subquery_coverage"] = _finalize_sub_answers(obj, subs, sub_ids, {q["passage_id"] for q in quotes},
                                                          rec["removed"], lang, summary_units=_units(obj.get("summary")),
                                                          pid_subs=pid_subs)
+        _summary_coherence(obj, rec["subquery_coverage"], {q["passage_id"] for q in quotes}, pid_subs, rec["removed"])
+        _strip_pruned_fields(obj, ("summary",), rec)
         supported_subs = [s for s in obj["sub_answers"] if s["verdict"] != "SIN_RESPALDO"]
         if _placeholder(obj.get("summary")):
             # El veredicto unificado se quedo sin frases respaldadas: se compone con las respuestas verificadas.
             obj["summary"] = (" ".join(f"({s['id']}) {s['answer']}" for s in supported_subs)
                               if supported_subs else ALL_UNSUPPORTED_TEXT[lang])
             rec["summary_rebuilt"] = True
+        if supported_subs and len(supported_subs) < len(obj["sub_answers"]):
+            # H5: respuesta parcial. El resumen declara su alcance verificado, sin afirmar lo que no tiene respaldo.
+            obj["summary"] = f"{obj['summary']} {PARTIAL_SCOPE_TEXT[lang]}".strip()
+            rec["summary_scope_note"] = [s["id"] for s in obj["sub_answers"] if s["verdict"] == "SIN_RESPALDO"]
         n_sub = len(obj["sub_answers"])
         obj["response_kind"] = ("COMPLETA" if len(supported_subs) == n_sub
                                 else "NO_CUBIERTA" if not supported_subs else "PARCIAL")
