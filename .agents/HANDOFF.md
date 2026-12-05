@@ -143,3 +143,22 @@
   - subir `LLM_TIMEOUT_GEMINI_SECS` y el presupuesto del verificador;
   - cambiar `ADA_VERIFIER_MODEL` a un modelo más rápido.
 
+## 2026-12-05: enrutador de proveedores en 3 niveles (sin llamadas reales)
+
+- **`src/llm_provider.py`:** `gemini_free` (`GEMINI_API_KEY` o `GEMINI_API_KEY_FREE`) → `groq_free` → `gemini_paid` (`GEMINI_API_KEY_PAID`, opcional) → `local_fallback`.
+  - Modelo por tarea (`task_model`): M1 `gemini-flash-lite-latest`; M3 y V4 `gemini-flash-latest`. Configurable con `LLM_MODEL_DECOMPOSITION`, `LLM_MODEL_SYNTHESIS` y `ADA_VERIFIER_MODEL`.
+  - Guardia de Groq (`GROQ_MAX_INPUT_TOKENS=6500`, estimación local): un payload mayor salta Groq sin llamar.
+  - Ante 503, una sola espera corta (2 s) antes de cambiar de nivel.
+  - Trazabilidad en `llm_meta.tier`, `tier_trace` y `calls[].tier`.
+- **`src/ada_assistant.py`:**
+  - Se retira la cascada analítica (`ANALYTICAL_GEMINI_CANDIDATES`, `_ANALYTICAL_ROUTING`). El análisis es la tarea M3 y la descomposición la M1.
+  - El verificador V4 pasa por el gestor de 3 niveles.
+  - Al nivel 3 llega el prompt compactado a `PAID_FALLBACK_MAX_PASSAGES=8` pasajes (ContextVar `_PAID_PROMPT`).
+- **`src/usage_tracker.py`:** `queries_by_tier`, `tier` por consulta y nivel del verificador en `usage_metrics.json`.
+- **Configuración y documentación:** `docker-compose.yml` (`ADA_QUERY_DECOMPOSITION=1`, `GROQ_MODEL`, `GROQ_MAX_INPUT_TOKENS`, `PAID_FALLBACK_MAX_PASSAGES`), `CLAUDE.md` y `.agents/CONTRACTS.md`. `tests/conftest.py` vacía también `GEMINI_API_KEY_FREE` y `GEMINI_API_KEY_PAID`.
+- **Tests:** nuevo `tests/test_llm_tier_router.py` (transiciones 1→2 en M1, 1→3 por la guardia, degradación sin clave de pago, política manual, trazabilidad y compactación en ADA). Se reescribieron los tests de la cascada analítica. Ninguna llamada real a Gemini ni Groq.
+- **Pendiente:**
+  - `.env.example`: no se pudo leer (regla de secretos `.env.*`); hay que añadir las variables nuevas a mano o autorizar su edición.
+  - `GROQ_MODEL` por defecto se mantiene en `openai/gpt-oss-120b`: el código y sus pruebas marcan `llama-3.3-70b-versatile` como retirado. Se puede fijar en `.env` si se quiere.
+  - **Todo listo, a la espera solo de la prueba final en vivo de K1 y K5** cuando se active la cuota de pago (`GEMINI_API_KEY_PAID` en `.env`).
+

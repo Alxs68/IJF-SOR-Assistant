@@ -122,11 +122,12 @@ def test_analysis_call_uses_sub_answers_schema_and_retries_an_incomplete_answer(
     seen = []
     replies = [answer(GOOD[:2]), answer(GOOD)]
 
-    def _invoke(prompt, json_mode=False, json_schema=False, analytical=False, deadline=None):
+    def _invoke(prompt, task=None, json_mode=False, json_schema=False, deadline=None):
+        assert task == "synthesis"
         seen.append(json_schema)
         return replies[len(seen) - 1], {"successful_provider": "Mock"}
 
-    monkeypatch.setattr(ada, "_invoke_with_adaptive_routing", _invoke)
+    monkeypatch.setattr(ada, "_invoke_llm", _invoke)
     text, meta = ada._call_analysis_llm('"evidence_quotes"\n' + A.sub_answers_prompt(SUBS) + "Respuesta JSON:")
     assert seen == [L.ANALYSIS_SUB_ANSWERS_SCHEMA, L.ANALYSIS_SUB_ANSWERS_SCHEMA]
     assert meta["json_contract"]["valid"] is True

@@ -111,7 +111,10 @@ def _fake_client(monkeypatch, finishes):
 
 
 def _ada():
-    return A.ArbitrationDecisionAssistant.__new__(A.ArbitrationDecisionAssistant)
+    # El verificador pasa por el gestor de 3 niveles: solo el nivel 1 (Gemini gratuito) configurado.
+    ada = A.ArbitrationDecisionAssistant.__new__(A.ArbitrationDecisionAssistant)
+    ada.llm_manager = L.MultiProviderLLMManager(gemini_api_key="k-test", groq_api_key="", gemini_paid_api_key="")
+    return ada
 
 
 def test_verifier_uses_its_own_default_budget(monkeypatch):
@@ -122,7 +125,8 @@ def test_verifier_uses_its_own_default_budget(monkeypatch):
     assert 0 < calls[0]["timeout"] <= A.VERIFIER_DEFAULT_TIMEOUT_SECS
     assert usage["truncated"] is False and usage["finish_reason"] == "STOP"
     assert usage["completion_tokens"] == 50 and usage["attempts"] == [
-        {"max_output_tokens": A.VERIFIER_DEFAULT_MAX_OUTPUT_TOKENS, "finish_reason": "STOP"}]
+        {"max_output_tokens": A.VERIFIER_DEFAULT_MAX_OUTPUT_TOKENS, "finish_reason": "STOP", "tier": "gemini_free"}]
+    assert usage["tier"] == "gemini_free" and usage["provider"] == "Gemini"
 
 
 def test_truncated_verdict_is_retried_once_with_double_budget(monkeypatch):

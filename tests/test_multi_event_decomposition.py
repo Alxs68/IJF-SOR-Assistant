@@ -56,7 +56,7 @@ def test_multi_event_source_code_contains_no_hardcoded_sor_rules():
         ArbitrationDecisionAssistant._canonical_article_key,
         ArbitrationDecisionAssistant._budget_multi_event_evidence,
         ArbitrationDecisionAssistant._extract_structural_passage_window,
-        ArbitrationDecisionAssistant._invoke_with_adaptive_routing,
+        ArbitrationDecisionAssistant._invoke_llm,
         ReasoningRetrievalEngine.retrieve_multi_event,
     ]
     forbidden_patterns = [
@@ -482,10 +482,10 @@ def test_multi_event_budget_pruning_reduces_tokens_without_mutilating_clauses(en
     assert "PROHIBICIÓN DE LIMITACIONES FICTICIAS" in prompt
 
 
-def test_adaptive_model_routing_escalates_multi_event_and_keeps_simple_on_lite(monkeypatch):
-    """Consultas simples y traduccion conservan gemini-flash-lite-latest; multi-evento prioriza
-    gemini-flash-latest (decision del Product Owner, 2026-12-02), recorre el resto de candidatos analiticos
-    y conserva fallback automatico hacia flash-lite."""
+def test_task_routing_uses_the_task_model_and_keeps_translation_on_the_base_model(monkeypatch):
+    """Enrutador de 3 niveles: la traduccion usa el modelo configurado (sin tarea), el analisis es la tarea M3
+    (gemini-flash-latest) y la descomposicion la tarea M1 (gemini-flash-lite-latest); el gestor no se modifica."""
+    import llm_provider as L
     from llm_provider import MultiProviderLLMManager
 
     ada = ArbitrationDecisionAssistant.__new__(ArbitrationDecisionAssistant)
@@ -497,53 +497,27 @@ def test_adaptive_model_routing_escalates_multi_event_and_keeps_simple_on_lite(m
         gemini_model="gemini-flash-lite-latest",
     )
     ada.llm_manager = mgr
-
-    called_models: list[str] = []
+    tasks: list = []
 
     def _mock_generate(prompt: str, **kwargs):
-        called_models.append(kwargs.get("gemini_model") or mgr.gemini_model)
+        tasks.append(kwargs.get("task"))
+        model = kwargs.get("gemini_model") or L.task_model(kwargs.get("task")) or mgr.gemini_model
         return json.dumps({"summary": "ok", "answerability": "RESPALDADA"}), {
-            "successful_provider": "Gemini",
-            "successful_model": kwargs.get("gemini_model") or mgr.gemini_model,
+            "successful_provider": "Gemini", "successful_model": model, "tier": L.TIER_GEMINI_FREE,
             "token_usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
         }
 
     monkeypatch.setattr(mgr, "generate_with_fallback", _mock_generate)
+    monkeypatch.delenv("LLM_JSON_MODE", raising=False)
 
-    # 1. Consulta simple / traduccion: mantiene modelo ligero
     _txt1, meta1 = ada._call_llm("simple query")
-    assert called_models[-1] == "gemini-flash-lite-latest"
-    assert not (meta1.get("analytical_routing") or {}).get("enabled")
-
-    # 2. Consulta multi-evento: prioriza gemini-flash-latest
-    called_models.clear()
-    _txt2, meta2 = ada._call_llm("complex multi-event prompt", analytical=True)
-    assert called_models == ["gemini-flash-latest"]
-    assert (meta2.get("analytical_routing") or {}).get("selected_model") == "gemini-flash-latest"
-    # El modelo configurado del manager debe quedar restaurado tras la llamada
-    assert mgr.gemini_model == "gemini-flash-lite-latest"
-
-    # 3. Fallback automatico: fallan todos los candidatos analiticos -> flash-lite responde
-    analytical = list(ArbitrationDecisionAssistant.ANALYTICAL_GEMINI_CANDIDATES)
-    assert analytical[0] == "gemini-flash-latest"
-    called_models.clear()
-
-    def _mock_fallback(prompt: str, **kwargs):
-        called_models.append(kwargs.get("gemini_model") or mgr.gemini_model)
-        if (kwargs.get("gemini_model") or mgr.gemini_model) in analytical:
-            return None, {"errors": {"Gemini": {"error_type": "QUOTA", "message": "429"}}}
-        return json.dumps({"summary": "ok-fallback", "answerability": "RESPALDADA"}), {
-            "successful_provider": "Gemini",
-            "successful_model": kwargs.get("gemini_model") or mgr.gemini_model,
-            "token_usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
-        }
-
-    monkeypatch.setattr(mgr, "generate_with_fallback", _mock_fallback)
-    txt3, meta3 = ada._call_llm("complex multi-event prompt", analytical=True)
-    assert txt3 is not None
-    assert called_models == analytical + ["gemini-flash-lite-latest"]
-    assert meta3["analytical_routing"]["fallback_to_base"] is True
-    assert mgr.gemini_model == "gemini-flash-lite-latest"
+    _txt2, meta2 = ada._call_llm('complex multi-event prompt "evidence_quotes"')
+    ada._call_decomposition_llm("decompose")
+    assert tasks == [None, L.TASK_SYNTHESIS, L.TASK_DECOMPOSITION]
+    assert meta1["successful_model"] == "gemini-flash-lite-latest"
+    assert meta2["successful_model"] == "gemini-flash-latest"
+    assert L.task_model(L.TASK_DECOMPOSITION) == "gemini-flash-lite-latest"
+    assert mgr.gemini_model == "gemini-flash-lite-latest" and mgr.fallback_policy == "automatic"
 
 
 def test_multi_event_state_chronology_passes_dig_with_pruned_stitched_evidence(engine, monkeypatch):

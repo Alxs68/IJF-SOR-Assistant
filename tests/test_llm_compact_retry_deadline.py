@@ -8,7 +8,7 @@ import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [ROOT, os.path.join(ROOT, "src")]
-for _k in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY"):
+for _k in ("GEMINI_API_KEY", "GEMINI_API_KEY_FREE", "GEMINI_API_KEY_PAID", "GOOGLE_API_KEY", "GROQ_API_KEY"):
     os.environ[_k] = ""
 
 import llm_provider as L  # noqa: E402
@@ -100,35 +100,15 @@ def test_budget_zero_disables_deadline(monkeypatch):
     assert "deadline" not in log[0]["kw"]
 
 
-def test_cascade_skips_analytical_models_when_budget_only_covers_base(monkeypatch):
-    # 38 s de plazo - 35 s reservados para el modelo base = ventana < MIN_CALL_SECS para los candidatos.
-    monkeypatch.setenv("LLM_QUERY_BUDGET_SECS", "38")
-    ada, log = _ada(monkeypatch, lambda m, p, kw: (VALID, "STOP"))
-    _text, meta = ada._call_llm(PROMPT, analytical=True)
-    assert [c["model"] for c in log] == ["gemini-flash-lite-latest"]
-    assert meta["analytical_routing"]["skipped_by_deadline"] == [
-        m for m in ArbitrationDecisionAssistant.ANALYTICAL_GEMINI_CANDIDATES if m != "gemini-flash-lite-latest"]
-
-
-def test_candidates_get_reduced_deadline_and_base_the_full_one(monkeypatch):
+def test_analysis_and_its_retry_are_synthesis_task_with_the_same_deadline(monkeypatch):
+    # Enrutador de 3 niveles: el analisis y su reintento compacto son la tarea M3 (modelo de sintesis) y comparten el
+    # plazo global; la cascada de modelos analiticos ya no existe (los niveles los recorre el gestor).
     monkeypatch.setenv("LLM_QUERY_BUDGET_SECS", "90")
-    ada, log = _ada(monkeypatch, lambda m, p, kw: None if m != "gemini-flash-lite-latest" else (VALID, "STOP"))
-    ada._call_llm(PROMPT, analytical=True)
-    cand, base = log[0]["kw"]["deadline"], log[-1]["kw"]["deadline"]
-    assert base - cand == pytest.approx(L.request_timeout("Gemini"))
-
-
-def test_retry_after_fallback_to_base_does_not_repeat_cascade(monkeypatch):
-    def beh(m, p, kw):
-        if m != "gemini-flash-lite-latest":
-            return None                                    # todos los candidatos analiticos fallan
-        return (VALID, "STOP") if "MODO COMPACTO" in p else (CUT, "MAX_TOKENS")
-    ada, log = _ada(monkeypatch, beh)
-    text, _meta = ada._call_llm(PROMPT, analytical=True)
-    n_cand = len([m for m in ArbitrationDecisionAssistant.ANALYTICAL_GEMINI_CANDIDATES if m != "gemini-flash-lite-latest"])
-    assert text == VALID
-    assert [c["model"] for c in log][n_cand:] == ["gemini-flash-lite-latest", "gemini-flash-lite-latest"]
-    assert len(log) == n_cand + 2                         # cascada una sola vez + base + reintento en base
+    ada, log = _ada(monkeypatch, lambda m, p, kw: (VALID, "STOP") if "MODO COMPACTO" in p else (CUT, "MAX_TOKENS"))
+    text, _meta = ada._call_llm(PROMPT)
+    assert text == VALID and len(log) == 2
+    assert [c["kw"]["task"] for c in log] == [L.TASK_SYNTHESIS, L.TASK_SYNTHESIS]
+    assert log[0]["kw"]["deadline"] == log[1]["kw"]["deadline"]
     assert not hasattr(ada, "_active_analytical_routing")   # F6: sin estado de enrutado en la instancia
 
 

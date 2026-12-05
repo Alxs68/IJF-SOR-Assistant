@@ -16,6 +16,7 @@ from llm_provider import (
     LLMProviderError
 )
 from ada_assistant import ArbitrationDecisionAssistant
+import llm_provider as L
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(_ROOT, "tests"))
@@ -169,10 +170,9 @@ class TestMultiProviderLLM(unittest.TestCase):
         err1 = urllib.error.HTTPError("url1", 429, "Too Many Requests", {}, io.BytesIO(gemini_error_body))
         err2 = urllib.error.HTTPError("url2", 503, "Service Unavailable", {}, io.BytesIO(groq_error_body))
 
-        # Groq 503: dos reintentos con espera (2 s, 4 s) antes de rendirse.
+        # Groq 503: una espera corta y un reintento antes de rendirse.
         err3 = urllib.error.HTTPError("url3", 503, "Service Unavailable", {}, io.BytesIO(groq_error_body))
-        err4 = urllib.error.HTTPError("url4", 503, "Service Unavailable", {}, io.BytesIO(groq_error_body))
-        mock_urlopen.side_effect = [err1, err2, err3, err4]
+        mock_urlopen.side_effect = [err1, err2, err3]
 
         mgr = MultiProviderLLMManager(
             primary_provider="Gemini",
@@ -227,7 +227,9 @@ class TestMultiProviderLLM(unittest.TestCase):
         )
 
         ada = ArbitrationDecisionAssistant(llm_manager=mgr)
-        res = ada.analyze_situation("cadet head defence shido")
+        # Guardia de tokens de Groq ampliada: este test cubre el paso del analisis a Groq (nivel 2).
+        with patch.dict(os.environ, {"GROQ_MAX_INPUT_TOKENS": "100000"}):
+            res = ada.analyze_situation("cadet head defence shido")
 
         self.assertEqual(res["status"], "SUCCESS")
         self.assertIn("SOR-2026-08-P189-S196", [e["passage_id"] for e in res["evidence"]])
@@ -238,7 +240,7 @@ class TestMultiProviderLLM(unittest.TestCase):
     @patch("llm_provider._sleep")
     @patch("urllib.request.urlopen")
     def test_temporary_error_with_automatic_fallback(self, mock_urlopen, mock_sleep):
-        # Gemini 503 persistente: espera 2 s y 4 s reintentando el mismo modelo y despues pasa a Groq.
+        # Gemini 503 persistente: una espera de 2 s reintentando el mismo modelo y despues pasa a Groq (nivel 2).
         def _err():
             return urllib.error.HTTPError("url1", 503, "Service Unavailable", {}, io.BytesIO(b'{"error": "overloaded"}'))
         groq_resp = MagicMock()
@@ -248,14 +250,15 @@ class TestMultiProviderLLM(unittest.TestCase):
         cm_groq = MagicMock()
         cm_groq.__enter__.return_value = groq_resp
 
-        mock_urlopen.side_effect = [_err(), _err(), _err(), cm_groq]
+        mock_urlopen.side_effect = [_err(), _err(), cm_groq]
         mgr = MultiProviderLLMManager(primary_provider="Gemini", fallback_policy="automatic", gemini_api_key="k1", groq_api_key="k2")
         text, meta = mgr.generate_with_fallback("Test 503")
         self.assertEqual(text, "Respuesta tras 503.")
         self.assertTrue(meta["fallback_triggered"])
         self.assertEqual(meta["successful_provider"], "Groq")
-        self.assertEqual([c.args[0] for c in mock_sleep.call_args_list], [2.0, 4.0])
-        self.assertEqual(meta["calls"][0]["retries_503"], 2)
+        self.assertEqual([c.args[0] for c in mock_sleep.call_args_list], [2.0])   # una sola espera corta
+        self.assertEqual(meta["calls"][0]["retries_503"], 1)
+        self.assertEqual(meta["tier"], "groq_free")
 
     @patch("llm_provider._sleep")
     @patch("urllib.request.urlopen")
@@ -310,9 +313,11 @@ class TestMultiProviderLLM(unittest.TestCase):
         retired = {"gemini-2.5-flash", "gemini-1.5-flash", "gemini-1.5-pro"}
         supported = set(MultiProviderLLMManager.SUPPORTED_PROVIDERS["Gemini"]["models"])
         self.assertFalse(retired & supported)
-        self.assertFalse(retired & set(ArbitrationDecisionAssistant.ANALYTICAL_GEMINI_CANDIDATES))
-        self.assertEqual(ArbitrationDecisionAssistant.ANALYTICAL_GEMINI_CANDIDATES[0], "gemini-flash-latest")
-        self.assertTrue(set(ArbitrationDecisionAssistant.ANALYTICAL_GEMINI_CANDIDATES) <= supported)
+        self.assertFalse(retired & set(L.DEFAULT_TASK_MODELS.values()))
+        self.assertEqual(L.task_model("decomposition"), "gemini-flash-lite-latest")
+        self.assertEqual(L.task_model("synthesis"), "gemini-flash-latest")
+        self.assertTrue(set(L.DEFAULT_TASK_MODELS.values()) <= supported)
+        self.assertFalse(hasattr(ArbitrationDecisionAssistant, "ANALYTICAL_GEMINI_CANDIDATES"))
 
     @patch("urllib.request.urlopen")
     def test_nonexistent_model_404_error(self, mock_urlopen):

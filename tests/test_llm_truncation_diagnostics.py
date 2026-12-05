@@ -77,27 +77,24 @@ def test_failed_call_is_recorded_with_error_type_and_time(monkeypatch):
     assert all(c["error_type"] == "TEMPORARY" and "secs" in c for c in meta["calls"])
 
 
-def test_analytical_routing_keeps_calls_of_whole_cascade(monkeypatch):
-    from ada_assistant import ArbitrationDecisionAssistant
-    ada = ArbitrationDecisionAssistant.__new__(ArbitrationDecisionAssistant)
+def test_tier_router_keeps_calls_of_every_tier(monkeypatch):
+    """Cada llamada del recorrido por niveles queda en meta['calls'] con su nivel, modelo y segundos."""
     mgr = L.MultiProviderLLMManager(primary_provider="Gemini", fallback_policy="automatic",
-                                    gemini_api_key="k-test", groq_api_key=None,
-                                    gemini_model="gemini-flash-lite-latest")
-    ada.llm_manager = mgr
-    analytical = list(ArbitrationDecisionAssistant.ANALYTICAL_GEMINI_CANDIDATES)
+                                    gemini_api_key="k-free", groq_api_key=None, gemini_paid_api_key="k-paid")
 
-    def _mock(prompt, **kwargs):
-        model = kwargs.get("gemini_model") or mgr.gemini_model
-        if model in analytical:
-            return None, {"errors": {"Gemini": {"error_type": "TEMPORARY"}},
-                          "calls": [{"provider": "Gemini", "model": model, "secs": 35.0, "error_type": "TEMPORARY"}]}
-        return "{}", {"successful_provider": "Gemini", "successful_model": model, "token_usage": dict(ZERO_USAGE),
-                      "calls": [{"provider": "Gemini", "model": model, "secs": 2.0, "finish_reason": "STOP"}]}
+    def _gen(self, prompt, **kw):
+        if self.api_key == "k-free":
+            raise L.LLMProviderError("timeout", error_type="TEMPORARY", is_timeout=True)
+        self.last_finish_reason = "STOP"
+        self.last_usage = dict(ZERO_USAGE)
+        return "{}"
 
-    monkeypatch.setattr(mgr, "generate_with_fallback", _mock)
-    _text, meta = ada._call_llm("multi-event prompt", analytical=True)
-    assert [c["model"] for c in meta["calls"]] == analytical + ["gemini-flash-lite-latest"]
-    assert sum(c["secs"] for c in meta["calls"]) == pytest.approx(35.0 * len(analytical) + 2.0)
+    monkeypatch.setattr(L.GeminiClient, "generate", _gen)
+    text, meta = mgr.generate_with_fallback("p", task=L.TASK_SYNTHESIS)
+    assert text == "{}" and meta["tier"] == L.TIER_GEMINI_PAID
+    assert [(c["tier"], c["model"]) for c in meta["calls"]] == [
+        (L.TIER_GEMINI_FREE, "gemini-flash-latest"), (L.TIER_GEMINI_PAID, "gemini-flash-latest")]
+    assert meta["calls"][0]["timeout"] is True and all("secs" in c for c in meta["calls"])
 
 
 @pytest.fixture(scope="module")

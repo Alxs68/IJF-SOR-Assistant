@@ -28,7 +28,9 @@ import contextvars
 from llm_provider import (MultiProviderLLMManager, is_truncated as _is_truncated, query_budget_secs as _query_budget_secs,
                           request_timeout as _request_timeout, remaining_secs as _remaining_secs,
                           MIN_CALL_SECS as _MIN_CALL_SECS, env_int as _env_int,
-                          call_with_503_backoff as _call_with_503_backoff,
+                          TASK_DECOMPOSITION as _TASK_DECOMPOSITION, TASK_SYNTHESIS as _TASK_SYNTHESIS,
+                          TASK_VERIFICATION as _TASK_VERIFICATION, LLMProviderError as _LLMProviderError,
+                          paid_fallback_max_passages as _paid_fallback_max_passages,
                           QUERY_DECOMPOSITION_SCHEMA as _QUERY_DECOMPOSITION_SCHEMA,
                           ANALYSIS_SUB_ANSWERS_SCHEMA as _ANALYSIS_SUB_ANSWERS_SCHEMA,
                           SUB_ANSWER_VERDICTS as _SUB_ANSWER_VERDICTS)
@@ -186,9 +188,10 @@ CLARIFY_TEXT = {
     "en": ("The query admits interpretations with different normative answers. Please specify it "
            "(for example, the event, the category or the specific situation) to obtain a grounded ruling."),
 }
-# F6: enrutado analitico multi-evento de la consulta EN CURSO. Un ContextVar es propio de cada hilo/contexto, de modo
-# que dos consultas concurrentes sobre el mismo asistente (cache compartida de Streamlit) no se pisan el enrutado.
-_ANALYTICAL_ROUTING: "contextvars.ContextVar[bool]" = contextvars.ContextVar("ada_analytical_routing", default=False)
+# F6: prompt compactado (PAID_FALLBACK_MAX_PASSAGES) para el nivel de pago de la llamada de analisis EN CURSO. Un
+# ContextVar es propio de cada hilo/contexto: dos consultas concurrentes sobre el mismo asistente (cache compartida de
+# Streamlit) no se pisan; _call_llm conserva su firma (prompt) para los sustitutos de prueba.
+_PAID_PROMPT: "contextvars.ContextVar[Optional[str]]" = contextvars.ContextVar("ada_paid_prompt", default=None)
 
 _LINKED_ID = re.compile(r"\[((?:SOR|KUN|CHK)-[^\]\s]+)\]\([^)]*\)")
 _STRUCK_ID = re.compile(r"~~\[((?:SOR|KUN|CHK)-[^\]\s]+)\]~~")
@@ -307,143 +310,51 @@ class ArbitrationDecisionAssistant:
             return bool(rre_obj.enable_shadow_mode_multisource)
         return False
 
-    # Cascada vigente para claves nuevas (2026-12); el modelo base (flash-lite-latest) y Groq quedan como ultimo recurso.
-    ANALYTICAL_GEMINI_CANDIDATES = ("gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-4-hydrogen")
+    def _invoke_llm(self, prompt: str, task: Optional[str] = None, json_mode: bool = False, json_schema: Any = False,
+                    deadline: Optional[float] = None) -> Tuple[Optional[str], Dict[str, Any]]:
+        """Una llamada al gestor de 3 niveles (gemini_free -> groq_free -> gemini_paid). 'task' elige el modelo Gemini
+        (M1 descomposicion, M3 sintesis); sin tarea, el modelo configurado (traduccion). Plazo y tarea viajan como
+        parametros de la llamada: el gestor y el asistente son compartidos entre consultas concurrentes (F6)."""
+        kw: Dict[str, Any] = {}
+        if task:
+            kw["task"] = task
+        if deadline is not None:
+            kw["deadline"] = deadline
+        paid_prompt = _PAID_PROMPT.get() if task == _TASK_SYNTHESIS else None
+        if paid_prompt:
+            kw["paid_prompt"] = paid_prompt
+        if json_mode:
+            return self.llm_manager.generate_with_fallback(
+                prompt, json_mode=True, **({"json_schema": json_schema} if json_schema else {}), **kw)
+        return self.llm_manager.generate_with_fallback(prompt, **kw)
 
-    def _invoke_with_adaptive_routing(
-        self, prompt: str, json_mode: bool = False, json_schema: bool = False,
-        analytical: bool = False, deadline: Optional[float] = None
-    ) -> Tuple[Optional[str], Dict[str, Any]]:
-        """Enruta consultas multi-evento hacia modelos de mayor razonamiento analitico
-        (ANALYTICAL_GEMINI_CANDIDATES antes de gemini-flash-lite-latest) manteniendo
-        fallback automatico, sin alterar el flujo ligero de consultas simples ni la traduccion.
+    def _call_llm(self, prompt: str) -> Tuple[Optional[str], Dict[str, Any]]:
+        """Invokes the LLM through the 3-tier router (gemini_free -> groq_free -> gemini_paid).
 
-        F6: el enrutado ('analytical'), el plazo, el modelo y la politica viajan como parametros de cada llamada; el
-        gestor LLM y el asistente son compartidos entre consultas concurrentes y no se muta su estado."""
-
-        def _single_call(call_deadline=deadline, model=None, policy=None):
-            kw = {"deadline": call_deadline} if call_deadline is not None else {}
-            if model:
-                kw.update(gemini_model=model, fallback_policy=policy)
-            if json_mode:
-                return self.llm_manager.generate_with_fallback(
-                    prompt, json_mode=True, **({"json_schema": json_schema} if json_schema else {}), **kw
-                )
-            return self.llm_manager.generate_with_fallback(prompt, **kw)
-
-        if not analytical:
-            return _single_call()
-
-        mgr = getattr(self, "llm_manager", None)
-        if mgr is None or str(getattr(mgr, "primary_provider", "")).lower() != "gemini":
-            return _single_call()
-
-        orig_model = getattr(mgr, "gemini_model", "gemini-flash-lite-latest")
-        # Solo escalar si el modelo configurado es la variante ligera (flash-lite)
-        if "flash-lite" not in str(orig_model).lower():
-            return _single_call()
-        # Si no hay clave de Gemini configurada, delegar directo al fallback estandar (ej. Groq o modo local)
-        if not getattr(mgr, "gemini_api_key", None):
-            return _single_call()
-
-        supported = (
-            getattr(mgr, "SUPPORTED_PROVIDERS", {}).get("Gemini", {}).get("models", [])
-            or self.ANALYTICAL_GEMINI_CANDIDATES
-        )
-        candidates = [
-            m for m in self.ANALYTICAL_GEMINI_CANDIDATES
-            if m != orig_model and m in supported
-        ]
-        if not candidates:
-            return _single_call()
-
-        attempted_models: List[str] = []
-        prior_errors: Dict[str, Any] = {}
-        prior_calls: List[Dict[str, Any]] = []   # F1: llamadas de toda la cascada (modelo, segundos, finish_reason)
-        # F3: los candidatos analiticos solo usan el plazo que sobra tras reservar una llamada completa al modelo base.
-        cand_deadline = None if deadline is None else deadline - _request_timeout("Gemini")
-        skipped_by_deadline: List[str] = []
-        for idx, cand in enumerate(candidates):
-            if cand_deadline is not None and _remaining_secs(cand_deadline) < _MIN_CALL_SECS:
-                skipped_by_deadline = list(candidates[idx:])
-                break
-            # En intentos analiticos intermedios probar solo ese modelo Gemini (politica manual) antes de degradar a
-            # flash-lite/Groq. Modelo y politica van en la llamada: el gestor compartido no se modifica (F6).
-            attempted_models.append(cand)
-            text, meta = _single_call(cand_deadline, model=cand, policy="manual")
-            meta = dict(meta or {})
-            prior_calls += list(meta.get("calls") or [])
-            if text:
-                meta["calls"] = list(prior_calls)
-                meta["analytical_routing"] = {
-                    "enabled": True,
-                    "selected_model": cand,
-                    "base_model": orig_model,
-                    "attempted_models": list(attempted_models),
-                    "fallback_to_base": False,
-                }
-                if prior_errors:
-                    merged_errs = dict(prior_errors)
-                    merged_errs.update(meta.get("errors") or {})
-                    meta["errors"] = merged_errs
-                    meta["fallback_attempted"] = True
-                return text, meta
-            for k, v in (meta.get("errors") or {}).items():
-                prior_errors[f"{cand}:{k}"] = v
-
-        # Fallback automatico al modelo base configurado (gemini-flash-lite-latest) y proveedor secundario (Groq)
-        text, meta = _single_call()
-        meta = dict(meta or {})
-        meta["calls"] = prior_calls + list(meta.get("calls") or [])
-        attempted_models.append(orig_model)
-        meta["analytical_routing"] = {
-            "enabled": True,
-            "selected_model": meta.get("successful_model") or orig_model,
-            "base_model": orig_model,
-            "attempted_models": list(attempted_models),
-            "fallback_to_base": True,
-        }
-        if skipped_by_deadline:
-            meta["analytical_routing"]["skipped_by_deadline"] = skipped_by_deadline
-        if prior_errors:
-            merged_errs = dict(prior_errors)
-            merged_errs.update(meta.get("errors") or {})
-            meta["errors"] = merged_errs
-            meta["fallback_attempted"] = True
-        return text, meta
-
-    def _call_llm(self, prompt: str, analytical: Optional[bool] = None) -> Tuple[Optional[str], Dict[str, Any]]:
-        """Invokes active LLM provider (Gemini/Groq) with fallback according to configured policy.
-
-        Con LLM_JSON_MODE=1 (desactivado por defecto) la llamada de ANALISIS -la que lleva el contrato
-        JSON con "evidence_quotes"- pide al proveedor salida JSON garantizada; la traduccion no cambia.
-
-        analytical (F6): enrutado analitico multi-evento para ESTA llamada. Si no se indica, se toma del contexto de
-        la consulta en curso (_ANALYTICAL_ROUTING, propio de cada hilo), nunca de un atributo compartido."""
-        if analytical is None:
-            analytical = _ANALYTICAL_ROUTING.get()
+        La llamada de ANALISIS -la que lleva el contrato JSON con "evidence_quotes"- es la tarea M3 (modelo de
+        sintesis, plazo global); el resto (traduccion) usa el modelo configurado. Con LLM_JSON_MODE=1 (desactivado
+        por defecto) el analisis pide al proveedor salida JSON garantizada; la traduccion no cambia."""
         if '"evidence_quotes"' not in (prompt or ""):
-            return self._invoke_with_adaptive_routing(prompt, analytical=analytical)
-        # F3: plazo global de la fase de analisis (cascada de modelos + reintento); ver LLM_QUERY_BUDGET_SECS.
+            return self._invoke_llm(prompt)
+        # F3: plazo global de la fase de analisis (niveles + reintento); ver LLM_QUERY_BUDGET_SECS.
         # F6: variable local de la llamada (antes atributo de la instancia, compartido entre consultas concurrentes).
         budget = _query_budget_secs()
         deadline = (time.time() + budget) if budget else None
-        return self._call_analysis_llm(prompt, analytical=analytical, deadline=deadline)
+        return self._call_analysis_llm(prompt, deadline=deadline)
 
-    def _call_analysis_llm(self, prompt: str, analytical: bool = False,
-                           deadline: Optional[float] = None) -> Tuple[Optional[str], Dict[str, Any]]:
+    def _call_analysis_llm(self, prompt: str, deadline: Optional[float] = None) -> Tuple[Optional[str], Dict[str, Any]]:
         """Llamada de ANALISIS (la que lleva el contrato con "evidence_quotes"), bajo el plazo global de _call_llm."""
-        route = {"analytical": analytical, "deadline": deadline}
+        route = {"task": _TASK_SYNTHESIS, "deadline": deadline}
         if os.environ.get("LLM_JSON_MODE", "").strip() == "1":
             if os.environ.get("LLM_JSON_SCHEMA", "").strip() != "1":
-                return self._invoke_with_adaptive_routing(prompt, json_mode=True, **route)
+                return self._invoke_llm(prompt, json_mode=True, **route)
             # LLM_JSON_SCHEMA=1: esquema estructurado obligatorio (Gemini) + validacion del contrato y
             # UN reintento controlado si la respuesta no es JSON valido o no cumple el contrato. El DIG
             # evalua despues la respuesta igual que siempre; esto no relaja ningun control.
             # M3: con subconsultas en el prompt, esquema con 'sub_answers' obligatorio y contrato que exige el 100 %.
             sub_ids = expected_sub_ids(prompt)
             schema = _ANALYSIS_SUB_ANSWERS_SCHEMA if sub_ids else True
-            text, meta = self._invoke_with_adaptive_routing(prompt, json_mode=True, json_schema=schema, **route)
+            text, meta = self._invoke_llm(prompt, json_mode=True, json_schema=schema, **route)
             problems = contract_problems(text, sub_ids) if text else ["sin_texto"]
             attempts = [{"provider": (meta or {}).get("successful_provider"), "problems": problems,
                          "finish_reason": (meta or {}).get("finish_reason"), "truncated": bool((meta or {}).get("truncated"))}]
@@ -454,11 +365,8 @@ class ArbitrationDecisionAssistant:
                 retry_skipped = "plazo_global_agotado"
             elif text and problems:
                 # F3: si la respuesta se corto, se reintenta en MODO COMPACTO (repetir el mismo prompt se cortaria igual).
-                # Si la cascada analitica ya habia caido al modelo base, el reintento no la repite.
                 retry_prompt = _with_compact_directive(prompt) if compact else prompt
-                retry_analytical = analytical and not ((meta or {}).get("analytical_routing") or {}).get("fallback_to_base")
-                text2, meta2 = self._invoke_with_adaptive_routing(retry_prompt, json_mode=True, json_schema=schema,
-                                                                  analytical=retry_analytical, deadline=deadline)
+                text2, meta2 = self._invoke_llm(retry_prompt, json_mode=True, json_schema=schema, **route)
                 problems2 = contract_problems(text2, sub_ids) if text2 else ["sin_texto"]
                 attempts.append({"provider": (meta2 or {}).get("successful_provider"), "problems": problems2,
                                  "finish_reason": (meta2 or {}).get("finish_reason"),
@@ -483,7 +391,7 @@ class ArbitrationDecisionAssistant:
                 meta["token_usage"] = usage
                 meta["model_versions"] = [m.get("model_version") for m in all_metas]
             return text, meta
-        return self._invoke_with_adaptive_routing(prompt, **route)
+        return self._invoke_llm(prompt, **route)
 
     @staticmethod
     def _contract_texts(unified: bool) -> dict:
@@ -745,9 +653,8 @@ class ArbitrationDecisionAssistant:
         return res
 
     def _call_decomposition_llm(self, prompt: str) -> Tuple[Optional[str], Dict[str, Any]]:
-        """Llamada de descomposicion (M1): modelo base (economico), JSON con su esquema propio, sin enrutado analitico."""
-        return self._invoke_with_adaptive_routing(prompt, json_mode=True, json_schema=_QUERY_DECOMPOSITION_SCHEMA,
-                                                  analytical=False)
+        """Llamada de descomposicion (M1): modelo economico de la tarea, JSON con su esquema propio."""
+        return self._invoke_llm(prompt, task=_TASK_DECOMPOSITION, json_mode=True, json_schema=_QUERY_DECOMPOSITION_SCHEMA)
 
     def _decompose_query(self, query: str) -> Dict[str, Any]:
         """Subconsultas atomicas + consulta completa en ingles tecnico en UNA llamada (sustituye a la traduccion).
@@ -1257,13 +1164,16 @@ class ArbitrationDecisionAssistant:
             + "Respuesta JSON:"
         )
 
-        # F6: el enrutado multi-evento se marca en el contexto de ESTA consulta (ContextVar, propio de cada hilo), no
-        # en un atributo del asistente compartido; _call_llm conserva su firma (prompt) para los sustitutos de prueba.
-        routing_token = _ANALYTICAL_ROUTING.set(bool(multi_event_active))
+        # Nivel de pago: el mismo prompt con solo los primeros PAID_FALLBACK_MAX_PASSAGES pasajes (orden de
+        # recuperacion), para gastar menos. Va en el contexto de ESTA consulta (ContextVar, F6).
+        max_paid = _paid_fallback_max_passages()
+        paid_prompt = (prompt.replace(full_context, "\n\n---\n\n".join(context_blocks[:max_paid]), 1)
+                       if max_paid and len(context_blocks) > max_paid and full_context in prompt else None)
+        paid_token = _PAID_PROMPT.set(paid_prompt)
         try:
             llm_res = self._call_llm(prompt)
         finally:
-            _ANALYTICAL_ROUTING.reset(routing_token)
+            _PAID_PROMPT.reset(paid_token)
         if isinstance(llm_res, tuple):
             llm_answer, llm_meta = llm_res
         else:
@@ -1296,10 +1206,8 @@ class ArbitrationDecisionAssistant:
         multi_event_meta = dict(retrieval_res.get("multi_event") or {"enabled": False})
         if multi_event_meta.get("enabled"):
             multi_event_meta["context_budget"] = context_budget_meta
-            multi_event_meta["analytical_routing"] = llm_meta.get("analytical_routing") or {
-                "enabled": False,
-                "selected_model": llm_meta.get("successful_model"),
-            }
+            multi_event_meta["llm_route"] = {"tier": llm_meta.get("tier"),
+                                             "selected_model": llm_meta.get("successful_model")}
 
         def _result(status, mode_label, analysis, structured_dict, dig):
             return {
@@ -2146,39 +2054,43 @@ class ArbitrationDecisionAssistant:
         return pruned if pruned else text
 
     def _call_verifier(self, prompt: str):
-        """Llamada del verificador V4 (Gemini, modelo ADA_VERIFIER_MODEL; salida JSON). Devuelve (texto, uso, modelo).
-        Cualquier error se propaga: answer_verification activa entonces el modo degradado."""
-        from llm_provider import GeminiClient
-        client = GeminiClient(model=_v4.verifier_model())
+        """Llamada del verificador V4 (tarea 'verification', modelo ADA_VERIFIER_MODEL, salida JSON) por el gestor de
+        3 niveles; la guardia de tokens salta Groq si el veredicto no cabe. Devuelve (texto, uso, modelo); el nivel que
+        atendio queda en uso['tier']. Si ningun nivel responde se lanza LLMProviderError: answer_verification activa
+        entonces el modo degradado."""
         max_out, thinking, timeout, total = verifier_budget()
         deadline = time.time() + total
         usage, attempts = {}, []
-        text = None
+        text, meta = None, {}
         for attempt in range(2):
             left = deadline - time.time()
             if attempt and left < _MIN_CALL_SECS:
                 break
             # Reintento (F4a) solo si el veredicto se corto: doble presupuesto de salida, dentro del plazo total.
             budget = max_out if attempt == 0 else min(max_out * 2, 32768)
-            # Ante 503 se espera y se reintenta (2 s, 4 s) dentro del mismo plazo total del verificador.
-            text = _call_with_503_backoff(
-                lambda budget=budget: client.generate(
-                    prompt, json_mode=True, timeout=min(float(timeout), max(1.0, deadline - time.time())),
-                    max_output_tokens_override=budget, thinking_budget_override=thinking),
-                deadline)
-            last = dict(getattr(client, "last_usage", {}) or {})
-            for k, v in last.items():
+            # Primer intento siempre (como antes): con menos de MIN_CALL_SECS de plazo total, sin plazo global y con el
+            # timeout recortado a lo que queda; el gestor solo aplica el plazo si cabe una llamada.
+            text, meta = self.llm_manager.generate_with_fallback(
+                prompt, json_mode=True, task=_TASK_VERIFICATION, gemini_model=_v4.verifier_model(),
+                deadline=deadline if left >= _MIN_CALL_SECS else None, call_timeout=min(float(timeout), max(1.0, left)),
+                gemini_overrides={"max_output_tokens_override": budget, "thinking_budget_override": thinking})
+            if not text:
+                errs = "; ".join(f"{k}: {(v or {}).get('message', '')}" for k, v in (meta.get("errors") or {}).items())
+                raise _LLMProviderError(errs or "verificador sin respuesta", error_type="TEMPORARY")
+            for k, v in (meta.get("token_usage") or {}).items():
                 if isinstance(v, (int, float)):
                     usage[k] = usage.get(k, 0) + v
-            finish = getattr(client, "last_finish_reason", None)
-            attempts.append({"max_output_tokens": budget, "finish_reason": finish})
+            finish = meta.get("finish_reason")
+            attempts.append({"max_output_tokens": budget, "finish_reason": finish, "tier": meta.get("tier")})
             if not _is_truncated(finish):
                 break
         # F1: el veredicto truncado deja frases sin juicio (modo REDUCIDA); queda registrado en verification.verifier.
         usage["finish_reason"] = attempts[-1]["finish_reason"] if attempts else None
         usage["truncated"] = _is_truncated(usage["finish_reason"])
         usage["attempts"] = attempts
-        return text, usage, getattr(client, "last_model_version", None) or client.model
+        usage["tier"] = meta.get("tier")
+        usage["provider"] = meta.get("successful_provider")
+        return text, usage, meta.get("model_version") or meta.get("successful_model")
 
     def _decision_integrity_gate(self) -> DecisionIntegrityGate:
         """Lazily built DIG gate over the primary SOR corpus loaded by the RRE (read-only)."""

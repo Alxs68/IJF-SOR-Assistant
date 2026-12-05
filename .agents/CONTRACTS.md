@@ -16,6 +16,20 @@ Complementa `CLAUDE.md` (constitución) y `docs/audits/TRASPASO_CLAUDE_CODE_2026
 - Sin casos, temas, artículos, páginas ni identificadores de pasaje (`SOR-…-P…-S…`) escritos a mano en prompts ni en código.
 - El único sitio para sinónimos o glosarios ES/EN es `src/domain_lexicon.py`.
 - Sin reglas `if passage_id == …` ni impulsos por página fija en `src/rre_engine.py`.
+- Sin modelos ni claves de proveedor fijados en el flujo (`ada_assistant.py`, `query_decomposition.py`): el modelo sale de la tarea (`task_model` en `src/llm_provider.py`, configurable por entorno) y las claves solo de `.env`.
+
+## 2b. Enrutador de proveedores en 3 niveles (`src/llm_provider.py`)
+
+| Nivel | Clave | Modelo | Entra cuando |
+|---|---|---|---|
+| `gemini_free` | `GEMINI_API_KEY` o `GEMINI_API_KEY_FREE` | de la tarea: M1 `gemini-flash-lite-latest`; M3 y V4 `gemini-flash-latest` | siempre primero (con `LLM_PROVIDER=Gemini`) |
+| `groq_free` | `GROQ_API_KEY` | `GROQ_MODEL` | el nivel 1 falla (429, 402, 5xx tras una espera corta por 503, tiempo agotado, sin clave) y el payload estimado cabe en `GROQ_MAX_INPUT_TOKENS` (6500); si no cabe, se salta sin llamar |
+| `gemini_paid` | `GEMINI_API_KEY_PAID` (opcional) | el de la tarea | fallan o se saltan los anteriores; el análisis llega compactado a `PAID_FALLBACK_MAX_PASSAGES` (8) pasajes |
+| `local_fallback` | — | determinista | ningún nivel responde (o no hay clave de pago): abstención local, sin romper nada |
+
+- Política `manual`: solo el nivel primario.
+- Trazabilidad: `llm_meta.tier`, `llm_meta.tier_trace` y `calls[].tier`; en `usage_metrics.json`, `queries_by_tier` y `tier` por consulta.
+- Las pruebas nunca llaman a los proveedores: `tests/conftest.py` vacía todas las claves (incluidas `GEMINI_API_KEY_FREE` y `GEMINI_API_KEY_PAID`) y bloquea los hosts.
 
 ## 3. Flujo de ramas
 

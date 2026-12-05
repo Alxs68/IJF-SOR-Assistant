@@ -9,7 +9,7 @@
 import os
 import urllib.request
 
-PROVIDER_KEYS = ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY")
+PROVIDER_KEYS = ("GEMINI_API_KEY", "GEMINI_API_KEY_FREE", "GEMINI_API_KEY_PAID", "GOOGLE_API_KEY", "GROQ_API_KEY")
 PROVIDER_HOSTS = ("generativelanguage.googleapis.com", "api.groq.com")
 
 for _k in PROVIDER_KEYS:
