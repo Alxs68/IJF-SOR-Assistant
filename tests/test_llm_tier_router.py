@@ -40,7 +40,7 @@ def net(monkeypatch):
     monkeypatch.setattr(L.GroqClient, "generate", _make())
     monkeypatch.setattr(L, "_sleep", lambda s: state.setdefault("sleeps", []).append(s))
     for k in ("GROQ_MAX_INPUT_TOKENS", "PAID_FALLBACK_MAX_PASSAGES", "LLM_503_BACKOFF",
-              "LLM_MODEL_DECOMPOSITION", "LLM_MODEL_SYNTHESIS", "ADA_VERIFIER_MODEL"):
+              "LLM_MODEL_DECOMPOSITION", "LLM_MODEL_SYNTHESIS", "ADA_VERIFIER_MODEL", "GEMINI_THINKING_BUDGET"):
         monkeypatch.delenv(k, raising=False)
     return state
 
@@ -175,3 +175,33 @@ def test_ada_offers_paid_tier_a_prompt_with_at_most_n_passages(monkeypatch):
     paid = analysis[0]["paid_prompt"]
     assert paid.count("\n\n---\n\n") <= 1                              # 2 pasajes como maximo
     assert res["status"] == "ABSTAIN" and res["llm_meta"]["tier"] == L.TIER_LOCAL
+
+
+# ----------------------------------------------------------------- presupuesto de razonamiento (GEMINI_THINKING_BUDGET)
+@pytest.mark.parametrize("task", [L.TASK_SYNTHESIS, L.TASK_VERIFICATION])
+def test_synthesis_and_verification_get_the_default_thinking_budget(net, task):
+    _mgr().generate_with_fallback("p", task=task)
+    assert net["calls"][0]["kw"]["thinking_budget_override"] == L.DEFAULT_GEMINI_THINKING_BUDGET == 1024
+
+
+def test_decomposition_and_untasked_calls_keep_the_model_default(net):
+    _mgr().generate_with_fallback("p", json_mode=True, task=L.TASK_DECOMPOSITION)
+    _mgr().generate_with_fallback("p")
+    assert all("thinking_budget_override" not in c["kw"] for c in net["calls"])
+
+
+def test_thinking_budget_from_environment_and_negative_disables_it(net, monkeypatch):
+    monkeypatch.setenv("GEMINI_THINKING_BUDGET", "512")
+    _mgr().generate_with_fallback("p", task=L.TASK_SYNTHESIS)
+    monkeypatch.setenv("GEMINI_THINKING_BUDGET", "-1")
+    _mgr().generate_with_fallback("p", task=L.TASK_SYNTHESIS)
+    assert net["calls"][0]["kw"]["thinking_budget_override"] == 512
+    assert "thinking_budget_override" not in net["calls"][1]["kw"]
+
+
+def test_explicit_verifier_budget_wins_and_groq_never_gets_it(net):
+    net["behaviour"][L.TIER_GEMINI_FREE] = _err(429)
+    _mgr().generate_with_fallback("short", task=L.TASK_VERIFICATION,
+                                  gemini_overrides={"thinking_budget_override": 256})
+    assert net["calls"][0]["kw"]["thinking_budget_override"] == 256
+    assert net["calls"][1]["tier"] == L.TIER_GROQ_FREE and "thinking_budget_override" not in net["calls"][1]["kw"]

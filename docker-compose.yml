@@ -25,7 +25,9 @@ services:
       RRE_UNIT_RETRIEVAL: "0"           # canal de unidades v2 desactivado (Mision 9)
       ADA_QUERY_DECOMPOSITION: "1"      # M1: descomposicion de consultas compuestas en subconsultas
       LLM_MAX_OUTPUT_TOKENS: "8192"     # tope de salida de la sintesis (incluye razonamiento); auditoria 2026-12-02
-      LLM_TIMEOUT_GEMINI_SECS: "60"     # plazo por llamada a Gemini; con 8192 la sintesis supera 35 s (K5, 2026-12-05)
+      LLM_TIMEOUT_GEMINI_SECS: "75"     # plazo por llamada a Gemini; la sintesis supero 60 s en N1/N2 (cierre QA 2026-12-05)
+      ADA_VERIFIER_TIMEOUT_SECS: "60"   # plazo por llamada del verificador V4 (antes 35 s: K3 lo agoto)
+      GEMINI_THINKING_BUDGET: "${GEMINI_THINKING_BUDGET:-1024}"   # razonamiento de Gemini en sintesis y verificacion
       # Enrutador LLM en 3 niveles: gemini_free -> groq_free -> gemini_paid -> local_fallback.
       # Las claves (GEMINI_API_KEY o GEMINI_API_KEY_FREE, GROQ_API_KEY, GEMINI_API_KEY_PAID) van SOLO en .env
       # (env_file); sin GEMINI_API_KEY_PAID el nivel 3 no existe y se pasa limpio al fallback local.

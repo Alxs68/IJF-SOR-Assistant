@@ -203,3 +203,20 @@
 - **Dictamen:** no listo para el merge; bloquea la latencia (H6), no la arquitectura.
 - **Siguiente paso:** decisión del Product Owner sobre los plazos del verificador y sobre el nivel de pago o un modelo más rápido; después, repetir solo K3, N1 y N2.
 - **M9 registrada en el BACKLOG:** segmentación granular del Art. 18.1.x, después del merge.
+
+## 2026-12-05: plazos, razonamiento acotado y segunda corrida de cierre (K3, N1 y N2; autorizada)
+
+- **`docker-compose.yml`:** `LLM_TIMEOUT_GEMINI_SECS=75`, `ADA_VERIFIER_TIMEOUT_SECS=60` y `GEMINI_THINKING_BUDGET=${GEMINI_THINKING_BUDGET:-1024}`.
+- **`src/llm_provider.py`:**
+  - `gemini_thinking_budget()` (1024 por defecto) se aplica como `thinking_budget_override` solo a Gemini en las tareas de síntesis y verificación;
+  - un presupuesto explícito de la llamada tiene prioridad;
+  - un valor negativo deja decidir al modelo;
+  - no afecta a M1 ni a Groq.
+- **Tests:** 4 nuevos en `test_llm_tier_router.py`; `test_verifier_budget_and_timeouts.py` espera 1024. pytest completo: **1222 pasan, 0 fallan**, 21 omitidas, 5 `xfail`.
+- **En vivo:** K3, N1 y N2 dan **SUCCESS** (COMPLETA, 21–24 s, DIG sin fallos). La síntesis tarda 13–17 s y el verificador 5–7 s. Datos en `live_cierre2_k3_n1_n2_thinking1024.json`.
+- **Para validar por el Product Owner:**
+  - N1 no menciona waza-ari-awasete-ippon (dos waza-ari);
+  - criterio de waza-ari por ángulo en N1;
+  - K3 deja restos de puntuación (`,,.`) tras reparar citas.
+- **Estado:** listo para el merge, a falta de la validación normativa del Product Owner, su aprobación expresa y la revisión del diff por QA.
+- **`.env.example`:** añadir a mano `GEMINI_THINKING_BUDGET` y `ADA_VERIFIER_TIMEOUT_SECS` (archivo protegido para Claude).

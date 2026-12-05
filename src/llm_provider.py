@@ -115,6 +115,8 @@ def _response_schema(json_schema):
 #   LLM_MAX_OUTPUT_TOKENS_GROQ   tope de salida de Groq (por defecto, el mismo que Gemini)
 #   LLM_THINKING_BUDGET          presupuesto de razonamiento de Gemini (thinkingConfig.thinkingBudget); sin valor
 #                                no se envia y decide el modelo
+#   GEMINI_THINKING_BUDGET       razonamiento de Gemini solo en sintesis y verificacion (1024 por defecto; negativo:
+#                                decide el modelo). Ver gemini_thinking_budget().
 #   LLM_TIMEOUT_GEMINI_SECS / LLM_TIMEOUT_GROQ_SECS   plazo de cada llamada HTTP
 DEFAULT_MAX_OUTPUT_TOKENS = 4096
 DEFAULT_TIMEOUT_GEMINI_SECS = 35
@@ -145,6 +147,23 @@ def max_output_tokens(provider: str = "Gemini") -> int:
 
 def thinking_budget() -> Optional[int]:
     return _env_int("LLM_THINKING_BUDGET", None, minimum=0)
+
+
+DEFAULT_GEMINI_THINKING_BUDGET = 1024
+
+
+def gemini_thinking_budget() -> Optional[int]:
+    """Razonamiento de Gemini en sintesis (M3) y verificacion (V4): GEMINI_THINKING_BUDGET, 1024 por defecto, para
+    que el razonamiento interno no agote el plazo de la llamada. Un valor negativo no lo fija (decide el modelo).
+    No se aplica a la descomposicion (M1), que usa el modelo economico."""
+    raw = os.environ.get("GEMINI_THINKING_BUDGET", "").strip()
+    if not raw:
+        return DEFAULT_GEMINI_THINKING_BUDGET
+    try:
+        val = int(raw)
+    except ValueError:
+        return DEFAULT_GEMINI_THINKING_BUDGET
+    return val if val >= 0 else None
 
 
 def request_timeout(provider: str = "Gemini") -> int:
@@ -740,6 +759,12 @@ class MultiProviderLLMManager:
                     "timeout": cap if deadline is None else min(cap, remaining_secs(deadline))}
                 if gemini_overrides and isinstance(client, GeminiClient):
                     kw.update(gemini_overrides)
+                if (task in (TASK_SYNTHESIS, TASK_VERIFICATION) and isinstance(client, GeminiClient)
+                        and kw.get("thinking_budget_override") is None):
+                    # Un presupuesto explicito de la llamada (p. ej. ADA_VERIFIER_THINKING_BUDGET) tiene prioridad.
+                    budget = gemini_thinking_budget()
+                    if budget is not None:
+                        kw["thinking_budget_override"] = budget
                 if json_mode:
                     return client.generate(prompt=tier_prompt, system_prompt=system_prompt, json_mode=True,
                                            **({"json_schema": json_schema} if json_schema else {}), **kw)

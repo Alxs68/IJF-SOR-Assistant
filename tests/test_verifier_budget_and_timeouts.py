@@ -15,7 +15,7 @@ for _k in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY"):
 import llm_provider as L  # noqa: E402
 import ada_assistant as A  # noqa: E402
 
-VERIFIER_ENV = ("ADA_VERIFIER_MAX_OUTPUT_TOKENS", "ADA_VERIFIER_THINKING_BUDGET", "ADA_VERIFIER_TIMEOUT_SECS",
+VERIFIER_ENV = ("GEMINI_THINKING_BUDGET", "ADA_VERIFIER_MAX_OUTPUT_TOKENS", "ADA_VERIFIER_THINKING_BUDGET", "ADA_VERIFIER_TIMEOUT_SECS",
                 "ADA_VERIFIER_TOTAL_SECS", "LLM_THINKING_BUDGET", "LLM_MAX_OUTPUT_TOKENS")
 
 
@@ -121,7 +121,8 @@ def test_verifier_uses_its_own_default_budget(monkeypatch):
     calls = _fake_client(monkeypatch, ["STOP"])
     _text, usage, _model = _ada()._call_verifier("prompt")
     assert len(calls) == 1 and calls[0]["max_out"] == A.VERIFIER_DEFAULT_MAX_OUTPUT_TOKENS
-    assert calls[0]["json_mode"] is True and calls[0]["thinking"] is None
+    # GEMINI_THINKING_BUDGET (1024 por defecto) acota el razonamiento del verificador si no fija el suyo propio.
+    assert calls[0]["json_mode"] is True and calls[0]["thinking"] == L.DEFAULT_GEMINI_THINKING_BUDGET
     assert 0 < calls[0]["timeout"] <= A.VERIFIER_DEFAULT_TIMEOUT_SECS
     assert usage["truncated"] is False and usage["finish_reason"] == "STOP"
     assert usage["completion_tokens"] == 50 and usage["attempts"] == [
