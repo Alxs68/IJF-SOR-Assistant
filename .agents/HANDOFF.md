@@ -195,3 +195,11 @@
   - si la respuesta es PARCIAL, el resumen termina con la nota de alcance `PARTIAL_SCOPE_TEXT`.
 - **Tests:** nuevo `tests/test_area_exit_retrieval.py` (5 `xfail`); pytest completo: 1217 pasan, 0 fallan, 21 omitidas, 5 `xfail` y 13 nuevos en `tests/test_sub_answers_verification.py`.
 - **Pendiente:** pruebas de aceptación en vivo cuando el Product Owner las autorice; M6 completo (canal denso o unidades de artículo); H4 y H6 en real.
+
+## 2026-12-05: corrida de cierre QA (K2, K3, K4 y 2 inéditas; autorizada)
+
+- **Informe:** `docs/audits/AUDITORIA_QA_CIERRE_2026-12-05.md`. Datos: `data/eval/m0_limpieza_2026_12_04/live_cierre_k2_k3_k4_n1_n2.json`.
+- **Resultados:** K2 y K4 SUCCESS (COMPLETA). K3 ABSTAIN: el verificador agotó 35 s (`ADA_VERIFIER_TIMEOUT_SECS`). N1 y N2 ABSTAIN: la síntesis agotó 60 s en el nivel gratuito.
+- **Dictamen:** no listo para el merge; bloquea la latencia (H6), no la arquitectura.
+- **Siguiente paso:** decisión del Product Owner sobre los plazos del verificador y sobre el nivel de pago o un modelo más rápido; después, repetir solo K3, N1 y N2.
+- **M9 registrada en el BACKLOG:** segmentación granular del Art. 18.1.x, después del merge.
