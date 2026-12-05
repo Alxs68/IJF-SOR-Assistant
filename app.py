@@ -1218,6 +1218,18 @@ st.markdown("""
     .origin-badge.origin-local { border-left-color: #10B981; }
     .origin-badge.origin-aclaracion { border-left-color: #F59E0B; }
     .origin-badge.origin-sin_respuesta { border-left-color: #EF4444; }
+    .sub-answer {
+        border: 1px solid var(--status-off-border);
+        border-left-width: 4px;
+        border-radius: 6px;
+        padding: 0.45rem 0.8rem;
+        margin-bottom: 0.45rem;
+    }
+    .sub-answer .verdict-tag { font-weight: 700; margin-right: 0.35rem; }
+    .sub-answer.verdict-si { border-left-color: #10B981; }
+    .sub-answer.verdict-no { border-left-color: #EF4444; }
+    .sub-answer.verdict-condicional { border-left-color: #F59E0B; }
+    .sub-answer.verdict-sin-respaldo { border-left-color: #9CA3AF; }
     .local-fallback-banner {
         background-color: var(--status-off-bg);
         border: 1px solid var(--status-off-border);
@@ -3188,7 +3200,29 @@ def _render_answer_block(item, struct, clean_summary):
     # Respuesta unica (ADA_UNIFIED_ANSWER=1): todo el contenido generado y verificado por el DIG se
     # muestra en un solo bloque; no hay desplegable de "ampliar respuesta" ni segunda generacion.
     unified_view = isinstance(struct, dict) and bool(struct) and _ap.unified_enabled(struct)
-    if unified_view:
+    if unified_view and _ap.has_sub_answers(struct):
+        # Consulta compuesta (M4): veredicto unificado y desglose por subconsulta; la regla aplicable y la
+        # aplicacion al caso van en el desplegable de trazabilidad (_render_compound_trace).
+        _visible, _trace = _ap.compound_sections(struct, lang)
+        with st.container(border=True):
+            st.markdown(f"**{html.escape(_ap.unified_header(struct, lang))}**")
+            for _field, _title, _text in _visible:
+                if _field != "summary":
+                    continue
+                st.markdown(_rich_html(_text, cite_ctx), unsafe_allow_html=True)
+            st.markdown(f"##### {html.escape(_ap.compound_label('breakdown', lang))}")
+            for _sa in _ap.sub_answers_view(struct, lang):
+                _sa_body = _rich_html(_sa["answer"], cite_ctx) if _sa["answer"] else ""
+                st.markdown(
+                    f'<div class="sub-answer {_sa["css"]}"><span class="verdict-tag">{_sa["icon"]} '
+                    f'{html.escape(_sa["id"])} · {html.escape(_sa["label"])}</span>{_sa_body}</div>',
+                    unsafe_allow_html=True)
+            for _field, _title, _text in _visible:
+                if _field == "summary":
+                    continue
+                st.markdown(f"##### {html.escape(_title)}")
+                st.markdown(_rich_html(_text, cite_ctx), unsafe_allow_html=True)
+    elif unified_view:
         with st.container(border=True):
             st.markdown(f"**{html.escape(_ap.unified_header(struct, lang))}**")
             for _field, _title, _text in _ap.unified_sections(struct, lang):
@@ -3283,9 +3317,18 @@ def _render_query_item(original_i, item):
         prim_prov = item_llm_meta.get("primary_provider", "")
         struct, citations_list, clean_summary, evidence_entries = _prepare_item_view(item)
         clean_summary = _render_answer_block(item, struct, clean_summary)
-        _render_citation_pills(original_i, citations_list)
         cite_ctx = _citation_context(item, struct)
         unified_view = isinstance(struct, dict) and bool(struct) and _ap.unified_enabled(struct)
+        if unified_view and _ap.has_sub_answers(struct):
+            # Consulta compuesta (M4): fundamentacion y pildoras del visor en un desplegable cerrado. Mismas
+            # pildoras, misma clave y mismo callback que la vista simple; el texto conserva los distintivos 📄 Pág. N.
+            with st.expander(_ap.compound_label("trace", lang), expanded=False):
+                for _field, _title, _text in _ap.compound_sections(struct, lang)[1]:
+                    st.markdown(f"##### {html.escape(_title)}")
+                    st.markdown(_rich_html(_text, cite_ctx), unsafe_allow_html=True)
+                _render_citation_pills(original_i, citations_list)
+        else:
+            _render_citation_pills(original_i, citations_list)
         p_tok, c_tok, t_tok, tok_state = _item_token_usage(item)
         live_avg = usage_tracker.get_metrics()["avg_tokens_per_query"]
         _render_token_pill(p_tok, c_tok, t_tok, tok_state, live_avg)

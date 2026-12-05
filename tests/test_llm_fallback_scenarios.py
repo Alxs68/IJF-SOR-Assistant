@@ -84,8 +84,9 @@ class TestLLMFallbackScenarios(unittest.TestCase):
             ]
 
         # "tatami"/"area" are Spanish-marker keywords, so ADA performs a translation call AND an
-        # analysis call: each one tries Gemini then Groq, hence four 429 responses.
-        with patch("urllib.request.urlopen", side_effect=fresh_429s() + fresh_429s()) as urlopen_mock:
+        # analysis call: each one tries Gemini then Groq, hence four 429 responses. The Groq token guard is widened
+        # so the analysis also reaches Groq (the guard itself is covered in test_llm_tier_router.py).
+        with patch("urllib.request.urlopen", side_effect=fresh_429s() + fresh_429s()) as urlopen_mock,                 patch.dict(os.environ, {"GROQ_MAX_INPUT_TOKENS": "100000"}):
             mgr = MultiProviderLLMManager(
                 primary_provider="Gemini",
                 fallback_policy="automatic",

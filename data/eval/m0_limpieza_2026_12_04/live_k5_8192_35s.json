@@ -1,0 +1,280 @@
+{
+ "flags": {
+  "RRE_ENABLE_SCOPE_PREFERENCE": "0",
+  "RRE_CHANNEL_CHAMPIONS": "1",
+  "DIG_NUMBER_NORMALIZATION": "v2",
+  "DIG_V3": "1",
+  "DIG_11_SUBORDINATE": "1",
+  "DIG06_REFS": "1",
+  "LLM_JSON_MODE": "1",
+  "LLM_JSON_SCHEMA": "1",
+  "ADA_UNIFIED_ANSWER": "1",
+  "ADA_TRANSLATE_ANY_LANG": "1",
+  "RRE_DENSE_BACKEND": "auto",
+  "RRE_UNIT_RETRIEVAL": "0",
+  "ADA_VERIFICATION_V4": "1",
+  "LLM_PROVIDER": "Gemini"
+ },
+ "rows": [
+  {
+   "id": "K5",
+   "query": "Un judoka aplica una luxación de codo estando de pie y proyecta al oponente, ¿está permitido? ¿qué sanción corresponde? ¿cuenta la proyección como puntuación?",
+   "B": {
+    "status": "ABSTAIN",
+    "mode": "Abstención (modo local sin modelo generativo)",
+    "seconds": 38.2,
+    "provider": null,
+    "model": null,
+    "token_usage": {
+     "prompt_tokens": 654,
+     "completion_tokens": 645,
+     "total_tokens": 1299,
+     "translation_tokens": {
+      "prompt_tokens": 654,
+      "completion_tokens": 645,
+      "total_tokens": 1299,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "analysis_tokens": {
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "total_tokens": 0
+     }
+    },
+    "decomposition": {
+     "source": "llm",
+     "is_compound": true,
+     "search_query_en": "Is it permitted for a judoka to apply a standing elbow lock kansetsu-waza and throw the opponent, what penalty corresponds, and does the throw count as a score?",
+     "sub_queries": [
+      {
+       "id": "Q1",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "Un judoka aplica una luxación de codo estando de pie y proyecta al oponente, ¿está permitido?",
+       "question_es": "¿Está permitido aplicar una kansetsu-waza (luxación de articulación) de codo estando de pie y proyectar al oponente?",
+       "technical_en": "Is it permitted to apply a shansetsu-waza elbow lock while standing and throw the opponent?"
+      },
+      {
+       "id": "Q2",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿qué sanción corresponde?",
+       "question_es": "¿Qué sanción o penalización corresponde por aplicar una kansetsu-waza de codo estando de pie y proyectar al oponente?",
+       "technical_en": "What penalty corresponds to applying a shansetsu-waza elbow lock while standing and throwing the opponent?"
+      },
+      {
+       "id": "Q3",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿cuenta la proyección como puntuación?",
+       "question_es": "¿Cuenta como puntuación la proyección realizada al aplicar una kansetsu-waza de codo estando de pie?",
+       "technical_en": "Does the throw count as a score when executed while applying a shansetsu-waza elbow lock while standing?"
+      },
+      {
+       "id": "Q4",
+       "kind": "implicit",
+       "depends_on": "Q1",
+       "source_span": "",
+       "question_es": "¿Debe el árbitro interrumpir el combate (matte) en el momento en que se inicia la acción de kansetsu-waza de codo estando de pie?",
+       "technical_en": "Must the referee halt the contest (matte) at the moment the standing shansetsu-waza elbow lock action is initiated?"
+      },
+      {
+       "id": "Q5",
+       "kind": "implicit",
+       "depends_on": "Q2",
+       "source_span": "",
+       "question_es": "¿Cuáles son los criterios de gravedad y las circunstancias determinantes para graduar la sanción aplicable por una kansetsu-waza ejecutada de pie?",
+       "technical_en": "What are the severity criteria and determining circumstances to grade the penalty applicable for a standing shansetsu-waza?"
+      }
+     ],
+     "dropped": [],
+     "fallback_reason": null
+    },
+    "response_kind": null,
+    "summary": "⚠️ **Abstención Normativa Oficial (14 August 2026 (Official))**\n\nSin modelo generativo disponible no es posible establecer que los pasajes recuperados respalden la consulta.\n\n*Los pasajes certificados recuperados se conservan solo como referencia de consulta; no constituyen dictamen.*",
+    "sub_answers": null,
+    "subquery_coverage": null,
+    "conditions_and_exceptions": "",
+    "normative_basis": "",
+    "limitations": "Sin modelo generativo disponible no es posible establecer que los pasajes recuperados respalden la consulta.",
+    "citations": [],
+    "evidence": [
+     {
+      "passage_id": "SOR-2026-08-P191-S198",
+      "article_id": "Article 18.2.2",
+      "page": 191,
+      "matched_sub_ids": [
+       "Q1",
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P150-S177",
+      "article_id": "Article 4",
+      "page": 150,
+      "matched_sub_ids": [
+       "Q2",
+       "Q5"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P168-S188",
+      "article_id": "Article 15",
+      "page": 168,
+      "matched_sub_ids": [
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P163-S186",
+      "article_id": "Article 13",
+      "page": 163,
+      "matched_sub_ids": [
+       "Q4"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P184-S194",
+      "article_id": "Article 18.1.2",
+      "page": 184,
+      "matched_sub_ids": [
+       "Q1",
+       "Q5"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P157-S183",
+      "article_id": "GENERAL",
+      "page": 157,
+      "matched_sub_ids": [
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P143-S177",
+      "article_id": "Article 4",
+      "page": 143,
+      "matched_sub_ids": [
+       "Q4"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P187-S194",
+      "article_id": "Article 18.1.2",
+      "page": 187,
+      "matched_sub_ids": [
+       "Q1",
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P159-S183",
+      "article_id": "GENERAL",
+      "page": 159,
+      "matched_sub_ids": []
+     }
+    ],
+    "related": [
+     "SOR-2026-08-P178-S194"
+    ],
+    "multi_event": {
+     "mode": "balanced_budget",
+     "sub_ids": [
+      "Q1",
+      "Q2",
+      "Q3",
+      "Q4",
+      "Q5"
+     ],
+     "budget": {
+      "n_subqueries": 5,
+      "per_sub_k": 2,
+      "total": 10,
+      "hard_cap": 12,
+      "workers": 3
+     },
+     "coverage": {
+      "Q1": [
+       "SOR-2026-08-P191-S198",
+       "SOR-2026-08-P184-S194",
+       "SOR-2026-08-P187-S194"
+      ],
+      "Q2": [
+       "SOR-2026-08-P191-S198",
+       "SOR-2026-08-P150-S177",
+       "SOR-2026-08-P187-S194"
+      ],
+      "Q3": [
+       "SOR-2026-08-P168-S188",
+       "SOR-2026-08-P157-S183"
+      ],
+      "Q4": [
+       "SOR-2026-08-P163-S186",
+       "SOR-2026-08-P143-S177"
+      ],
+      "Q5": [
+       "SOR-2026-08-P150-S177",
+       "SOR-2026-08-P184-S194"
+      ]
+     },
+     "uncovered_sub_ids": [],
+     "dedup_dropped": [
+      {
+       "passage_id": "SOR-2026-08-P149-S177",
+       "duplicate_of": "SOR-2026-08-P150-S177",
+       "rule": "similitud",
+       "sub_id": "Q5"
+      },
+      {
+       "passage_id": "SOR-2026-08-P149-S177",
+       "duplicate_of": "SOR-2026-08-P150-S177",
+       "rule": "similitud",
+       "sub_id": null
+      }
+     ],
+     "subquery_errors": {}
+    },
+    "dig": {
+     "failed_checks": null,
+     "answerability": null
+    },
+    "v4": null,
+    "reassembly": null,
+    "verifier": null,
+    "llm_meta": {
+     "primary_provider": "Gemini",
+     "primary_model": null,
+     "successful_provider": null,
+     "successful_model": null,
+     "fallback_triggered": false,
+     "errors": {
+      "Gemini": {
+       "error_type": "TEMPORARY",
+       "message": "Tiempo de espera agotado con Gemini: The read operation timed out",
+       "status_code": null,
+       "retry_after": null
+      },
+      "Groq": {
+       "error_type": "AUTH",
+       "message": "Clave de API ausente para Groq."
+      }
+     },
+     "attempts": null,
+     "calls": [
+      {
+       "tier": "gemini_free",
+       "provider": "Gemini",
+       "model": "gemini-flash-latest",
+       "secs": 35.11,
+       "error_type": "TEMPORARY",
+       "timeout": true
+      }
+     ],
+     "analytical_routing": null
+    },
+    "v4_removed": []
+   }
+  }
+ ]
+}

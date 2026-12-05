@@ -276,8 +276,9 @@ def test_ada_synonym_expansions_are_complete_and_single_sourced():
     assert _literal_dict_pairs("src/ada_assistant.py", "ADA_SYNONYM_EXPANSIONS") == []
 
 
-def test_translation_glossary_does_not_attach_outcomes_to_situations():
-    """The translation prompt glossary must map terminology only."""
+def test_translation_prompt_has_no_fixed_glossary_nor_outcomes():
+    """M0 (zero hardcoding): the translation prompt carries no fixed topic glossary ("x -> y" lines) and attaches
+    no outcome to any situation; terminology comes from domain_lexicon and the M1 decomposition."""
     ada = ArbitrationDecisionAssistant.__new__(ArbitrationDecisionAssistant)
     captured = {}
 
@@ -288,10 +289,10 @@ def test_translation_glossary_does_not_attach_outcomes_to_situations():
     ada._call_llm = fake_llm
     ada._translate_to_technical_english("cadetes reverse seoi-nage y defensa con la cabeza")
 
-    glossary = [line for line in captured["prompt"].splitlines() if "->" in line]
-    assert glossary, "Translation glossary not found in prompt"
-    offenders = [line for line in glossary if _OUTCOME.search(line.split("->", 1)[1])]
-    assert offenders == [], f"Glossary attaches outcomes to situations: {offenders}"
+    rules = captured["prompt"].split("Query to translate:", 1)[0]
+    assert [line for line in rules.splitlines() if "->" in line] == []
+    assert not re.search(r"\be\.g\.", rules)   # sin listas de ejemplos de terminos
+    assert _OUTCOME.search(rules.split("CRITICAL RULES:", 1)[1].split("3.", 1)[0]) is None
 
 
 def _passage(pid, article, page, title, text):
@@ -630,3 +631,18 @@ def test_citations_are_only_cited_and_delivered_primary_passages():
     res = _stub_ada_with([_sor_passage()], [], StubLLM(lambda p, d: with_dict)).analyze_situation(_STATUS_QUERY)
     assert res["status"] == "SUCCESS"
     assert citation_ids(res) == [_SOR_PID]
+
+
+def test_rre_has_no_fixed_lateral_scoring_passages():
+    """M0: the lateral-scoring priority points to a structural F5 anchor (article + text concepts), never to fixed
+    passage IDs in the RRE; the anchor resolves to the waza-ari/yuko article passages with the side/degree criteria."""
+    from src import normative_ontology as onto
+    src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src", "rre_engine.py"),
+               encoding="utf-8").read()
+    assert "P168-S188" not in src and "P169-S188" not in src
+    assert '_boost_anchor(rrf_scores, "lateral_landing_score"' in src
+    spec = onto.TOPIC_ANCHORS["lateral_landing_score"]
+    assert spec["articles"] == ("Article 15",) and not any(re.search(r"P\d{3}|S\d{3}", t) for t in spec["all"])
+    side = {"article_id": "Article 15", "text_original": "Landing on the side at 90 degree: waza-ari"}
+    assert onto.matches_anchor(side, "lateral_landing_score")
+    assert not onto.matches_anchor(dict(side, article_id="Article 14"), "lateral_landing_score")

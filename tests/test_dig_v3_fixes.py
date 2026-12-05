@@ -189,7 +189,8 @@ def test_json_mode_only_for_analysis_calls(monkeypatch=None):
             os.environ["LLM_JSON_MODE"] = old
         if old_schema is not None:
             os.environ["LLM_JSON_SCHEMA"] = old_schema
-    assert calls == [{}, {}, {"json_mode": True}]
+    # El analisis es la tarea M3 (sintesis) del enrutador de 3 niveles; la traduccion no lleva tarea.
+    assert calls == [{"task": "synthesis"}, {}, {"json_mode": True, "task": "synthesis"}]
 
 
 def test_provider_payloads_json_mode():

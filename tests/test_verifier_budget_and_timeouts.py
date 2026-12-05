@@ -15,7 +15,7 @@ for _k in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY"):
 import llm_provider as L  # noqa: E402
 import ada_assistant as A  # noqa: E402
 
-VERIFIER_ENV = ("ADA_VERIFIER_MAX_OUTPUT_TOKENS", "ADA_VERIFIER_THINKING_BUDGET", "ADA_VERIFIER_TIMEOUT_SECS",
+VERIFIER_ENV = ("GEMINI_THINKING_BUDGET", "ADA_VERIFIER_MAX_OUTPUT_TOKENS", "ADA_VERIFIER_THINKING_BUDGET", "ADA_VERIFIER_TIMEOUT_SECS",
                 "ADA_VERIFIER_TOTAL_SECS", "LLM_THINKING_BUDGET", "LLM_MAX_OUTPUT_TOKENS")
 
 
@@ -111,18 +111,23 @@ def _fake_client(monkeypatch, finishes):
 
 
 def _ada():
-    return A.ArbitrationDecisionAssistant.__new__(A.ArbitrationDecisionAssistant)
+    # El verificador pasa por el gestor de 3 niveles: solo el nivel 1 (Gemini gratuito) configurado.
+    ada = A.ArbitrationDecisionAssistant.__new__(A.ArbitrationDecisionAssistant)
+    ada.llm_manager = L.MultiProviderLLMManager(gemini_api_key="k-test", groq_api_key="", gemini_paid_api_key="")
+    return ada
 
 
 def test_verifier_uses_its_own_default_budget(monkeypatch):
     calls = _fake_client(monkeypatch, ["STOP"])
     _text, usage, _model = _ada()._call_verifier("prompt")
     assert len(calls) == 1 and calls[0]["max_out"] == A.VERIFIER_DEFAULT_MAX_OUTPUT_TOKENS
-    assert calls[0]["json_mode"] is True and calls[0]["thinking"] is None
+    # GEMINI_THINKING_BUDGET (1024 por defecto) acota el razonamiento del verificador si no fija el suyo propio.
+    assert calls[0]["json_mode"] is True and calls[0]["thinking"] == L.DEFAULT_GEMINI_THINKING_BUDGET
     assert 0 < calls[0]["timeout"] <= A.VERIFIER_DEFAULT_TIMEOUT_SECS
     assert usage["truncated"] is False and usage["finish_reason"] == "STOP"
     assert usage["completion_tokens"] == 50 and usage["attempts"] == [
-        {"max_output_tokens": A.VERIFIER_DEFAULT_MAX_OUTPUT_TOKENS, "finish_reason": "STOP"}]
+        {"max_output_tokens": A.VERIFIER_DEFAULT_MAX_OUTPUT_TOKENS, "finish_reason": "STOP", "tier": "gemini_free"}]
+    assert usage["tier"] == "gemini_free" and usage["provider"] == "Gemini"
 
 
 def test_truncated_verdict_is_retried_once_with_double_budget(monkeypatch):

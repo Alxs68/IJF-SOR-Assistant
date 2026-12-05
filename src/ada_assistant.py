@@ -20,14 +20,21 @@ import re
 import urllib.request
 import urllib.error
 from typing import Optional, Dict, Any, Tuple, List
-from rre_engine import ReasoningRetrievalEngine
+from rre_engine import ReasoningRetrievalEngine, multi_event_budget as _me_budget, MULTI_EVENT_HARD_CAP as _ME_HARD_CAP
 from citation_resolver import resolve_url, format_citations
 from corpus_config import get_active_corpus_config
 import time
 import contextvars
 from llm_provider import (MultiProviderLLMManager, is_truncated as _is_truncated, query_budget_secs as _query_budget_secs,
                           request_timeout as _request_timeout, remaining_secs as _remaining_secs,
-                          MIN_CALL_SECS as _MIN_CALL_SECS, env_int as _env_int)
+                          MIN_CALL_SECS as _MIN_CALL_SECS, env_int as _env_int,
+                          TASK_DECOMPOSITION as _TASK_DECOMPOSITION, TASK_SYNTHESIS as _TASK_SYNTHESIS,
+                          TASK_VERIFICATION as _TASK_VERIFICATION, LLMProviderError as _LLMProviderError,
+                          paid_fallback_max_passages as _paid_fallback_max_passages,
+                          QUERY_DECOMPOSITION_SCHEMA as _QUERY_DECOMPOSITION_SCHEMA,
+                          ANALYSIS_SUB_ANSWERS_SCHEMA as _ANALYSIS_SUB_ANSWERS_SCHEMA,
+                          SUB_ANSWER_VERDICTS as _SUB_ANSWER_VERDICTS)
+import query_decomposition as _qd
 # F4a: presupuesto y plazos PROPIOS del verificador V4 (su veredicto JSON juzga cada frase; un veredicto cortado deja
 # frases sin juicio y la verificacion cae al modo REDUCIDA). Ajustables por entorno.
 VERIFIER_DEFAULT_MAX_OUTPUT_TOKENS = 8192
@@ -86,8 +93,9 @@ def _with_compact_directive(prompt):
     return text[:i] + COMPACT_RETRY_DIRECTIVE + "\n" + text[i:]
 
 
-def contract_problems(text):
-    """Lista de incumplimientos de FORMATO del contrato (vacia si es valido). No juzga el contenido."""
+def contract_problems(text, expected_sub_ids=()):
+    """Lista de incumplimientos de FORMATO del contrato (vacia si es valido). No juzga el contenido.
+    expected_sub_ids (M3): ids de las subconsultas; 'sub_answers' debe tener exactamente una entrada valida por id."""
     obj = _parse_answer(text)
     if not isinstance(obj, dict):
         return ["json_invalido"]
@@ -97,7 +105,70 @@ def contract_problems(text):
     for i, q in enumerate(obj.get("evidence_quotes") or []):
         if not isinstance(q, dict) or not all(isinstance(q.get(f), str) for f in ("passage_id", "quote")):
             probs.append(f"cita_mal_formada:{i}")
+    if expected_sub_ids:
+        probs += sub_answer_problems(obj, expected_sub_ids)
     return probs
+
+
+# M3: subconsultas de la descomposicion previa (ADA_QUERY_DECOMPOSITION=1). El prompt las lista con sus ids tras esta
+# marca; la llamada de analisis las lee de ahi para exigir 'sub_answers' (esquema y contrato) sin cambiar su firma.
+SUB_ANSWERS_MARKER = "SUBCONSULTAS OBLIGATORIAS (ids:"
+_SUB_IDS_RE = re.compile(re.escape(SUB_ANSWERS_MARKER) + r"\s*([^)]*)\)")
+
+
+def expected_sub_ids(prompt):
+    m = _SUB_IDS_RE.search(prompt or "")
+    return [x.strip() for x in m.group(1).split(",") if x.strip()] if m else []
+
+
+def sub_answer_problems(obj, expected_ids):
+    """'sub_answers' cubre el 100 % de las subconsultas: una entrada por id esperado, con veredicto valido y texto."""
+    items = obj.get("sub_answers")
+    if not isinstance(items, list):
+        return ["falta:sub_answers" if items is None else "tipo:sub_answers"]
+    probs, seen = [], set()
+    for i, it in enumerate(items):
+        if not isinstance(it, dict) or not isinstance(it.get("id"), str) or not isinstance(it.get("answer"), str):
+            probs.append(f"sub_answer_mal_formada:{i}")
+            continue
+        sid = it["id"].strip()
+        if sid not in expected_ids:
+            probs.append(f"sub_answer_desconocida:{sid}")
+        elif sid in seen:
+            probs.append(f"sub_answer_duplicada:{sid}")
+        if str(it.get("verdict") or "").strip().upper() not in _SUB_ANSWER_VERDICTS:
+            probs.append(f"sub_answer_veredicto:{sid}")
+        if not it["answer"].strip():
+            probs.append(f"sub_answer_vacia:{sid}")
+        seen.add(sid)
+    probs += [f"falta_sub_answer:{sid}" for sid in expected_ids if sid not in seen]
+    return probs
+
+
+def sub_answers_prompt(sub_queries):
+    """Bloque del prompt con las subconsultas y las reglas de 'sub_answers' (solo estructura: sin casos)."""
+    ids = [s["id"] for s in sub_queries]
+    lines = "\n".join(f"- {s['id']}: {s.get('question_es') or s.get('technical_en')}" for s in sub_queries)
+    return (
+        f"{SUB_ANSWERS_MARKER} {', '.join(ids)}):\n{lines}\n"
+        "Reglas de 'sub_answers': (a) una entrada por CADA id anterior, en el mismo orden, sin omitir ninguna ni añadir "
+        "otras; (b) verdict: SI o NO si los pasajes lo resuelven; CONDICIONAL si depende de una condición que los "
+        "pasajes establecen (indícala); SIN_RESPALDO si los pasajes entregados no contienen la regla necesaria (entonces "
+        "'answer' indica qué falta, sin cifras ni reglas); (c) 'answer': 1 o 2 frases que aplican la norma al caso, con "
+        "el identificador [SOR-...] del pasaje que la respalda y su fragmento literal en evidence_quotes; no reproduzcas "
+        "ni expliques el contenido del artículo; (d) una subconsulta SIN_RESPALDO no impide responder las demás: "
+        "answerability = RESPALDADA si al menos una subconsulta está respaldada.\n"
+    )
+
+
+SUB_SUMMARY_TEXT = ('  "summary": "VEREDICTO UNIFICADO: en 1 a 3 frases, la resolución directa del caso que cruza las '
+                    'respuestas de TODAS las subconsultas (Sí/No y sus condiciones), con el identificador '
+                    '[SOR-2026-08-Pxxx-Sxxx] de cada regla aplicada. No repitas ni desarrolles el contenido de los '
+                    'artículos: aplícalos al caso. Si alguna subconsulta quedó SIN_RESPALDO, dilo en una frase. '
+                    'PROHIBIDO iniciar con introducciones, saludos o frases meta.",\n')
+SUB_ANSWERS_KEY_TEXT = ('  "sub_answers": [{"id": "Q1", "verdict": "SI | NO | CONDICIONAL | SIN_RESPALDO", '
+                        '"answer": "respuesta directa a esa subconsulta aplicada al caso, con el identificador '
+                        '[SOR-...] del pasaje que la respalda"}],\n')
 # Respuesta unica y validacion integral (ADA_UNIFIED_ANSWER=1). Reglas que la poda de frases accesorias puede
 # resolver: solo cifras o terminos sin respaldo literal; cualquier otro fallo del DIG mantiene la abstencion.
 PRUNABLE_CHECKS = {"DIG-06_CIFRAS_RESPALDADAS", "DIG-07_TERMINOS_RESPALDADOS"}
@@ -117,9 +188,10 @@ CLARIFY_TEXT = {
     "en": ("The query admits interpretations with different normative answers. Please specify it "
            "(for example, the event, the category or the specific situation) to obtain a grounded ruling."),
 }
-# F6: enrutado analitico multi-evento de la consulta EN CURSO. Un ContextVar es propio de cada hilo/contexto, de modo
-# que dos consultas concurrentes sobre el mismo asistente (cache compartida de Streamlit) no se pisan el enrutado.
-_ANALYTICAL_ROUTING: "contextvars.ContextVar[bool]" = contextvars.ContextVar("ada_analytical_routing", default=False)
+# F6: prompt compactado (PAID_FALLBACK_MAX_PASSAGES) para el nivel de pago de la llamada de analisis EN CURSO. Un
+# ContextVar es propio de cada hilo/contexto: dos consultas concurrentes sobre el mismo asistente (cache compartida de
+# Streamlit) no se pisan; _call_llm conserva su firma (prompt) para los sustitutos de prueba.
+_PAID_PROMPT: "contextvars.ContextVar[Optional[str]]" = contextvars.ContextVar("ada_paid_prompt", default=None)
 
 _LINKED_ID = re.compile(r"\[((?:SOR|KUN|CHK)-[^\]\s]+)\]\([^)]*\)")
 _STRUCK_ID = re.compile(r"~~\[((?:SOR|KUN|CHK)-[^\]\s]+)\]~~")
@@ -238,140 +310,52 @@ class ArbitrationDecisionAssistant:
             return bool(rre_obj.enable_shadow_mode_multisource)
         return False
 
-    ANALYTICAL_GEMINI_CANDIDATES = ("gemini-flash-latest", "gemini-2.5-flash", "gemini-3.5-flash", "gemini-1.5-flash")
+    def _invoke_llm(self, prompt: str, task: Optional[str] = None, json_mode: bool = False, json_schema: Any = False,
+                    deadline: Optional[float] = None) -> Tuple[Optional[str], Dict[str, Any]]:
+        """Una llamada al gestor de 3 niveles (gemini_free -> groq_free -> gemini_paid). 'task' elige el modelo Gemini
+        (M1 descomposicion, M3 sintesis); sin tarea, el modelo configurado (traduccion). Plazo y tarea viajan como
+        parametros de la llamada: el gestor y el asistente son compartidos entre consultas concurrentes (F6)."""
+        kw: Dict[str, Any] = {}
+        if task:
+            kw["task"] = task
+        if deadline is not None:
+            kw["deadline"] = deadline
+        paid_prompt = _PAID_PROMPT.get() if task == _TASK_SYNTHESIS else None
+        if paid_prompt:
+            kw["paid_prompt"] = paid_prompt
+        if json_mode:
+            return self.llm_manager.generate_with_fallback(
+                prompt, json_mode=True, **({"json_schema": json_schema} if json_schema else {}), **kw)
+        return self.llm_manager.generate_with_fallback(prompt, **kw)
 
-    def _invoke_with_adaptive_routing(
-        self, prompt: str, json_mode: bool = False, json_schema: bool = False,
-        analytical: bool = False, deadline: Optional[float] = None
-    ) -> Tuple[Optional[str], Dict[str, Any]]:
-        """Enruta consultas multi-evento hacia modelos de mayor razonamiento analitico
-        (gemini-2.5-flash / gemini-1.5-flash antes de gemini-flash-lite-latest) manteniendo
-        fallback automatico, sin alterar el flujo ligero de consultas simples ni la traduccion.
+    def _call_llm(self, prompt: str) -> Tuple[Optional[str], Dict[str, Any]]:
+        """Invokes the LLM through the 3-tier router (gemini_free -> groq_free -> gemini_paid).
 
-        F6: el enrutado ('analytical'), el plazo, el modelo y la politica viajan como parametros de cada llamada; el
-        gestor LLM y el asistente son compartidos entre consultas concurrentes y no se muta su estado."""
-
-        def _single_call(call_deadline=deadline, model=None, policy=None):
-            kw = {"deadline": call_deadline} if call_deadline is not None else {}
-            if model:
-                kw.update(gemini_model=model, fallback_policy=policy)
-            if json_mode:
-                return self.llm_manager.generate_with_fallback(
-                    prompt, json_mode=True, **({"json_schema": True} if json_schema else {}), **kw
-                )
-            return self.llm_manager.generate_with_fallback(prompt, **kw)
-
-        if not analytical:
-            return _single_call()
-
-        mgr = getattr(self, "llm_manager", None)
-        if mgr is None or str(getattr(mgr, "primary_provider", "")).lower() != "gemini":
-            return _single_call()
-
-        orig_model = getattr(mgr, "gemini_model", "gemini-flash-lite-latest")
-        # Solo escalar si el modelo configurado es la variante ligera (flash-lite)
-        if "flash-lite" not in str(orig_model).lower():
-            return _single_call()
-        # Si no hay clave de Gemini configurada, delegar directo al fallback estandar (ej. Groq o modo local)
-        if not getattr(mgr, "gemini_api_key", None):
-            return _single_call()
-
-        supported = (
-            getattr(mgr, "SUPPORTED_PROVIDERS", {}).get("Gemini", {}).get("models", [])
-            or self.ANALYTICAL_GEMINI_CANDIDATES
-        )
-        candidates = [
-            m for m in self.ANALYTICAL_GEMINI_CANDIDATES
-            if m != orig_model and m in supported
-        ]
-        if not candidates:
-            return _single_call()
-
-        attempted_models: List[str] = []
-        prior_errors: Dict[str, Any] = {}
-        prior_calls: List[Dict[str, Any]] = []   # F1: llamadas de toda la cascada (modelo, segundos, finish_reason)
-        # F3: los candidatos analiticos solo usan el plazo que sobra tras reservar una llamada completa al modelo base.
-        cand_deadline = None if deadline is None else deadline - _request_timeout("Gemini")
-        skipped_by_deadline: List[str] = []
-        for idx, cand in enumerate(candidates):
-            if cand_deadline is not None and _remaining_secs(cand_deadline) < _MIN_CALL_SECS:
-                skipped_by_deadline = list(candidates[idx:])
-                break
-            # En intentos analiticos intermedios probar solo ese modelo Gemini (politica manual) antes de degradar a
-            # flash-lite/Groq. Modelo y politica van en la llamada: el gestor compartido no se modifica (F6).
-            attempted_models.append(cand)
-            text, meta = _single_call(cand_deadline, model=cand, policy="manual")
-            meta = dict(meta or {})
-            prior_calls += list(meta.get("calls") or [])
-            if text:
-                meta["calls"] = list(prior_calls)
-                meta["analytical_routing"] = {
-                    "enabled": True,
-                    "selected_model": cand,
-                    "base_model": orig_model,
-                    "attempted_models": list(attempted_models),
-                    "fallback_to_base": False,
-                }
-                if prior_errors:
-                    merged_errs = dict(prior_errors)
-                    merged_errs.update(meta.get("errors") or {})
-                    meta["errors"] = merged_errs
-                    meta["fallback_attempted"] = True
-                return text, meta
-            for k, v in (meta.get("errors") or {}).items():
-                prior_errors[f"{cand}:{k}"] = v
-
-        # Fallback automatico al modelo base configurado (gemini-flash-lite-latest) y proveedor secundario (Groq)
-        text, meta = _single_call()
-        meta = dict(meta or {})
-        meta["calls"] = prior_calls + list(meta.get("calls") or [])
-        attempted_models.append(orig_model)
-        meta["analytical_routing"] = {
-            "enabled": True,
-            "selected_model": meta.get("successful_model") or orig_model,
-            "base_model": orig_model,
-            "attempted_models": list(attempted_models),
-            "fallback_to_base": True,
-        }
-        if skipped_by_deadline:
-            meta["analytical_routing"]["skipped_by_deadline"] = skipped_by_deadline
-        if prior_errors:
-            merged_errs = dict(prior_errors)
-            merged_errs.update(meta.get("errors") or {})
-            meta["errors"] = merged_errs
-            meta["fallback_attempted"] = True
-        return text, meta
-
-    def _call_llm(self, prompt: str, analytical: Optional[bool] = None) -> Tuple[Optional[str], Dict[str, Any]]:
-        """Invokes active LLM provider (Gemini/Groq) with fallback according to configured policy.
-
-        Con LLM_JSON_MODE=1 (desactivado por defecto) la llamada de ANALISIS -la que lleva el contrato
-        JSON con "evidence_quotes"- pide al proveedor salida JSON garantizada; la traduccion no cambia.
-
-        analytical (F6): enrutado analitico multi-evento para ESTA llamada. Si no se indica, se toma del contexto de
-        la consulta en curso (_ANALYTICAL_ROUTING, propio de cada hilo), nunca de un atributo compartido."""
-        if analytical is None:
-            analytical = _ANALYTICAL_ROUTING.get()
+        La llamada de ANALISIS -la que lleva el contrato JSON con "evidence_quotes"- es la tarea M3 (modelo de
+        sintesis, plazo global); el resto (traduccion) usa el modelo configurado. Con LLM_JSON_MODE=1 (desactivado
+        por defecto) el analisis pide al proveedor salida JSON garantizada; la traduccion no cambia."""
         if '"evidence_quotes"' not in (prompt or ""):
-            return self._invoke_with_adaptive_routing(prompt, analytical=analytical)
-        # F3: plazo global de la fase de analisis (cascada de modelos + reintento); ver LLM_QUERY_BUDGET_SECS.
+            return self._invoke_llm(prompt)
+        # F3: plazo global de la fase de analisis (niveles + reintento); ver LLM_QUERY_BUDGET_SECS.
         # F6: variable local de la llamada (antes atributo de la instancia, compartido entre consultas concurrentes).
         budget = _query_budget_secs()
         deadline = (time.time() + budget) if budget else None
-        return self._call_analysis_llm(prompt, analytical=analytical, deadline=deadline)
+        return self._call_analysis_llm(prompt, deadline=deadline)
 
-    def _call_analysis_llm(self, prompt: str, analytical: bool = False,
-                           deadline: Optional[float] = None) -> Tuple[Optional[str], Dict[str, Any]]:
+    def _call_analysis_llm(self, prompt: str, deadline: Optional[float] = None) -> Tuple[Optional[str], Dict[str, Any]]:
         """Llamada de ANALISIS (la que lleva el contrato con "evidence_quotes"), bajo el plazo global de _call_llm."""
-        route = {"analytical": analytical, "deadline": deadline}
+        route = {"task": _TASK_SYNTHESIS, "deadline": deadline}
         if os.environ.get("LLM_JSON_MODE", "").strip() == "1":
             if os.environ.get("LLM_JSON_SCHEMA", "").strip() != "1":
-                return self._invoke_with_adaptive_routing(prompt, json_mode=True, **route)
+                return self._invoke_llm(prompt, json_mode=True, **route)
             # LLM_JSON_SCHEMA=1: esquema estructurado obligatorio (Gemini) + validacion del contrato y
             # UN reintento controlado si la respuesta no es JSON valido o no cumple el contrato. El DIG
             # evalua despues la respuesta igual que siempre; esto no relaja ningun control.
-            text, meta = self._invoke_with_adaptive_routing(prompt, json_mode=True, json_schema=True, **route)
-            problems = contract_problems(text) if text else ["sin_texto"]
+            # M3: con subconsultas en el prompt, esquema con 'sub_answers' obligatorio y contrato que exige el 100 %.
+            sub_ids = expected_sub_ids(prompt)
+            schema = _ANALYSIS_SUB_ANSWERS_SCHEMA if sub_ids else True
+            text, meta = self._invoke_llm(prompt, json_mode=True, json_schema=schema, **route)
+            problems = contract_problems(text, sub_ids) if text else ["sin_texto"]
             attempts = [{"provider": (meta or {}).get("successful_provider"), "problems": problems,
                          "finish_reason": (meta or {}).get("finish_reason"), "truncated": bool((meta or {}).get("truncated"))}]
             all_metas = [meta or {}]
@@ -381,12 +365,9 @@ class ArbitrationDecisionAssistant:
                 retry_skipped = "plazo_global_agotado"
             elif text and problems:
                 # F3: si la respuesta se corto, se reintenta en MODO COMPACTO (repetir el mismo prompt se cortaria igual).
-                # Si la cascada analitica ya habia caido al modelo base, el reintento no la repite.
                 retry_prompt = _with_compact_directive(prompt) if compact else prompt
-                retry_analytical = analytical and not ((meta or {}).get("analytical_routing") or {}).get("fallback_to_base")
-                text2, meta2 = self._invoke_with_adaptive_routing(retry_prompt, json_mode=True, json_schema=True,
-                                                                  analytical=retry_analytical, deadline=deadline)
-                problems2 = contract_problems(text2) if text2 else ["sin_texto"]
+                text2, meta2 = self._invoke_llm(retry_prompt, json_mode=True, json_schema=schema, **route)
+                problems2 = contract_problems(text2, sub_ids) if text2 else ["sin_texto"]
                 attempts.append({"provider": (meta2 or {}).get("successful_provider"), "problems": problems2,
                                  "finish_reason": (meta2 or {}).get("finish_reason"),
                                  "truncated": bool((meta2 or {}).get("truncated"))})
@@ -410,7 +391,7 @@ class ArbitrationDecisionAssistant:
                 meta["token_usage"] = usage
                 meta["model_versions"] = [m.get("model_version") for m in all_metas]
             return text, meta
-        return self._invoke_with_adaptive_routing(prompt, **route)
+        return self._invoke_llm(prompt, **route)
 
     @staticmethod
     def _contract_texts(unified: bool) -> dict:
@@ -508,12 +489,13 @@ class ArbitrationDecisionAssistant:
             "'supports'; no uses una cita para respaldar una afirmación distinta de la que contiene.\n"
         )
 
-    def _translate_to_technical_english(self, query: str) -> str:
+    def _translate_to_technical_english(self, query: str, allow_llm: bool = True) -> str:
         """
         Translates a Spanish judo query into concise, official technical English for
         accurate cross-lingual retrieval against the IJF SOR corpus, while strictly
         preserving Japanese judo terminology (Ippon, Shido, Hansoku-make, etc.).
         Falls back to original query if not in Spanish or if translation fails.
+        allow_llm=False (M1): solo la proyeccion local, sin llamar al modelo (el proveedor ya fallo en esta consulta).
         """
         if not query or not isinstance(query, str):
             return ""
@@ -561,24 +543,12 @@ class ArbitrationDecisionAssistant:
                "Translate the following judo inquiry from Spanish into concise, precise technical English for retrieval against the official IJF Sport and Organisation Rules (SOR 2026).\n")
             +
             "CRITICAL RULES:\n"
-            "1. Strictly preserve all official Japanese judo terminology exactly as spelled (e.g. Ippon, Waza-ari, Shido, Hansoku-make, Osaekomi, Tori, Uke, Tatami, Matte, Hajime, Shime-waza, Kansetsu-waza, Toketa, Seoi-nage, Reverse seoi-nage, etc.).\n"
-            "2. Map colloquial, descriptive, or informal actions to official IJF SOR normative phrases:\n"
-            "   - insult / insulta / ofensa verbal -> derogatory remarks, calls or gestures to opponent or referee\n"
-            "   - agredir / agresión física / golpe -> action against the spirit of judo, deliberate action causing injury\n"
-            "   - falta de respeto / conducta antideportiva -> acts against the spirit of judo\n"
-            "   - cadetes reverse seoi-nage -> cadet reverse seoi-nage\n"
-            "   - defensa con la cabeza -> head defence uke\n"
-            "   - mano/brazo/pie/pierna en la cara o rostro del oponente -> put hand arm foot or leg directly on opponent face\n"
-            "   - entrenador / coach vestimenta / dress code -> coaches' dress code\n"
-            "   - veteranos / master / categoría de edad -> regulations for veterans age divisions contest duration category combining\n"
-            "   - antidopaje / control dopaje -> medical and anti-doping handbook doping control selection procedure\n"
-            "   - accion simultanea / ambos caen / ataque simultaneo -> simultaneous action both athletes fall tatami\n"
-            "   - saludo / saludo equipos / equipos mixtos / reverencia -> bowing ceremony team competition mixed team encounter rei otagai-ni technical table\n"
-            "   - tiempo de tolerancia / presentarse en el tatami / comparecer / incomparecencia -> failure to appear\n"
-            "   - disciplinario / comite disciplinario -> IJF Disciplinary Committee Disciplinary Code sports integrity betting sanctions\n"
+            "1. Strictly preserve every official Japanese judo term exactly as the user spelled it.\n"
+            "2. Express colloquial, descriptive or informal wording with the normative vocabulary an official rulebook "
+            "would use for the same action, actor or situation, without changing what is asked.\n"
             "3. Translate terminology only: do NOT add penalties, scores, outcomes, article numbers or numeric values that are not present in the user query.\n"
             "4. Output ONLY the translated technical English query without any explanation, markdown formatting, quotes, or trailing notes.\n"
-            + ("5. Faithful translation: apart from the mappings in rule 2, do not add words or concepts that are not in the query "
+            + ("5. Faithful translation: apart from the wording of rule 2, do not add words or concepts that are not in the query "
                "(no other sports, systems, bodies, procedures or judo topics). If the query is not about judo, translate it literally.\n"
                if any_lang else "")
             # ADA_TRANSLATE_FAITHFUL=1: la traduccion se usa para recuperar y para verificar la pertinencia (DIG-05);
@@ -593,6 +563,8 @@ class ArbitrationDecisionAssistant:
         )
 
         try:
+            if not allow_llm:
+                raise RuntimeError("traduccion local: proveedor no disponible en esta consulta")
             llm_res = self._call_llm(prompt)
             raw_text = None
             trans_meta = {}
@@ -616,10 +588,10 @@ class ArbitrationDecisionAssistant:
         except Exception:
             pass
 
-        # Robust offline deterministic dictionary projection fallback.
+        # Proyeccion local sin modelo: solo el lexico central (domain_lexicon.SPANISH_TO_ENGLISH_SYNONYMS, via el
+        # RRE); las palabras sin entrada se conservan tal cual. Se descartan solo palabras funcionales del espanol.
         # Phase 6 (C2): tokens are read with accented letters intact (\w is Unicode-aware) so that words
-        # such as "cómo" or "dimensión" are not split into fragments, and only pure Spanish function words
-        # are dropped. No word carries normative meaning here; content words are kept as before.
+        # such as "cómo" or "dimensión" are not split into fragments.
         spanish_function_words = {
             "como", "cual", "cuales", "cuando", "donde", "que", "quien", "quienes", "cuanto", "cuantos",
             "lo", "le", "les", "me", "nos", "pero", "sobre", "hasta", "durante", "desde", "hacia",
@@ -633,16 +605,6 @@ class ArbitrationDecisionAssistant:
                 continue
             if clean_w in self.rre.SPANISH_TO_ENGLISH_SYNONYMS:
                 proj_parts.append(self.rre.SPANISH_TO_ENGLISH_SYNONYMS[clean_w])
-            elif clean_w in {"saludo", "saludos", "saludar"}:
-                proj_parts.append("bowing bow ceremony rei otagai-ni")
-            elif clean_w in {"equipos", "equipo"}:
-                proj_parts.append("team teams")
-            elif clean_w in {"mixtos", "mixto", "mixtas", "mixta"}:
-                proj_parts.append("mixed")
-            elif clean_w in {"tolerancia"}:
-                proj_parts.append("tolerance")
-            elif clean_w in {"presentarse", "presenta", "comparecer", "comparecencia"}:
-                proj_parts.append("appear appearance failure to appear")
             elif clean_w not in {"en", "la", "de", "del", "por", "para", "con", "el", "los", "las", "un", "una", "al", "es", "son", "se", "su", "sus", "cual", "que"}:
                 proj_parts.append(clean_w)
         if proj_parts:
@@ -661,7 +623,9 @@ class ArbitrationDecisionAssistant:
         """Ciclo ADA completo; anade 'response_origin' (origen real de la respuesta: LLM, LOCAL, ACLARACION o
         SIN_RESPUESTA) derivado del flujo ejecutado."""
         self._last_search_query_en = None
-        res = self._analyze_situation_core(situation_query, top_k=top_k, language=language)
+        decomposition_state: Dict[str, Any] = {}   # M1: descomposicion de ESTA consulta (se reutiliza al re-ensamblar)
+        res = self._analyze_situation_core(situation_query, top_k=top_k, language=language,
+                                           decomposition_state=decomposition_state)
         targets = res.pop("_reassembly_targets", None) if isinstance(res, dict) else None
         if targets and _reasm.reassembly_enabled():
             # Re-ensamblado dirigido (un solo intento): se entregan ademas los pasajes reales que la respuesta o el
@@ -670,7 +634,8 @@ class ArbitrationDecisionAssistant:
                      "failed_checks": ((res.get("decision_integrity") or {}).get("failed_checks"))}
             res2 = self._analyze_situation_core(situation_query, top_k=top_k, language=language,
                                                 extra_related=targets,
-                                                search_query_en_override=self._last_search_query_en)
+                                                search_query_en_override=self._last_search_query_en,
+                                                decomposition_state=decomposition_state)
             if isinstance(res2, dict):
                 res2.pop("_reassembly_targets", None)
                 res2["reassembly"] = {"added": [t["passage_id"] for t in targets],
@@ -683,10 +648,47 @@ class ArbitrationDecisionAssistant:
                 res = res2
         if isinstance(res, dict):
             res["response_origin"] = response_origin(res)
+            if decomposition_state.get("value") is not None:
+                res["query_decomposition"] = decomposition_state["value"]
         return res
 
+    def _call_decomposition_llm(self, prompt: str) -> Tuple[Optional[str], Dict[str, Any]]:
+        """Llamada de descomposicion (M1): modelo economico de la tarea, JSON con su esquema propio."""
+        return self._invoke_llm(prompt, task=_TASK_DECOMPOSITION, json_mode=True, json_schema=_QUERY_DECOMPOSITION_SCHEMA)
+
+    def _decompose_query(self, query: str) -> Dict[str, Any]:
+        """Subconsultas atomicas + consulta completa en ingles tecnico en UNA llamada (sustituye a la traduccion).
+        Si el modelo falla, la traduccion local y la division por interrogantes; si su salida no es valida, la
+        traduccion habitual y la misma division. Nunca lanza excepcion."""
+        max_n = _qd.max_subqueries()
+        text, meta = None, {}
+        try:
+            res = self._call_decomposition_llm(_qd.build_prompt(query, max_n))
+            if isinstance(res, tuple) and len(res) >= 2:
+                text, meta = res[0], dict(res[1] or {})
+            elif isinstance(res, str):
+                text = res
+        except Exception as exc:  # el respaldo estructural cubre cualquier fallo del proveedor
+            meta = {"errors": {"decomposition": str(exc)[:200]}}
+        self._last_translation_usage = meta.get("token_usage") or {
+            "prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+        decomposition = _qd.parse_and_validate(text, query, max_n) if text else None
+        if decomposition is None:
+            reason = "proveedor_no_disponible" if not text else "salida_no_valida"
+            decomp_usage = dict(self._last_translation_usage)
+            self._last_translation_usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+            search_en = self._translate_to_technical_english(query, allow_llm=bool(text))
+            trans_usage = getattr(self, "_last_translation_usage", None) or {}
+            # Se suman los tokens de las dos llamadas de la fase previa (descomposicion + traduccion de respaldo).
+            self._last_translation_usage = {k: int(decomp_usage.get(k, 0) or 0) + int(trans_usage.get(k, 0) or 0)
+                                            for k in ("prompt_tokens", "completion_tokens", "total_tokens")}
+            decomposition = _qd.structural_fallback(query, search_en, max_n)
+            decomposition["fallback_reason"] = reason
+        decomposition["model"] = meta.get("successful_model")
+        return decomposition
+
     def _analyze_situation_core(self, situation_query: str, top_k: int = 5, language: Optional[str] = None,
-                                extra_related=None, search_query_en_override=None):
+                                extra_related=None, search_query_en_override=None, decomposition_state=None):
         """
         Executes complete ADA arbitration reasoning cycle:
         1. Retrieval of evidence via RRE.
@@ -733,7 +735,21 @@ class ArbitrationDecisionAssistant:
         except Exception:
             pass
 
-        search_query_en = search_query_en_override or self._translate_to_technical_english(situation_query)
+        # M1 (ADA_QUERY_DECOMPOSITION=1): una sola llamada previa descompone la consulta en subconsultas atomicas y
+        # da su formulacion tecnica; sustituye a la traduccion. Se calcula una vez por consulta (re-ensamblado incluido).
+        decomposition = None
+        if decomposition_state is not None and "value" in decomposition_state:
+            decomposition = decomposition_state["value"]
+        elif _qd.enabled():
+            decomposition = self._decompose_query(situation_query)
+            if decomposition_state is not None:
+                decomposition_state["value"] = decomposition
+        if search_query_en_override:
+            search_query_en = search_query_en_override
+        elif decomposition is not None:
+            search_query_en = decomposition["search_query_en"]
+        else:
+            search_query_en = self._translate_to_technical_english(situation_query)
         self._last_search_query_en = search_query_en
 
         # Deteccion estructural de consultas narrativas secuenciales multi-evento (sin sobrecosto en consultas simples)
@@ -743,7 +759,28 @@ class ArbitrationDecisionAssistant:
             else {"is_multi_event": False, "clauses": []}
         )
         multi_event_active = False
-        if multi_event_info.get("is_multi_event"):
+        decomp_budget = None   # M2: (pasajes por subconsulta, total) cuando se recupera por la descomposicion
+        decomp_rre, decomp_dom = _qd.retrieval_lists(decomposition) if decomposition else ([], [])
+        if (decomposition and decomposition.get("is_compound") and len(decomp_rre) >= 2 and top_k >= 2
+                and hasattr(self.rre, "retrieve_multi_event")):
+            # M2: subconsultas de la descomposicion recuperadas en paralelo, con presupuesto proporcional
+            # (k = max(K_MIN, ceil(B_MAX / n)); total = min(12, max(B_MAX, n * K_MIN))) y deduplicacion en cascada.
+            decomp_budget = _me_budget(len(decomp_rre))
+            sub_ids = [s.get("id") for s in decomposition.get("sub_queries") or []]
+            retrieval_res = self.rre.retrieve_multi_event(
+                search_query_en,
+                sub_queries=decomp_rre,
+                top_k=top_k,
+                max_merged_evidence=decomp_budget[1],
+                sub_top_k=decomp_budget[0],
+                expand_graph=True,
+                domain_query=situation_query,
+                sub_domain_queries=decomp_dom if len(decomp_dom) == len(decomp_rre) else None,
+                balanced_budget=True,
+                sub_ids=sub_ids if len(sub_ids) == len(decomp_rre) else None,
+            )
+            multi_event_active = bool((retrieval_res.get("multi_event") or {}).get("enabled"))
+        elif multi_event_info.get("is_multi_event"):
             target_max_subs = 5 if multi_event_info.get("word_count", 0) >= 75 else 4
             orig_sub_queries = self._decompose_multi_event_query(situation_query, max_subqueries=target_max_subs)
             en_sub_queries = (
@@ -794,7 +831,15 @@ class ArbitrationDecisionAssistant:
 
         evidence = retrieval_res.get("evidence", []) if retrieval_res.get("status") != "ABSTAIN" else []
         related = retrieval_res.get("related_passages", []) if retrieval_res.get("status") != "ABSTAIN" else []
-        if multi_event_active:
+        if multi_event_active and decomp_budget is not None:
+            # M2: el RRE ya entrega la seleccion equilibrada y deduplicada; aqui solo se respeta el tope duro. No se
+            # re-poda ni se promueven otros pasajes, para no dejar a ninguna subconsulta sin su evidencia. El mismo
+            # paquete va al generador y al verificador.
+            evidence = list(evidence)[:decomp_budget[1]]
+            room = max(0, min(1, _ME_HARD_CAP - len(evidence)))
+            ev_ids = {e.get("passage_id") for e in evidence}
+            related = [r for r in related if r.get("passage_id") not in ev_ids][:room]
+        elif multi_event_active:
             target_ev_cap = min(7, max(6, top_k + 2))
             if evidence:
                 evidence, related = self._preserve_clause_evidence(
@@ -1053,6 +1098,17 @@ class ArbitrationDecisionAssistant:
         import decision_integrity as _dig_mod
         unified = bool(_dig_mod.FIX_ALL_VISIBLE_FIELDS)
         T = self._contract_texts(unified)
+        # M3: subconsultas de la descomposicion recuperadas por separado (M2) -> 'sub_answers' obligatorio y 'summary'
+        # como veredicto unificado. Requiere la verificacion V4 (que valida cada respuesta por subconsulta); sin
+        # descomposicion compuesta o sin V4, el prompt no cambia.
+        answer_sub_queries = (
+            list(decomposition.get("sub_queries") or [])
+            if (decomposition and decomposition.get("is_compound") and decomp_budget is not None and multi_event_active
+                and unified and _v4.enabled())
+            else []
+        )
+        if answer_sub_queries:
+            T = dict(T, summary=SUB_SUMMARY_TEXT)
         prompt = (
             "Eres el Asistente de Decisión Arbitral (ADA) oficial de la Federación Internacional de Judo (IJF).\n"
             f"Edición normativa aplicable: {self.config['version_label']} (14 de agosto de 2026).\n\n"
@@ -1070,6 +1126,7 @@ class ArbitrationDecisionAssistant:
             f"{T['summary']}"
             f"{T['normative_basis']}"
             '  "citations": ["Lista de identificadores citados, ej: SOR-2026-08-Pxxx-Sxxx"],\n'
+            f"{SUB_ANSWERS_KEY_TEXT if answer_sub_queries else ''}"
             f"{T['conditions']}"
             f"{T['extended']}"
             f"{T['limitations']}"
@@ -1099,6 +1156,7 @@ class ArbitrationDecisionAssistant:
             f"{T['rule13']}"
             f"{self._rigor_rule()}"
             + (self._multi_event_methodology_prompt() if multi_event_active else "")
+            + (sub_answers_prompt(answer_sub_queries) if answer_sub_queries else "")
             + "12. Language Policy: Detect the language of the user query and requested output language. "
             + ("Write the entire JSON response (summary, normative_basis, conditions_and_exceptions, extended_analysis, limitations) in fluent, precise ENGLISH using official IJF terminology (e.g. 'Hansoku-make', 'Osaekomi', 'Shido', 'Direct Hansoku-make', 'Contest Area', 'Safety Area').\n\n" if language == "en" else "Write the entire JSON response in clear, rigorous SPANISH using official IJF terminology, unless the user query explicitly demands another language.\n\n" if language == "es" else "If the query is in English, write the entire JSON response in fluent, precise ENGLISH using official IJF terminology. If the query is in Spanish, write the response in SPANISH.\n\n")
             + f"Consulta del usuario / User query: {situation_query}\n"
@@ -1106,13 +1164,16 @@ class ArbitrationDecisionAssistant:
             + "Respuesta JSON:"
         )
 
-        # F6: el enrutado multi-evento se marca en el contexto de ESTA consulta (ContextVar, propio de cada hilo), no
-        # en un atributo del asistente compartido; _call_llm conserva su firma (prompt) para los sustitutos de prueba.
-        routing_token = _ANALYTICAL_ROUTING.set(bool(multi_event_active))
+        # Nivel de pago: el mismo prompt con solo los primeros PAID_FALLBACK_MAX_PASSAGES pasajes (orden de
+        # recuperacion), para gastar menos. Va en el contexto de ESTA consulta (ContextVar, F6).
+        max_paid = _paid_fallback_max_passages()
+        paid_prompt = (prompt.replace(full_context, "\n\n---\n\n".join(context_blocks[:max_paid]), 1)
+                       if max_paid and len(context_blocks) > max_paid and full_context in prompt else None)
+        paid_token = _PAID_PROMPT.set(paid_prompt)
         try:
             llm_res = self._call_llm(prompt)
         finally:
-            _ANALYTICAL_ROUTING.reset(routing_token)
+            _PAID_PROMPT.reset(paid_token)
         if isinstance(llm_res, tuple):
             llm_answer, llm_meta = llm_res
         else:
@@ -1145,10 +1206,8 @@ class ArbitrationDecisionAssistant:
         multi_event_meta = dict(retrieval_res.get("multi_event") or {"enabled": False})
         if multi_event_meta.get("enabled"):
             multi_event_meta["context_budget"] = context_budget_meta
-            multi_event_meta["analytical_routing"] = llm_meta.get("analytical_routing") or {
-                "enabled": False,
-                "selected_model": llm_meta.get("successful_model"),
-            }
+            multi_event_meta["llm_route"] = {"tier": llm_meta.get("tier"),
+                                             "selected_model": llm_meta.get("successful_model")}
 
         def _result(status, mode_label, analysis, structured_dict, dig):
             return {
@@ -1205,6 +1264,10 @@ class ArbitrationDecisionAssistant:
             _deliv = {p.get("passage_id") for p in [*evidence, *related] if p.get("passage_id")}
             if str(_o.get("answerability", "")).strip().upper() == "EVIDENCIA_INSUFICIENTE" and _ids <= _deliv:
                 citations_valid = True
+            elif answer_sub_queries and isinstance(_o.get("sub_answers"), list):
+                # M3: con subconsultas, las citas se validan por subconsulta en V4 (la capa 1b retira las ajenas o sin
+                # cita literal); una cita invalida en una subconsulta no abstiene las demas.
+                citations_valid = True
         if llm_answer and citations_valid and _reasm.quote_repair_enabled():
             _delivered = {p.get("passage_id"): p for p in [*evidence, *related] if p.get("passage_id")}
             _fixed, quote_repairs = _reasm.repair_quotes(llm_answer, _delivered, self._decision_integrity_gate())
@@ -1252,7 +1315,8 @@ class ArbitrationDecisionAssistant:
                 # excepciones como completado). Sustituye la decision del DIG; ver answer_verification.
                 llm_answer, decision_integrity = _v4.verify(
                     llm_answer, situation_query, search_query_en, evidence, related, self._decision_integrity_gate(),
-                    llm_call=self._call_verifier, supplementary_texts=supp_texts, instruction_text=extra.get("instruction_text", ""))
+                    llm_call=self._call_verifier, supplementary_texts=supp_texts, instruction_text=extra.get("instruction_text", ""),
+                    sub_queries=answer_sub_queries or None)
                 _vrec = decision_integrity["verification"]
                 _add_usage(query_token_usage, "verification_tokens", (_vrec.get("verifier") or {}).get("usage"),
                            (_vrec.get("verifier") or {}).get("model"))
@@ -1506,6 +1570,16 @@ class ArbitrationDecisionAssistant:
         structured_dict = structured.to_dict()
         if unified:
             structured_dict.update(answer_mode="UNIFIED", response_status="SUCCESS")
+        subquery_coverage = None
+        if answer_sub_queries:
+            # M3: respuestas por subconsulta ya verificadas (V4) y su cobertura, para la presentacion (M4).
+            # Solo se exponen si V4 las verifico (hay registro de cobertura).
+            subquery_coverage = ((decision_integrity or {}).get("verification") or {}).get("subquery_coverage")
+            _final = _parse_answer(llm_answer) or {}
+            if subquery_coverage is not None and isinstance(_final.get("sub_answers"), list):
+                structured_dict["sub_answers"] = _final["sub_answers"]
+                if _final.get("response_kind"):
+                    structured_dict["response_kind"] = _final["response_kind"]
         return {
             "status": "SUCCESS",
             "query": situation_query,
@@ -1524,6 +1598,7 @@ class ArbitrationDecisionAssistant:
             "supplementary_context": supplementary_context,
             "decision_integrity": decision_integrity,
             "multi_event": multi_event_meta,
+            **({"subquery_coverage": subquery_coverage} if subquery_coverage is not None else {}),
         }
 
     # --- Deteccion y descomposicion estructural de consultas narrativas multi-evento (100% generica) ---
@@ -1979,35 +2054,43 @@ class ArbitrationDecisionAssistant:
         return pruned if pruned else text
 
     def _call_verifier(self, prompt: str):
-        """Llamada del verificador V4 (Gemini, modelo ADA_VERIFIER_MODEL; salida JSON). Devuelve (texto, uso, modelo).
-        Cualquier error se propaga: answer_verification activa entonces el modo degradado."""
-        from llm_provider import GeminiClient
-        client = GeminiClient(model=_v4.verifier_model())
+        """Llamada del verificador V4 (tarea 'verification', modelo ADA_VERIFIER_MODEL, salida JSON) por el gestor de
+        3 niveles; la guardia de tokens salta Groq si el veredicto no cabe. Devuelve (texto, uso, modelo); el nivel que
+        atendio queda en uso['tier']. Si ningun nivel responde se lanza LLMProviderError: answer_verification activa
+        entonces el modo degradado."""
         max_out, thinking, timeout, total = verifier_budget()
         deadline = time.time() + total
         usage, attempts = {}, []
-        text = None
+        text, meta = None, {}
         for attempt in range(2):
             left = deadline - time.time()
             if attempt and left < _MIN_CALL_SECS:
                 break
             # Reintento (F4a) solo si el veredicto se corto: doble presupuesto de salida, dentro del plazo total.
             budget = max_out if attempt == 0 else min(max_out * 2, 32768)
-            text = client.generate(prompt, json_mode=True, timeout=min(float(timeout), max(1.0, left)),
-                                   max_output_tokens_override=budget, thinking_budget_override=thinking)
-            last = dict(getattr(client, "last_usage", {}) or {})
-            for k, v in last.items():
+            # Primer intento siempre (como antes): con menos de MIN_CALL_SECS de plazo total, sin plazo global y con el
+            # timeout recortado a lo que queda; el gestor solo aplica el plazo si cabe una llamada.
+            text, meta = self.llm_manager.generate_with_fallback(
+                prompt, json_mode=True, task=_TASK_VERIFICATION, gemini_model=_v4.verifier_model(),
+                deadline=deadline if left >= _MIN_CALL_SECS else None, call_timeout=min(float(timeout), max(1.0, left)),
+                gemini_overrides={"max_output_tokens_override": budget, "thinking_budget_override": thinking})
+            if not text:
+                errs = "; ".join(f"{k}: {(v or {}).get('message', '')}" for k, v in (meta.get("errors") or {}).items())
+                raise _LLMProviderError(errs or "verificador sin respuesta", error_type="TEMPORARY")
+            for k, v in (meta.get("token_usage") or {}).items():
                 if isinstance(v, (int, float)):
                     usage[k] = usage.get(k, 0) + v
-            finish = getattr(client, "last_finish_reason", None)
-            attempts.append({"max_output_tokens": budget, "finish_reason": finish})
+            finish = meta.get("finish_reason")
+            attempts.append({"max_output_tokens": budget, "finish_reason": finish, "tier": meta.get("tier")})
             if not _is_truncated(finish):
                 break
         # F1: el veredicto truncado deja frases sin juicio (modo REDUCIDA); queda registrado en verification.verifier.
         usage["finish_reason"] = attempts[-1]["finish_reason"] if attempts else None
         usage["truncated"] = _is_truncated(usage["finish_reason"])
         usage["attempts"] = attempts
-        return text, usage, getattr(client, "last_model_version", None) or client.model
+        usage["tier"] = meta.get("tier")
+        usage["provider"] = meta.get("successful_provider")
+        return text, usage, meta.get("model_version") or meta.get("successful_model")
 
     def _decision_integrity_gate(self) -> DecisionIntegrityGate:
         """Lazily built DIG gate over the primary SOR corpus loaded by the RRE (read-only)."""

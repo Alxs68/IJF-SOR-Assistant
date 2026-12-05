@@ -1,0 +1,1790 @@
+{
+ "flags": {
+  "RRE_ENABLE_SCOPE_PREFERENCE": "0",
+  "RRE_CHANNEL_CHAMPIONS": "1",
+  "DIG_NUMBER_NORMALIZATION": "v2",
+  "DIG_V3": "1",
+  "DIG_11_SUBORDINATE": "1",
+  "DIG06_REFS": "1",
+  "LLM_JSON_MODE": "1",
+  "LLM_JSON_SCHEMA": "1",
+  "ADA_UNIFIED_ANSWER": "1",
+  "ADA_TRANSLATE_ANY_LANG": "1",
+  "RRE_DENSE_BACKEND": "auto",
+  "RRE_UNIT_RETRIEVAL": "0",
+  "ADA_VERIFICATION_V4": "1",
+  "LLM_PROVIDER": "Gemini"
+ },
+ "rows": [
+  {
+   "id": "K1",
+   "query": "un competidor lanza a otro y este cae sentado en la zona de seguridad, el que lanzó va hacia el que cayó a iniciar una técnica de ne waza , ¿el árbitro que debe de hacer? ¿debe permitir continuar a tori? ¿debe dar mate? ¿debe dar puntuación o no?",
+   "A": {
+    "status": "SUCCESS",
+    "mode": "Síntesis Analítica IA (Gemini / gemini-flash-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+    "seconds": 60.1,
+    "provider": "Gemini",
+    "model": "gemini-flash-latest",
+    "token_usage": {
+     "prompt_tokens": 12830,
+     "completion_tokens": 6687,
+     "total_tokens": 19517,
+     "translation_tokens": {
+      "prompt_tokens": 304,
+      "completion_tokens": 62,
+      "total_tokens": 366,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "analysis_tokens": {
+      "prompt_tokens": 8218,
+      "completion_tokens": 1988,
+      "total_tokens": 11437,
+      "thoughts_tokens": 1231,
+      "cached_tokens": 0
+     },
+     "by_model": {
+      "gemini-flash-latest": {
+       "prompt_tokens": 8522,
+       "completion_tokens": 2050
+      },
+      "gemini-3.8-flash": {
+       "prompt_tokens": 4308,
+       "completion_tokens": 4637
+      }
+     },
+     "verification_tokens": {
+      "prompt_tokens": 4308,
+      "completion_tokens": 4637,
+      "total_tokens": 8945,
+      "model": "gemini-3.8-flash"
+     }
+    },
+    "decomposition": null,
+    "response_kind": null,
+    "summary": "Si la entrada a ne-waza no es inmediata, excede los 2 metros en el área de seguridad, o no existe progresión evidente, el árbitro debe anunciar «Mate!» [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151), [SOR-2026-08-P161-S184](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=161).",
+    "sub_answers": null,
+    "subquery_coverage": null,
+    "conditions_and_exceptions": "Regla general: Toda acción es válida si inició dentro del área de combate y al menos un atleta mantiene contacto con dicha área [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151). No se reconoce ninguna nueva técnica iniciada cuando ambos atletas están fuera del área de combate [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151). Excepción c (Ne-waza fuera del área de combate): si la acción de proyección finaliza fuera del área de combate en la proximidad del límite y a no más de dos metros en el área de seguridad, y de forma inmediata uno de los atletas aplica osaekomi-waza, shime-waza o kansetsu-waza, dicha técnica es válida mientras exista progresión [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151). Restricción: Si la transición no es inmediata, si no hay progreso evidente o si la acción sobrepasa los 2 metros en la zona de seguridad, el árbitro debe cantar «Mate!» [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151), [SOR-2026-08-P161-S184](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=161).",
+    "normative_basis": "Art. 5 Location (Valid Areas) [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151) (pág. 151) establece la regla general de validez de acciones iniciadas dentro del área de combate y la excepción 'c' relativa a la continuidad en ne-waza fuera del área de competición cuando una técnica de proyección finaliza en la proximidad del límite y a no más de 2 metros en el área de seguridad. Art. 10 Transition from Tachi-waza into Ne-waza (A) [SOR-2026-08-P159-S183](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=159) (pág. 159) regula la transición válida a ne-waza tras caer al suelo sin puntuación. Art. 11 Application of Mate [SOR-2026-08-P161-S184](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=161) (pág. 161) fundamenta la detención con «Mate!» cuando no existe progreso evidente en ne-waza.",
+    "limitations": "Se retiró de esta respuesta contenido que no estaba respaldado por los pasajes del SOR citados.",
+    "citations": [
+     "SOR-2026-08-P151-S178",
+     "SOR-2026-08-P161-S184",
+     "SOR-2026-08-P159-S183"
+    ],
+    "evidence": [
+     {
+      "passage_id": "SOR-2026-08-P151-S178",
+      "article_id": "Article 5",
+      "page": 151,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P155-S183",
+      "article_id": "GENERAL",
+      "page": 155,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P174-S190",
+      "article_id": "Article 17",
+      "page": 174,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P161-S184",
+      "article_id": "Article 11",
+      "page": 161,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P096-S114",
+      "article_id": "8.7",
+      "page": 96,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P159-S183",
+      "article_id": "GENERAL",
+      "page": 159,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P163-S186",
+      "article_id": "Article 13",
+      "page": 163,
+      "matched_sub_ids": null
+     }
+    ],
+    "related": [
+     "SOR-2026-08-P196-S205"
+    ],
+    "multi_event": {
+     "mode": null,
+     "sub_ids": null,
+     "budget": null,
+     "coverage": null,
+     "uncovered_sub_ids": null,
+     "dedup_dropped": null,
+     "subquery_errors": null
+    },
+    "dig": {
+     "failed_checks": [],
+     "answerability": null
+    },
+    "v4": {
+     "mode": "LLM",
+     "removed": 4,
+     "summary_rebuilt": null
+    },
+    "reassembly": null
+   },
+   "B": {
+    "status": "SUCCESS",
+    "mode": "Síntesis Analítica IA (Gemini / gemini-flash-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+    "seconds": 40.5,
+    "provider": "Gemini",
+    "model": "gemini-flash-latest",
+    "token_usage": {
+     "prompt_tokens": 15112,
+     "completion_tokens": 4353,
+     "total_tokens": 19465,
+     "translation_tokens": {
+      "prompt_tokens": 533,
+      "completion_tokens": 608,
+      "total_tokens": 1141,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "analysis_tokens": {
+      "prompt_tokens": 9025,
+      "completion_tokens": 2361,
+      "total_tokens": 12826,
+      "thoughts_tokens": 1440,
+      "cached_tokens": 0
+     },
+     "by_model": {
+      "gemini-flash-latest": {
+       "prompt_tokens": 9558,
+       "completion_tokens": 2969
+      },
+      "gemini-3.8-flash": {
+       "prompt_tokens": 5554,
+       "completion_tokens": 1384
+      }
+     },
+     "verification_tokens": {
+      "prompt_tokens": 5554,
+      "completion_tokens": 1384,
+      "total_tokens": 6938,
+      "model": "gemini-3.8-flash"
+     }
+    },
+    "decomposition": {
+     "source": "llm",
+     "is_compound": true,
+     "search_query_en": "What must the referee do when a competitor performs a throw where uke lands sitting in the safety area and tori moves to initiate a ne-waza technique, specifically whether to allow tori to continue, whether to call mate, and whether a score should be awarded?",
+     "sub_queries": [
+      {
+       "id": "Q1",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "un competidor lanza a otro y este cae sentado en la zona de seguridad, el que lanzó va hacia el que cayó a iniciar una técnica de ne waza , ¿el árbitro que debe de hacer?",
+       "question_es": "¿Qué debe hacer el árbitro cuando un competidor realiza un lanzamiento y uke cae sentado en la zona de seguridad, y tori se desplaza hacia él para iniciar una técnica de ne-waza?",
+       "technical_en": "What is the referee's procedure when a competitor performs a throw where uke lands sitting in the safety area and tori moves toward uke to initiate a ne-waza technique?"
+      },
+      {
+       "id": "Q2",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿debe permitir continuar a tori?",
+       "question_es": "¿Debe el árbitro permitir continuar a tori en ne-waza cuando la acción se desarrolla tras un lanzamiento hacia la zona de seguridad?",
+       "technical_en": "Must the referee allow tori to continue ne-waza when the action develops after a throw towards the safety area?"
+      },
+      {
+       "id": "Q3",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿debe dar mate?",
+       "question_es": "¿Debe el árbitro pronunciar mate cuando uke cae sentado en la zona de seguridad tras un lanzamiento antes de que tori inicie ne-waza?",
+       "technical_en": "Must the referee call mate when uke lands sitting in the safety area following a throw before tori initiates ne-waza?"
+      },
+      {
+       "id": "Q4",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿debe dar puntuación o no?",
+       "question_es": "¿Debe otorgarse puntuación cuando un competidor realiza un lanzamiento y uke cae sentado en la zona de seguridad?",
+       "technical_en": "Must a score be awarded when a competitor performs a throw and uke lands sitting in the safety area?"
+      }
+     ],
+     "dropped": [],
+     "fallback_reason": null
+    },
+    "response_kind": "COMPLETA",
+    "summary": "No se otorga puntuación por el lanzamiento debido a que caer sentado no cumple con el criterio de impacto sobre la espalda [SOR-2026-08-P167-S187](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=167). El árbitro debe permitir la continuación de tori en ne-waza condicionado a que uke haya caído a no más de 2 metros en la zona de seguridad, tori aplique de inmediato osaekomi-waza, shime-waza o kansetsu-waza y exista progresión [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151); si no hay acción inmediata o se pierde el contacto sin continuación, debe anunciar mate [SOR-2026-08-P156-S183](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=156).",
+    "sub_answers": [
+     {
+      "id": "Q1",
+      "verdict": "CONDICIONAL",
+      "answer": "El árbitro debe permitir la acción si la caída ocurre a no más de 2 metros en la zona de seguridad y tori aplica inmediatamente osaekomi-waza, shime-waza o kansetsu-waza con progresión [SOR-2026-08-P151-S178]; si no hay ataque inmediato o progresión, debe anunciar mate [SOR-2026-08-P156-S183], [SOR-2026-08-P161-S184]."
+     },
+     {
+      "id": "Q2",
+      "verdict": "CONDICIONAL",
+      "answer": "Tori puede continuar si aplica la técnica de ne-waza de forma inmediata, dentro del límite de hasta dos metros en el área de seguridad y manteniendo progresión [SOR-2026-08-P151-S178]."
+     },
+     {
+      "id": "Q3",
+      "verdict": "CONDICIONAL",
+      "answer": "El árbitro no debe dar mate si tori encadena inmediatamente la acción de ne-waza válida, pero debe cantar mate si hay pérdida de contacto sin posibilidad de continuación o tori no ataca de inmediato [SOR-2026-08-P151-S178], [SOR-2026-08-P156-S183]."
+     },
+     {
+      "id": "Q4",
+      "verdict": "NO",
+      "answer": "No corresponde otorgar puntuación porque uke cayó sentado y no sobre la espalda [SOR-2026-08-P167-S187]."
+     }
+    ],
+    "subquery_coverage": {
+     "Q1": {
+      "verdict": "CONDICIONAL",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P151-S178",
+       "SOR-2026-08-P156-S183",
+       "SOR-2026-08-P161-S184"
+      ],
+      "removed_sentences": 0
+     },
+     "Q2": {
+      "verdict": "CONDICIONAL",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P151-S178"
+      ],
+      "removed_sentences": 0
+     },
+     "Q3": {
+      "verdict": "CONDICIONAL",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P151-S178",
+       "SOR-2026-08-P156-S183"
+      ],
+      "removed_sentences": 0
+     },
+     "Q4": {
+      "verdict": "NO",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P167-S187"
+      ],
+      "removed_sentences": 0
+     }
+    },
+    "conditions_and_exceptions": "Regla general: toda nueva técnica aplicada cuando ambos atletas están fuera del área de combate no será reconocida [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151). Excepción c (Art. 5): si el lanzamiento finaliza fuera del área de competición en la proximidad de su límite y a no más de 2 metros en el área de seguridad, y de inmediato uno de los atletas aplica osaekomi-waza, shime-waza o kansetsu-waza, la técnica será válida mientras exista progresión [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151). Restricción de contacto: si hay pérdida de contacto sin posibilidad de continuación, el árbitro debe cantar mate [SOR-2026-08-P156-S183](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=156). Restricción de progresión: se anunciará mate si no existe avance evidente en ne-waza [SOR-2026-08-P161-S184](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=161).",
+    "normative_basis": "Art. 14 (Pág. 167) [SOR-2026-08-P167-S187](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=167) define los criterios de puntuación exigiendo impacto en la espalda; Art. GENERAL (Pág. 159) [SOR-2026-08-P159-S183](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=159) regula la transición directa tachi-waza a ne-waza cuando no hay puntuación; Art. 5 (Pág. 151) [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151) establece la regla general de no validez fuera del área y su excepción 'c' para ne-waza en la zona de seguridad hasta 2 metros; complementado por Art. GENERAL (Pág. 156) [SOR-2026-08-P156-S183](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=156) y Art. 11 (Pág. 161) [SOR-2026-08-P161-S184](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=161) que ordenan mate ante pérdida de contacto o falta de progresión.",
+    "limitations": "Ninguna",
+    "citations": [
+     "SOR-2026-08-P167-S187",
+     "SOR-2026-08-P151-S178",
+     "SOR-2026-08-P156-S183",
+     "SOR-2026-08-P159-S183",
+     "SOR-2026-08-P161-S184"
+    ],
+    "evidence": [
+     {
+      "passage_id": "SOR-2026-08-P180-S194",
+      "article_id": "Article 18.1.2",
+      "page": 180,
+      "matched_sub_ids": [
+       "Q1"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P159-S183",
+      "article_id": "GENERAL",
+      "page": 159,
+      "matched_sub_ids": [
+       "Q1",
+       "Q2",
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P161-S184",
+      "article_id": "Article 11",
+      "page": 161,
+      "matched_sub_ids": [
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P167-S187",
+      "article_id": "Article 14",
+      "page": 167,
+      "matched_sub_ids": [
+       "Q4"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P174-S190",
+      "article_id": "Article 17",
+      "page": 174,
+      "matched_sub_ids": [
+       "Q1"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P151-S178",
+      "article_id": "Article 5",
+      "page": 151,
+      "matched_sub_ids": [
+       "Q2",
+       "Q4"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P156-S183",
+      "article_id": "GENERAL",
+      "page": 156,
+      "matched_sub_ids": [
+       "Q2",
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P154-S182",
+      "article_id": "Article 9",
+      "page": 154,
+      "matched_sub_ids": [
+       "Q4"
+      ]
+     }
+    ],
+    "related": [
+     "SOR-2026-08-P196-S205"
+    ],
+    "multi_event": {
+     "mode": "balanced_budget",
+     "sub_ids": [
+      "Q1",
+      "Q2",
+      "Q3",
+      "Q4"
+     ],
+     "budget": {
+      "n_subqueries": 4,
+      "per_sub_k": 3,
+      "total": 10,
+      "hard_cap": 12,
+      "workers": 3
+     },
+     "coverage": {
+      "Q1": [
+       "SOR-2026-08-P180-S194",
+       "SOR-2026-08-P159-S183",
+       "SOR-2026-08-P174-S190"
+      ],
+      "Q2": [
+       "SOR-2026-08-P159-S183",
+       "SOR-2026-08-P151-S178",
+       "SOR-2026-08-P156-S183"
+      ],
+      "Q3": [
+       "SOR-2026-08-P159-S183",
+       "SOR-2026-08-P161-S184",
+       "SOR-2026-08-P156-S183"
+      ],
+      "Q4": [
+       "SOR-2026-08-P167-S187",
+       "SOR-2026-08-P151-S178",
+       "SOR-2026-08-P154-S182"
+      ]
+     },
+     "uncovered_sub_ids": [],
+     "dedup_dropped": [
+      {
+       "passage_id": "SOR-2026-08-P160-S184",
+       "duplicate_of": "SOR-2026-08-P161-S184",
+       "rule": "similitud",
+       "sub_id": null
+      }
+     ],
+     "subquery_errors": {}
+    },
+    "dig": {
+     "failed_checks": [],
+     "answerability": null
+    },
+    "v4": {
+     "mode": "LLM",
+     "removed": 0,
+     "summary_rebuilt": null
+    },
+    "reassembly": null
+   }
+  },
+  {
+   "id": "K2",
+   "query": "Un atleta sale del área de competición sin ser forzado mientras intenta una técnica, ¿qué sanción recibe? ¿puede puntuar la técnica que inició dentro?",
+   "A": {
+    "status": "SUCCESS",
+    "mode": "Síntesis Analítica IA (Gemini / gemini-flash-lite-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+    "seconds": 15.0,
+    "provider": "Gemini",
+    "model": "gemini-flash-lite-latest",
+    "token_usage": {
+     "prompt_tokens": 11388,
+     "completion_tokens": 2217,
+     "total_tokens": 13605,
+     "translation_tokens": {
+      "prompt_tokens": 270,
+      "completion_tokens": 26,
+      "total_tokens": 296,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "analysis_tokens": {
+      "prompt_tokens": 9484,
+      "completion_tokens": 791,
+      "total_tokens": 10275,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "by_model": {
+      "gemini-flash-lite-latest": {
+       "prompt_tokens": 9754,
+       "completion_tokens": 817
+      },
+      "gemini-3.8-flash": {
+       "prompt_tokens": 1634,
+       "completion_tokens": 1400
+      }
+     },
+     "verification_tokens": {
+      "prompt_tokens": 1634,
+      "completion_tokens": 1400,
+      "total_tokens": 3034,
+      "model": "gemini-3.8-flash"
+     }
+    },
+    "decomposition": null,
+    "response_kind": null,
+    "summary": "Si un atleta sale del área de competición, la acción iniciada dentro puede puntuar siempre que continúe ininterrumpidamente en la proximidad del límite y a no más de dos metros en el área de seguridad [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151). Los pasajes del SOR 2026 entregados no contienen ninguna mención sobre la imposición de una sanción específica por salir del área de competición en esta situación [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151).",
+    "sub_answers": null,
+    "subquery_coverage": null,
+    "conditions_and_exceptions": "Regla general: Todas las acciones son válidas y pueden continuar sin mate si alguna parte del cuerpo de cualquiera de los atletas toca el área de competición y la acción comenzó dentro [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151). Cualquier técnica nueva aplicada cuando ambos atletas están fuera no será reconocida [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151).",
+    "normative_basis": "Regla normativa aplicable: Artículo 5 Location (Valid Areas) de las Sport and Organisation Rules de la IJF [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151).",
+    "limitations": "Los pasajes entregados no contienen información sobre la sanción específica aplicable por salir del área de competición [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151).\n\nSe retiró de esta respuesta contenido que no estaba respaldado por los pasajes del SOR citados.",
+    "citations": [
+     "SOR-2026-08-P151-S178"
+    ],
+    "evidence": [
+     {
+      "passage_id": "SOR-2026-08-P153-S182",
+      "article_id": "Article 9",
+      "page": 153,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P151-S178",
+      "article_id": "Article 5",
+      "page": 151,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P149-S177",
+      "article_id": "Article 4",
+      "page": 149,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P167-S187",
+      "article_id": "Article 14",
+      "page": 167,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P197-S207",
+      "article_id": "Article 20.2",
+      "page": 197,
+      "matched_sub_ids": null
+     }
+    ],
+    "related": [
+     "SOR-2026-08-P153-S181",
+     "SOR-2026-08-P163-S186",
+     "SOR-2026-08-P196-S205"
+    ],
+    "multi_event": {
+     "mode": null,
+     "sub_ids": null,
+     "budget": null,
+     "coverage": null,
+     "uncovered_sub_ids": null,
+     "dedup_dropped": null,
+     "subquery_errors": null
+    },
+    "dig": {
+     "failed_checks": [],
+     "answerability": null
+    },
+    "v4": {
+     "mode": "LLM",
+     "removed": 1,
+     "summary_rebuilt": null
+    },
+    "reassembly": null
+   },
+   "B": {
+    "status": "SUCCESS",
+    "mode": "Síntesis Analítica IA (Gemini / gemini-flash-lite-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+    "seconds": 69.9,
+    "provider": "Gemini",
+    "model": "gemini-flash-lite-latest",
+    "token_usage": {
+     "prompt_tokens": 19359,
+     "completion_tokens": 2428,
+     "total_tokens": 21787,
+     "translation_tokens": {
+      "prompt_tokens": 499,
+      "completion_tokens": 259,
+      "total_tokens": 758,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "analysis_tokens": {
+      "prompt_tokens": 17313,
+      "completion_tokens": 855,
+      "total_tokens": 22099,
+      "thoughts_tokens": 3931,
+      "cached_tokens": 0
+     },
+     "by_model": {
+      "gemini-flash-lite-latest": {
+       "prompt_tokens": 17812,
+       "completion_tokens": 1114
+      },
+      "gemini-3.8-flash": {
+       "prompt_tokens": 1547,
+       "completion_tokens": 1314
+      }
+     },
+     "verification_tokens": {
+      "prompt_tokens": 1547,
+      "completion_tokens": 1314,
+      "total_tokens": 2861,
+      "model": "gemini-3.8-flash"
+     }
+    },
+    "decomposition": {
+     "source": "llm",
+     "is_compound": true,
+     "search_query_en": "What penalty does an athlete receive for stepping out of the competition area unforced while executing a technique, and can that technique initiated inside be scored?",
+     "sub_queries": [
+      {
+       "id": "Q1",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "Un atleta sale del área de competición sin ser forzado mientras intenta una técnica, ¿qué sanción recibe?",
+       "question_es": "¿Qué sanción recibe un atleta que sale del área de competición sin ser forzado mientras intenta una técnica?",
+       "technical_en": "What penalty does an athlete receive for stepping out of the competition area unforced while executing a technique?"
+      },
+      {
+       "id": "Q2",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿puede puntuar la técnica que inició dentro?",
+       "question_es": "¿Puede puntuar la técnica que el atleta inició dentro del área de competición?",
+       "technical_en": "Can a technique initiated inside the competition area be scored if the execution continues outside?"
+      }
+     ],
+     "dropped": [],
+     "fallback_reason": null
+    },
+    "response_kind": "NO_CUBIERTA",
+    "summary": "La sanción por salir del área no está contenida en los pasajes, pero la técnica iniciada dentro y continuada fuera puede puntuar bajo condiciones de proximidad [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151).",
+    "sub_answers": [
+     {
+      "id": "Q1",
+      "verdict": "SIN_RESPALDO",
+      "answer": "Los pasajes entregados no contienen información sobre la sanción específica de salida de área [SOR-2026-08-P151-S178]."
+     },
+     {
+      "id": "Q2",
+      "verdict": "SIN_RESPALDO",
+      "answer": "Los pasajes del SOR entregados no contienen respaldo suficiente para responder esta subconsulta."
+     }
+    ],
+    "subquery_coverage": {
+     "Q1": {
+      "verdict": "SIN_RESPALDO",
+      "status": "SIN_RESPALDO",
+      "reason": "declarada_por_el_modelo",
+      "cited_passages": [
+       "SOR-2026-08-P151-S178"
+      ],
+      "removed_sentences": 0
+     },
+     "Q2": {
+      "verdict": "SIN_RESPALDO",
+      "status": "SIN_RESPALDO",
+      "reason": "sin_frases_respaldadas",
+      "cited_passages": [],
+      "removed_sentences": 1
+     }
+    },
+    "conditions_and_exceptions": "Excepción a) La acción puede considerarse para puntuación si el lanzamiento continúa ininterrumpido en la proximidad del límite y no más de dos metros en el área de seguridad [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151).",
+    "normative_basis": "Artículo 5 Location (Valid Areas) [SOR-2026-08-P151-S178](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151), página 151, que regula la validez de las acciones en el área de competición y seguridad.",
+    "limitations": "Los pasajes entregados no contienen la sanción exacta por salir del área de competición.\n\nSe retiró de esta respuesta contenido que no estaba respaldado por los pasajes del SOR citados.",
+    "citations": [
+     "SOR-2026-08-P151-S178"
+    ],
+    "evidence": [
+     {
+      "passage_id": "SOR-2026-08-P149-S177",
+      "article_id": "Article 4",
+      "page": 149,
+      "matched_sub_ids": [
+       "Q1"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P151-S178",
+      "article_id": "Article 5",
+      "page": 151,
+      "matched_sub_ids": [
+       "Q1",
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P112-S143",
+      "article_id": "B1.8",
+      "page": 112,
+      "matched_sub_ids": [
+       "Q1"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P154-S182",
+      "article_id": "Article 9",
+      "page": 154,
+      "matched_sub_ids": [
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P096-S114",
+      "article_id": "8.7",
+      "page": 96,
+      "matched_sub_ids": [
+       "Q1",
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P198-S208",
+      "article_id": "Article 20.3",
+      "page": 198,
+      "matched_sub_ids": [
+       "Q2"
+      ]
+     }
+    ],
+    "related": [
+     "SOR-2026-08-P153-S181"
+    ],
+    "multi_event": {
+     "mode": "balanced_budget",
+     "sub_ids": [
+      "Q1",
+      "Q2"
+     ],
+     "budget": {
+      "n_subqueries": 2,
+      "per_sub_k": 5,
+      "total": 10,
+      "hard_cap": 12,
+      "workers": 2
+     },
+     "coverage": {
+      "Q1": [
+       "SOR-2026-08-P149-S177",
+       "SOR-2026-08-P151-S178",
+       "SOR-2026-08-P112-S143",
+       "SOR-2026-08-P096-S114"
+      ],
+      "Q2": [
+       "SOR-2026-08-P151-S178",
+       "SOR-2026-08-P154-S182",
+       "SOR-2026-08-P096-S114",
+       "SOR-2026-08-P198-S208"
+      ]
+     },
+     "uncovered_sub_ids": [],
+     "dedup_dropped": [
+      {
+       "passage_id": "SOR-2026-08-P150-S177",
+       "duplicate_of": "SOR-2026-08-P149-S177",
+       "rule": "similitud",
+       "sub_id": "Q1"
+      },
+      {
+       "passage_id": "SOR-2026-08-P153-S182",
+       "duplicate_of": "SOR-2026-08-P154-S182",
+       "rule": "similitud",
+       "sub_id": "Q2"
+      },
+      {
+       "passage_id": "SOR-2026-08-P153-S182",
+       "duplicate_of": "SOR-2026-08-P154-S182",
+       "rule": "similitud",
+       "sub_id": null
+      }
+     ],
+     "subquery_errors": {}
+    },
+    "dig": {
+     "failed_checks": [],
+     "answerability": null
+    },
+    "v4": {
+     "mode": "LLM",
+     "removed": 1,
+     "summary_rebuilt": null
+    },
+    "reassembly": null
+   }
+  },
+  {
+   "id": "K3",
+   "query": "Un entrenador da instrucciones a su atleta durante el combate fuera de las pausas, ¿qué consecuencia tiene para el entrenador? ¿afecta al resultado del atleta?",
+   "A": {
+    "status": "SUCCESS",
+    "mode": "Síntesis Analítica IA (Gemini / gemini-flash-lite-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+    "seconds": 10.2,
+    "provider": "Gemini",
+    "model": "gemini-flash-lite-latest",
+    "token_usage": {
+     "prompt_tokens": 8196,
+     "completion_tokens": 1619,
+     "total_tokens": 9815,
+     "translation_tokens": {
+      "prompt_tokens": 270,
+      "completion_tokens": 32,
+      "total_tokens": 302,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "analysis_tokens": {
+      "prompt_tokens": 6406,
+      "completion_tokens": 615,
+      "total_tokens": 7021,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "by_model": {
+      "gemini-flash-lite-latest": {
+       "prompt_tokens": 6676,
+       "completion_tokens": 647
+      },
+      "gemini-3.8-flash": {
+       "prompt_tokens": 1520,
+       "completion_tokens": 972
+      }
+     },
+     "verification_tokens": {
+      "prompt_tokens": 1520,
+      "completion_tokens": 972,
+      "total_tokens": 2492,
+      "model": "gemini-3.8-flash"
+     }
+    },
+    "decomposition": null,
+    "response_kind": null,
+    "summary": "Si un entrenador da indicaciones durante el combate fuera de las pausas, recibe un primer aviso y, en caso de repetición, es excluido del área de competición por el resto del día [SOR-2026-08-P089-S104](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=89). Los pasajes entregados no contienen información que indique que esta sanción al entrenador afecte directamente al resultado deportivo del atleta en el combate [SOR-2026-08-P089-S104](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=89).",
+    "sub_answers": null,
+    "subquery_coverage": null,
+    "conditions_and_exceptions": "Regla general: El entrenador solo puede dar instrucciones durante la pausa después de Mate! y antes de Hajime! [SOR-2026-08-P089-S104](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=89). Condición/Sanción: Si da indicaciones durante el combate recibe un primer aviso y en caso de repetición es excluido del área de competición por el resto del día [SOR-2026-08-P089-S104](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=89).",
+    "normative_basis": "Regla normativa aplicable: Art. 7.1 del Sport and Organisation Rules de la International Judo Federation (Pág. 89), que regula el Código de Conducta de los Entrenadores y las sanciones aplicables por dar indicaciones fuera de la pausa autorizada [SOR-2026-08-P089-S104](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=89).",
+    "limitations": "Los pasajes entregados no contienen ninguna previsión ni regla que especifique si la sanción al entrenador por dar instrucciones fuera de tiempo afecta o altera el resultado del combate para el atleta [SOR-2026-08-P089-S104](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=89).",
+    "citations": [
+     "SOR-2026-08-P089-S104"
+    ],
+    "evidence": [
+     {
+      "passage_id": "SOR-2026-08-P089-S104",
+      "article_id": "7.1",
+      "page": 89,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P116-S154",
+      "article_id": "C1.1.3",
+      "page": 116,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P197-S207",
+      "article_id": "Article 20.2",
+      "page": 197,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P236-S259",
+      "article_id": "F1.3.29",
+      "page": 236,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P195-S202",
+      "article_id": "Article 19",
+      "page": 195,
+      "matched_sub_ids": null
+     }
+    ],
+    "related": [
+     "SOR-2026-08-P196-S205"
+    ],
+    "multi_event": {
+     "mode": null,
+     "sub_ids": null,
+     "budget": null,
+     "coverage": null,
+     "uncovered_sub_ids": null,
+     "dedup_dropped": null,
+     "subquery_errors": null
+    },
+    "dig": {
+     "failed_checks": [],
+     "answerability": null
+    },
+    "v4": {
+     "mode": "LLM",
+     "removed": 0,
+     "summary_rebuilt": null
+    },
+    "reassembly": null
+   },
+   "B": {
+    "status": "SUCCESS",
+    "mode": "Síntesis Analítica IA (Gemini / gemini-flash-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+    "seconds": 46.7,
+    "provider": "Gemini",
+    "model": "gemini-flash-latest",
+    "token_usage": {
+     "prompt_tokens": 11693,
+     "completion_tokens": 3925,
+     "total_tokens": 15618,
+     "translation_tokens": {
+      "prompt_tokens": 499,
+      "completion_tokens": 296,
+      "total_tokens": 795,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "analysis_tokens": {
+      "prompt_tokens": 9378,
+      "completion_tokens": 1179,
+      "total_tokens": 12874,
+      "thoughts_tokens": 2317,
+      "cached_tokens": 0
+     },
+     "by_model": {
+      "gemini-flash-latest": {
+       "prompt_tokens": 9877,
+       "completion_tokens": 1475
+      },
+      "gemini-3.8-flash": {
+       "prompt_tokens": 1816,
+       "completion_tokens": 2450
+      }
+     },
+     "verification_tokens": {
+      "prompt_tokens": 1816,
+      "completion_tokens": 2450,
+      "total_tokens": 4266,
+      "model": "gemini-3.8-flash"
+     }
+    },
+    "decomposition": {
+     "source": "llm",
+     "is_compound": true,
+     "search_query_en": "What are the consequences for the coach when giving instructions to the athlete during the combat outside of permitted breaks, and does it affect the result of the athlete?",
+     "sub_queries": [
+      {
+       "id": "Q1",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "Un entrenador da instrucciones a su atleta durante el combate fuera de las pausas, ¿qué consecuencia tiene para el entrenador?",
+       "question_es": "¿Cuáles son las consecuencias para el entrenador cuando da instrucciones a su atleta durante el combate fuera de las pausas permitidas?",
+       "technical_en": "What are the consequences for the coach when giving instructions to the athlete during the combat outside of permitted breaks?"
+      },
+      {
+       "id": "Q2",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿afecta al resultado del atleta?",
+       "question_es": "¿Afecta al resultado del atleta el hecho de que su entrenador le dé instrucciones durante el combate fuera de las pausas?",
+       "technical_en": "Does it affect the result of the athlete when the coach gives instructions during the combat outside of permitted breaks?"
+      }
+     ],
+     "dropped": [],
+     "fallback_reason": null
+    },
+    "response_kind": "PARCIAL",
+    "summary": "El entrenador recibe una primera advertencia al dar indicaciones fuera del intervalo entre Mate! y Hajime!, y en caso de repetición es excluido del área de competición por el resto del día según [SOR-2026-08-P089-S104](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=89).",
+    "sub_answers": [
+     {
+      "id": "Q1",
+      "verdict": "CONDICIONAL",
+      "answer": "El entrenador recibe una primera advertencia si es la primera infracción y, en caso de repetición, es excluido del área de competición por el resto del día conforme a [SOR-2026-08-P089-S104]."
+     },
+     {
+      "id": "Q2",
+      "verdict": "SIN_RESPALDO",
+      "answer": "Los pasajes del SOR entregados no contienen respaldo suficiente para responder esta subconsulta."
+     }
+    ],
+    "subquery_coverage": {
+     "Q1": {
+      "verdict": "CONDICIONAL",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P089-S104"
+      ],
+      "removed_sentences": 0
+     },
+     "Q2": {
+      "verdict": "SIN_RESPALDO",
+      "status": "SIN_RESPALDO",
+      "reason": "sin_frases_respaldadas",
+      "cited_passages": [],
+      "removed_sentences": 1
+     }
+    },
+    "conditions_and_exceptions": "Regla general: la labor de asesoramiento técnico solo está autorizada durante la pausa después de Mate! y antes de Hajime! [SOR-2026-08-P089-S104](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=89). Notificación: si el árbitro sanciona al entrenador, el Director de Arbitraje lo comunicará de inmediato al Director de Educación [SOR-2026-08-P089-S104](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=89).",
+    "normative_basis": "Regla especial de conducta de entrenadores: Artículo 7.1 (Coaches' Code of Conduct), página 89 [SOR-2026-08-P089-S104](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=89), que regula el momento permitido para dar instrucciones y el régimen sancionatorio progresivo aplicable al técnico.",
+    "limitations": "Se retiró de esta respuesta contenido que no estaba respaldado por los pasajes del SOR citados.",
+    "citations": [
+     "SOR-2026-08-P089-S104"
+    ],
+    "evidence": [
+     {
+      "passage_id": "SOR-2026-08-P089-S104",
+      "article_id": "7.1",
+      "page": 89,
+      "matched_sub_ids": [
+       "Q1",
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P161-S184",
+      "article_id": "Article 11",
+      "page": 161,
+      "matched_sub_ids": [
+       "Q1",
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P116-S154",
+      "article_id": "C1.1.3",
+      "page": 116,
+      "matched_sub_ids": [
+       "Q1",
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P198-S208",
+      "article_id": "Article 20.3",
+      "page": 198,
+      "matched_sub_ids": [
+       "Q1",
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P137-S177",
+      "article_id": "Article 4",
+      "page": 137,
+      "matched_sub_ids": [
+       "Q1"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P151-S178",
+      "article_id": "Article 5",
+      "page": 151,
+      "matched_sub_ids": [
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P058-S074",
+      "article_id": "3.5",
+      "page": 58,
+      "matched_sub_ids": []
+     }
+    ],
+    "related": [
+     "SOR-2026-08-P196-S205"
+    ],
+    "multi_event": {
+     "mode": "balanced_budget",
+     "sub_ids": [
+      "Q1",
+      "Q2"
+     ],
+     "budget": {
+      "n_subqueries": 2,
+      "per_sub_k": 5,
+      "total": 10,
+      "hard_cap": 12,
+      "workers": 2
+     },
+     "coverage": {
+      "Q1": [
+       "SOR-2026-08-P089-S104",
+       "SOR-2026-08-P161-S184",
+       "SOR-2026-08-P116-S154",
+       "SOR-2026-08-P198-S208",
+       "SOR-2026-08-P137-S177"
+      ],
+      "Q2": [
+       "SOR-2026-08-P089-S104",
+       "SOR-2026-08-P161-S184",
+       "SOR-2026-08-P116-S154",
+       "SOR-2026-08-P198-S208",
+       "SOR-2026-08-P151-S178"
+      ]
+     },
+     "uncovered_sub_ids": [],
+     "dedup_dropped": [
+      {
+       "passage_id": "SOR-2026-08-P116-S155",
+       "duplicate_of": "SOR-2026-08-P116-S154",
+       "rule": "similitud",
+       "sub_id": "Q2"
+      }
+     ],
+     "subquery_errors": {}
+    },
+    "dig": {
+     "failed_checks": [],
+     "answerability": null
+    },
+    "v4": {
+     "mode": "LLM",
+     "removed": 7,
+     "summary_rebuilt": null
+    },
+    "reassembly": null
+   }
+  },
+  {
+   "id": "K4",
+   "query": "Durante una inmovilización, uke rodea con sus piernas una pierna de tori, ¿se anuncia toketa? ¿cuántos segundos de osaekomi hacen falta para ippon?",
+   "A": {
+    "status": "SUCCESS",
+    "mode": "Síntesis Analítica IA (Gemini / gemini-flash-lite-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+    "seconds": 12.1,
+    "provider": "Gemini",
+    "model": "gemini-flash-lite-latest",
+    "token_usage": {
+     "prompt_tokens": 11972,
+     "completion_tokens": 1983,
+     "total_tokens": 13955,
+     "translation_tokens": {
+      "prompt_tokens": 280,
+      "completion_tokens": 39,
+      "total_tokens": 319,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "analysis_tokens": {
+      "prompt_tokens": 8991,
+      "completion_tokens": 790,
+      "total_tokens": 9781,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "by_model": {
+      "gemini-flash-lite-latest": {
+       "prompt_tokens": 9271,
+       "completion_tokens": 829
+      },
+      "gemini-3.8-flash": {
+       "prompt_tokens": 2701,
+       "completion_tokens": 1154
+      }
+     },
+     "verification_tokens": {
+      "prompt_tokens": 2701,
+      "completion_tokens": 1154,
+      "total_tokens": 3855,
+      "model": "gemini-3.8-flash"
+     }
+    },
+    "decomposition": null,
+    "response_kind": null,
+    "summary": "Durante una inmovilización, si el cuerpo o la pierna de tori están controlados por las piernas de uke, se debe anunciar toketa [SOR-2026-08-P173-S190](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=173). Para alcanzar la puntuación de ippon por osaekomi se necesitan 20 segundos [SOR-2026-08-P152-S180](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=152).",
+    "sub_answers": null,
+    "subquery_coverage": null,
+    "conditions_and_exceptions": "El deportista que aplica la técnica de osaekomi o sus variantes no debe tener su cuerpo o su pierna controlados por las piernas del oponente ni desde arriba ni desde abajo de la pierna [SOR-2026-08-P173-S190](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=173).",
+    "normative_basis": "La base normativa se encuentra en el Art. 17 Osaekomi-waza de las Sport and Organisation Rules que establece las restricciones sobre el control con las piernas [SOR-2026-08-P173-S190, pág. 173] y en el Art. 7 Osaekomi Time que regula la duración para la puntuación de ippon [SOR-2026-08-P152-S180, pág. 152].",
+    "limitations": "Ninguna",
+    "citations": [
+     "SOR-2026-08-P173-S190",
+     "SOR-2026-08-P152-S180"
+    ],
+    "evidence": [
+     {
+      "passage_id": "SOR-2026-08-P173-S190",
+      "article_id": "Article 17",
+      "page": 173,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P174-S190",
+      "article_id": "Article 17",
+      "page": 174,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P152-S180",
+      "article_id": "Article 7",
+      "page": 152,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P167-S187",
+      "article_id": "Article 14",
+      "page": 167,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P177-S193",
+      "article_id": "Article 18.1.1",
+      "page": 177,
+      "matched_sub_ids": null
+     }
+    ],
+    "related": [
+     "SOR-2026-08-P152-S179",
+     "SOR-2026-08-P137-S176",
+     "SOR-2026-08-P163-S186"
+    ],
+    "multi_event": {
+     "mode": null,
+     "sub_ids": null,
+     "budget": null,
+     "coverage": null,
+     "uncovered_sub_ids": null,
+     "dedup_dropped": null,
+     "subquery_errors": null
+    },
+    "dig": {
+     "failed_checks": [],
+     "answerability": null
+    },
+    "v4": {
+     "mode": "LLM",
+     "removed": 0,
+     "summary_rebuilt": null
+    },
+    "reassembly": null
+   },
+   "B": {
+    "status": "SUCCESS",
+    "mode": "Síntesis Analítica IA (Gemini / gemini-flash-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+    "seconds": 18.2,
+    "provider": "Gemini",
+    "model": "gemini-flash-latest",
+    "token_usage": {
+     "prompt_tokens": 12954,
+     "completion_tokens": 1424,
+     "total_tokens": 14378,
+     "translation_tokens": {
+      "prompt_tokens": 509,
+      "completion_tokens": 280,
+      "total_tokens": 789,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "analysis_tokens": {
+      "prompt_tokens": 9236,
+      "completion_tokens": 848,
+      "total_tokens": 10593,
+      "thoughts_tokens": 509,
+      "cached_tokens": 0
+     },
+     "by_model": {
+      "gemini-flash-latest": {
+       "prompt_tokens": 9745,
+       "completion_tokens": 1128
+      },
+      "gemini-3.8-flash": {
+       "prompt_tokens": 3209,
+       "completion_tokens": 296
+      }
+     },
+     "verification_tokens": {
+      "prompt_tokens": 3209,
+      "completion_tokens": 296,
+      "total_tokens": 3505,
+      "model": "gemini-3.8-flash"
+     }
+    },
+    "decomposition": {
+     "source": "llm",
+     "is_compound": true,
+     "search_query_en": "During an osaekomi, if uke wraps their legs around one of tori's legs, is toketa announced and how many seconds of osaekomi are required for ippon?",
+     "sub_queries": [
+      {
+       "id": "Q1",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿se anuncia toketa?",
+       "question_es": "Durante una inmovilización, si uke rodea con sus piernas una pierna de tori, ¿se anuncia toketa?",
+       "technical_en": "During an osaekomi-waza, if uke entangles one of tori's legs with their own legs, must toketa be announced?"
+      },
+      {
+       "id": "Q2",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿cuántos segundos de osaekomi hacen falta para ippon?",
+       "question_es": "¿Cuántos segundos de osaekomi hacen falta para puntuar ippon?",
+       "technical_en": "How many seconds of osaekomi-waza are required to score ippon?"
+      }
+     ],
+     "dropped": [],
+     "fallback_reason": null
+    },
+    "response_kind": "COMPLETA",
+    "summary": "Sí, el árbitro debe anunciar Toketa cuando el oponente controla la pierna o cuerpo de tori con sus piernas según [SOR-2026-08-P173-S190](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=173). Para alcanzar la puntuación de Ippon en osaekomi-waza, se requiere mantener la inmovilización durante 20 segundos conforme a [SOR-2026-08-P167-S187](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=167).",
+    "sub_answers": [
+     {
+      "id": "Q1",
+      "verdict": "SI",
+      "answer": "Sí, según [SOR-2026-08-P173-S190], si el atleta que aplica la inmovilización tiene su cuerpo o pierna controlados por las piernas del adversario, el árbitro debe anunciar Toketa."
+     },
+     {
+      "id": "Q2",
+      "verdict": "SI",
+      "answer": "Son necesarios 20 segundos de inmovilización continua tras la voz de Osaekomi para que se otorgue Ippon conforme a [SOR-2026-08-P167-S187]."
+     }
+    ],
+    "subquery_coverage": {
+     "Q1": {
+      "verdict": "SI",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P173-S190"
+      ],
+      "removed_sentences": 0
+     },
+     "Q2": {
+      "verdict": "SI",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P167-S187"
+      ],
+      "removed_sentences": 0
+     }
+    },
+    "conditions_and_exceptions": "Regla general: tori no debe tener su cuerpo ni su pierna o piernas controladas por las piernas de uke por arriba o por abajo; si esto ocurre tras anunciarse Osaekomi, el árbitro anunciará Toketa [SOR-2026-08-P173-S190](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=173). Excepción de continuidad: no se anuncia Toketa si el defensor hace puente sin contacto de la espalda pero el atacante mantiene el control inicial [SOR-2026-08-P173-S190](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=173).",
+    "normative_basis": "Artículo 17 Osaekomi-waza [SOR-2026-08-P173-S190](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=173) (pág. 173), que fija los criterios de control y la obligación de cantar Toketa si las piernas del defensor atrapan la pierna o cuerpo del atacante; en concordancia con el Artículo 14 Ippon [SOR-2026-08-P167-S187](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=167) (pág. 167), que establece el tiempo de 20 segundos para la concesión de Ippon en ne-waza.",
+    "limitations": "Se retiró de esta respuesta contenido que no estaba respaldado por los pasajes del SOR citados.",
+    "citations": [
+     "SOR-2026-08-P173-S190",
+     "SOR-2026-08-P167-S187"
+    ],
+    "evidence": [
+     {
+      "passage_id": "SOR-2026-08-P173-S190",
+      "article_id": "Article 17",
+      "page": 173,
+      "matched_sub_ids": [
+       "Q1",
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P167-S187",
+      "article_id": "Article 14",
+      "page": 167,
+      "matched_sub_ids": [
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P175-S191",
+      "article_id": "Article 18",
+      "page": 175,
+      "matched_sub_ids": [
+       "Q1"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P168-S188",
+      "article_id": "Article 15",
+      "page": 168,
+      "matched_sub_ids": [
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P191-S198",
+      "article_id": "Article 18.2.2",
+      "page": 191,
+      "matched_sub_ids": [
+       "Q1"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P164-S186",
+      "article_id": "Article 13",
+      "page": 164,
+      "matched_sub_ids": [
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P177-S193",
+      "article_id": "Article 18.1.1",
+      "page": 177,
+      "matched_sub_ids": [
+       "Q1"
+      ]
+     }
+    ],
+    "related": [
+     "SOR-2026-08-P163-S186"
+    ],
+    "multi_event": {
+     "mode": "balanced_budget",
+     "sub_ids": [
+      "Q1",
+      "Q2"
+     ],
+     "budget": {
+      "n_subqueries": 2,
+      "per_sub_k": 5,
+      "total": 10,
+      "hard_cap": 12,
+      "workers": 2
+     },
+     "coverage": {
+      "Q1": [
+       "SOR-2026-08-P173-S190",
+       "SOR-2026-08-P175-S191",
+       "SOR-2026-08-P191-S198",
+       "SOR-2026-08-P177-S193"
+      ],
+      "Q2": [
+       "SOR-2026-08-P173-S190",
+       "SOR-2026-08-P167-S187",
+       "SOR-2026-08-P168-S188",
+       "SOR-2026-08-P164-S186"
+      ]
+     },
+     "uncovered_sub_ids": [],
+     "dedup_dropped": [
+      {
+       "passage_id": "SOR-2026-08-P174-S190",
+       "duplicate_of": "SOR-2026-08-P173-S190",
+       "rule": "similitud",
+       "sub_id": "Q1"
+      },
+      {
+       "passage_id": "SOR-2026-08-P169-S188",
+       "duplicate_of": "SOR-2026-08-P168-S188",
+       "rule": "similitud",
+       "sub_id": "Q2"
+      },
+      {
+       "passage_id": "SOR-2026-08-P174-S190",
+       "duplicate_of": "SOR-2026-08-P173-S190",
+       "rule": "similitud",
+       "sub_id": null
+      },
+      {
+       "passage_id": "SOR-2026-08-P169-S188",
+       "duplicate_of": "SOR-2026-08-P168-S188",
+       "rule": "similitud",
+       "sub_id": null
+      }
+     ],
+     "subquery_errors": {}
+    },
+    "dig": {
+     "failed_checks": [],
+     "answerability": null
+    },
+    "v4": {
+     "mode": "LLM",
+     "removed": 1,
+     "summary_rebuilt": null
+    },
+    "reassembly": null
+   }
+  },
+  {
+   "id": "K5",
+   "query": "Un judoka aplica una luxación de codo estando de pie y proyecta al oponente, ¿está permitido? ¿qué sanción corresponde? ¿cuenta la proyección como puntuación?",
+   "A": {
+    "status": "ABSTAIN",
+    "mode": "Abstención (la respuesta IA no superó la validación de citas SOR primarias)",
+    "seconds": 3.1,
+    "provider": "Gemini",
+    "model": "gemini-flash-lite-latest",
+    "token_usage": {
+     "prompt_tokens": 8981,
+     "completion_tokens": 635,
+     "total_tokens": 9616,
+     "translation_tokens": {
+      "prompt_tokens": 277,
+      "completion_tokens": 29,
+      "total_tokens": 306,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "analysis_tokens": {
+      "prompt_tokens": 8704,
+      "completion_tokens": 606,
+      "total_tokens": 9310,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "by_model": {
+      "gemini-flash-lite-latest": {
+       "prompt_tokens": 8981,
+       "completion_tokens": 635
+      }
+     }
+    },
+    "decomposition": null,
+    "response_kind": null,
+    "summary": "⚠️ **Abstención Normativa Oficial (14 August 2026 (Official))**\n\nLa respuesta generada no cita al menos un pasaje SOR primario certificado entregado al modelo, o cita identificadores, artículos o códigos ajenos a la evidencia certificada.\n\n*Los pasajes certificados recuperados se conservan solo como referencia de consulta; no constituyen dictamen.*",
+    "sub_answers": null,
+    "subquery_coverage": null,
+    "conditions_and_exceptions": "",
+    "normative_basis": "",
+    "limitations": "La respuesta generada no cita al menos un pasaje SOR primario certificado entregado al modelo, o cita identificadores, artículos o códigos ajenos a la evidencia certificada.",
+    "citations": [],
+    "evidence": [
+     {
+      "passage_id": "SOR-2026-08-P149-S177",
+      "article_id": "Article 4",
+      "page": 149,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P150-S177",
+      "article_id": "Article 4",
+      "page": 150,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P184-S194",
+      "article_id": "Article 18.1.2",
+      "page": 184,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P168-S188",
+      "article_id": "Article 15",
+      "page": 168,
+      "matched_sub_ids": null
+     },
+     {
+      "passage_id": "SOR-2026-08-P166-S187",
+      "article_id": "Article 14",
+      "page": 166,
+      "matched_sub_ids": null
+     }
+    ],
+    "related": [
+     "SOR-2026-08-P175-S191"
+    ],
+    "multi_event": {
+     "mode": null,
+     "sub_ids": null,
+     "budget": null,
+     "coverage": null,
+     "uncovered_sub_ids": null,
+     "dedup_dropped": null,
+     "subquery_errors": null
+    },
+    "dig": {
+     "failed_checks": null,
+     "answerability": null
+    },
+    "v4": null,
+    "reassembly": null
+   },
+   "B": {
+    "status": "SUCCESS",
+    "mode": "Síntesis Analítica IA (Gemini / gemini-flash-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+    "seconds": 39.4,
+    "provider": "Gemini",
+    "model": "gemini-flash-latest",
+    "token_usage": {
+     "prompt_tokens": 11914,
+     "completion_tokens": 4423,
+     "total_tokens": 16337,
+     "translation_tokens": {
+      "prompt_tokens": 506,
+      "completion_tokens": 432,
+      "total_tokens": 938,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "analysis_tokens": {
+      "prompt_tokens": 7626,
+      "completion_tokens": 1706,
+      "total_tokens": 10654,
+      "thoughts_tokens": 1322,
+      "cached_tokens": 0
+     },
+     "by_model": {
+      "gemini-flash-latest": {
+       "prompt_tokens": 8132,
+       "completion_tokens": 2138
+      },
+      "gemini-3.8-flash": {
+       "prompt_tokens": 3782,
+       "completion_tokens": 2285
+      }
+     },
+     "verification_tokens": {
+      "prompt_tokens": 3782,
+      "completion_tokens": 2285,
+      "total_tokens": 6067,
+      "model": "gemini-3.8-flash"
+     }
+    },
+    "decomposition": {
+     "source": "llm",
+     "is_compound": true,
+     "search_query_en": "Is it permitted for a judoka to apply an elbow joint lock from a standing position and throw the opponent, what penalty corresponds, and does the throw count as a score?",
+     "sub_queries": [
+      {
+       "id": "Q1",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "Un judoka aplica una luxación de codo estando de pie y proyecta al oponente, ¿está permitido?",
+       "question_es": "Un judoka aplica una luxación de codo estando de pie y proyecta al oponente, ¿está permitido?",
+       "technical_en": "Is it permitted for a judoka to apply an elbow joint lock (kansetsu-waza) from a standing position and throw the opponent?"
+      },
+      {
+       "id": "Q2",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿qué sanción corresponde?",
+       "question_es": "¿Qué sanción corresponde cuando un judoka aplica una luxación de codo estando de pie y proyecta al oponente?",
+       "technical_en": "What penalty corresponds when a judoka applies an elbow joint lock (kansetsu-waza) from a standing position and throws the opponent?"
+      },
+      {
+       "id": "Q3",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿cuenta la proyección como puntuación?",
+       "question_es": "¿Cuenta la proyección como puntuación cuando se aplica una luxación de codo estando de pie y se proyecta al oponente?",
+       "technical_en": "Does the throw score when a judoka applies an elbow joint lock (kansetsu-waza) from a standing position and throws the opponent?"
+      }
+     ],
+     "dropped": [],
+     "fallback_reason": null
+    },
+    "response_kind": "COMPLETA",
+    "summary": "No está permitido ejecutar una luxación de codo (kansetsu-waza) en tachi-waza junto con una técnica de proyección que aumente el riesgo de lesión y prive a uke de escape, infracción que se sanciona con hansoku-make directo [SOR-2026-08-P191-S198](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=191). La proyección no concede puntuación técnica alguna al infractor y su oponente es declarado vencedor por ippon [SOR-2026-08-P191-S198](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=191).",
+    "sub_answers": [
+     {
+      "id": "Q1",
+      "verdict": "NO",
+      "answer": "No está permitido: aplicar kansetsu-waza en tachi-waza combinado con una técnica de proyección que conlleve mayor riesgo de lesión y sin opción de escape para uke está estrictamente prohibido [SOR-2026-08-P191-S198]."
+     },
+     {
+      "id": "Q2",
+      "verdict": "CONDICIONAL",
+      "answer": "Corresponde hansoku-make directo si la luxación en tachi-waza se ejecuta con o sin técnica de proyección generando un alto riesgo de lesión donde uke no tiene posibilidad de escapar, ejecutada con una o dos manos sobre un brazo [SOR-2026-08-P191-S198]."
+     },
+     {
+      "id": "Q3",
+      "verdict": "NO",
+      "answer": "La proyección no otorga puntuación a quien la ejecuta; al sancionarse la infracción con hansoku-make, es el oponente quien gana el combate por ippon [SOR-2026-08-P191-S198]."
+     }
+    ],
+    "subquery_coverage": {
+     "Q1": {
+      "verdict": "NO",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P191-S198"
+      ],
+      "removed_sentences": 0
+     },
+     "Q2": {
+      "verdict": "CONDICIONAL",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P191-S198"
+      ],
+      "removed_sentences": 0
+     },
+     "Q3": {
+      "verdict": "NO",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P191-S198"
+      ],
+      "removed_sentences": 0
+     }
+    },
+    "conditions_and_exceptions": "Constituye infracción sancionada con hansoku-make cuando se aplica kansetsu-waza en tachi-waza «without a judo throwing technique or with a judo throwing technique with a higher risk of injury, where uke has no possibility to escape, performed with one or two hands on one arm» [SOR-2026-08-P191-S198](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=191). Como requisito previo imperativo, el árbitro central «must consult with the IJF Head Referee Director(s) and/or the IJF Referee Supervisor(s)» antes de otorgar el hansoku-make [SOR-2026-08-P191-S198](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=191).",
+    "normative_basis": "La resolución se fundamenta en el Article 18.2.2 punto 5.a de los actos graves contra el espíritu del judo [SOR-2026-08-P191-S198](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=191), que tipifica y sanciona con hansoku-make la aplicación de kansetsu-waza en tachi-waza con alto riesgo de lesión, complementado por el Article 18.2 general [SOR-2026-08-P191-S198](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=191) que estipula la victoria del oponente por ippon ante la descalificación directa, y el Article 18 general [SOR-2026-08-P175-S191](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=175) sobre el procedimiento formal de detención con Mate para anunciar la sanción.",
+    "limitations": "Ninguna",
+    "citations": [
+     "SOR-2026-08-P191-S198",
+     "SOR-2026-08-P175-S191"
+    ],
+    "evidence": [
+     {
+      "passage_id": "SOR-2026-08-P191-S198",
+      "article_id": "Article 18.2.2",
+      "page": 191,
+      "matched_sub_ids": [
+       "Q1",
+       "Q2",
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P184-S194",
+      "article_id": "Article 18.1.2",
+      "page": 184,
+      "matched_sub_ids": [
+       "Q1",
+       "Q2",
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P168-S188",
+      "article_id": "Article 15",
+      "page": 168,
+      "matched_sub_ids": [
+       "Q2",
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P159-S183",
+      "article_id": "GENERAL",
+      "page": 159,
+      "matched_sub_ids": [
+       "Q1",
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P157-S183",
+      "article_id": "GENERAL",
+      "page": 157,
+      "matched_sub_ids": [
+       "Q1",
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P149-S177",
+      "article_id": "Article 4",
+      "page": 149,
+      "matched_sub_ids": []
+     }
+    ],
+    "related": [
+     "SOR-2026-08-P175-S191"
+    ],
+    "multi_event": {
+     "mode": "balanced_budget",
+     "sub_ids": [
+      "Q1",
+      "Q2",
+      "Q3"
+     ],
+     "budget": {
+      "n_subqueries": 3,
+      "per_sub_k": 4,
+      "total": 10,
+      "hard_cap": 12,
+      "workers": 3
+     },
+     "coverage": {
+      "Q1": [
+       "SOR-2026-08-P191-S198",
+       "SOR-2026-08-P184-S194",
+       "SOR-2026-08-P159-S183",
+       "SOR-2026-08-P157-S183"
+      ],
+      "Q2": [
+       "SOR-2026-08-P191-S198",
+       "SOR-2026-08-P184-S194",
+       "SOR-2026-08-P168-S188",
+       "SOR-2026-08-P159-S183"
+      ],
+      "Q3": [
+       "SOR-2026-08-P191-S198",
+       "SOR-2026-08-P184-S194",
+       "SOR-2026-08-P168-S188",
+       "SOR-2026-08-P157-S183"
+      ]
+     },
+     "uncovered_sub_ids": [],
+     "dedup_dropped": [
+      {
+       "passage_id": "SOR-2026-08-P150-S177",
+       "duplicate_of": "SOR-2026-08-P149-S177",
+       "rule": "similitud",
+       "sub_id": null
+      },
+      {
+       "passage_id": "SOR-2026-08-P148-S177",
+       "duplicate_of": "SOR-2026-08-P149-S177",
+       "rule": "similitud",
+       "sub_id": null
+      }
+     ],
+     "subquery_errors": {}
+    },
+    "dig": {
+     "failed_checks": [],
+     "answerability": null
+    },
+    "v4": {
+     "mode": "LLM",
+     "removed": 0,
+     "summary_rebuilt": null
+    },
+    "reassembly": null
+   }
+  }
+ ]
+}

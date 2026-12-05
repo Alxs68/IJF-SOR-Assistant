@@ -231,6 +231,92 @@ class UnitRetrievalIndex:
         return out
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# M2 - recuperacion por subconsultas de la descomposicion previa (ADA_QUERY_DECOMPOSITION=1): presupuesto
+# proporcional, busqueda paralela controlada y deduplicacion en cascada. Solo estructura: sin articulos ni paginas.
+# ---------------------------------------------------------------------------------------------------------------
+MULTI_EVENT_B_MAX = 10          # pasajes que se reparten entre las subconsultas
+MULTI_EVENT_K_MIN = 2           # minimo por subconsulta
+MULTI_EVENT_HARD_CAP = 12       # tope duro de pasajes entregados al generador y al verificador
+MULTI_EVENT_MAX_WORKERS = 3     # hilos de recuperacion (limite de RAM de produccion)
+DEDUP_SIMILARITY = 0.85         # similitud textual a partir de la cual dos pasajes son el mismo
+CORRELATION_MIN = 0.5           # parecido minimo entre el apartado que remite y su apartado paralelo
+CORRELATION_MIN_TOKENS = 8      # frases mas cortas (encabezados, numeraciones) no cuentan para la correlacion
+_CORR_SENT_SPLIT = re.compile(r"(?<=[.;])\s+")
+_DEDUP_TOKEN_RE = re.compile(r"\w+", re.UNICODE)
+
+
+def multi_event_budget(n_subqueries, b_max=MULTI_EVENT_B_MAX, k_min=MULTI_EVENT_K_MIN, hard_cap=MULTI_EVENT_HARD_CAP):
+    """(pasajes por subconsulta, total) para n subconsultas: k = max(K_MIN, ceil(B_MAX / n)) y
+    total = min(HARD_CAP, max(B_MAX, n * K_MIN)). Con n <= 0 se trata como una sola subconsulta."""
+    n = max(1, int(n_subqueries or 1))
+    per_sub = max(int(k_min), int(math.ceil(float(b_max) / n)))
+    total = min(int(hard_cap), max(int(b_max), n * int(k_min)))
+    return per_sub, total
+
+
+def multi_event_workers():
+    """Hilos de recuperacion por subconsulta: RRE_MULTI_EVENT_WORKERS (1..3; 3 por defecto)."""
+    raw = os.environ.get("RRE_MULTI_EVENT_WORKERS", "").strip()
+    try:
+        val = int(raw) if raw else MULTI_EVENT_MAX_WORKERS
+    except ValueError:
+        val = MULTI_EVENT_MAX_WORKERS
+    return min(MULTI_EVENT_MAX_WORKERS, max(1, val))
+
+
+def _dedup_tokens(item):
+    return set(_DEDUP_TOKEN_RE.findall(str((item or {}).get("text_original") or "").lower()))
+
+
+def text_similarity(tokens_a, tokens_b):
+    """Solapamiento de vocabulario respecto al pasaje mayor: 1.0 = mismo texto; >= 0.85 = duplicado."""
+    if not tokens_a or not tokens_b:
+        return 0.0
+    return len(tokens_a & tokens_b) / float(max(len(tokens_a), len(tokens_b)))
+
+
+def _article_page_key(item):
+    art = re.sub(r"\s+", " ", str((item or {}).get("article_id") or "").lower().strip())
+    art = re.sub(r"^article\s+", "", art).strip()
+    page = (item or {}).get("page")
+    if not art or page is None:
+        return None
+    return art, str(page)
+
+
+class _CascadeDeduplicator:
+    """Seleccion sin duplicados en cascada: 1) mismo passage_id, 2) similitud textual >= DEDUP_SIMILARITY,
+    3) mismo par (articulo, pagina). duplicate_of(item) -> (pasaje seleccionado equivalente, regla) o (None, None)."""
+
+    def __init__(self, threshold=DEDUP_SIMILARITY):
+        self.threshold = threshold
+        self.order: List[str] = []
+        self._tokens: Dict[str, set] = {}
+        self._art_page: Dict[Any, str] = {}
+
+    def duplicate_of(self, item):
+        pid = (item or {}).get("passage_id")
+        if pid in self._tokens:
+            return pid, "id"
+        toks = _dedup_tokens(item)
+        for sel in self.order:
+            if text_similarity(toks, self._tokens[sel]) >= self.threshold:
+                return sel, "similitud"
+        key = _article_page_key(item)
+        if key is not None and key in self._art_page:
+            return self._art_page[key], "articulo_pagina"
+        return None, None
+
+    def add(self, item):
+        pid = item["passage_id"]
+        self.order.append(pid)
+        self._tokens[pid] = _dedup_tokens(item)
+        key = _article_page_key(item)
+        if key is not None and key not in self._art_page:
+            self._art_page[key] = pid
+
+
 class ReasoningRetrievalEngine:
     """
     RRE: High-precision hybrid neural-lexical retriever with graph expansion
@@ -1047,6 +1133,67 @@ class ReasoningRetrievalEngine:
             cache[anchor] = pids
         return cache[anchor]
 
+    def _article_passages(self, article_id):
+        """Pasajes del corpus con ese article_id (cacheado)."""
+        cache = self.__dict__.setdefault("_article_passages_cache", None)
+        if cache is None:
+            cache = {}
+            for p in getattr(self, "passages", None) or []:
+                cache.setdefault(str(p.get("article_id") or "").strip().lower(), []).append(p)
+            self._article_passages_cache = cache
+        return cache.get(str(article_id or "").strip().lower(), [])
+
+    def _correlated_nodes(self, pid):
+        """Nodos correlativos de un pasaje, solo por estructura (sin identificadores ni articulos fijos): por cada
+        remision explicita del grafo (graph_adj), el apartado del pasaje que remite (la frase que menciona el articulo
+        citado, sin la mencion, y la frase anterior) se compara frase a frase con los pasajes del articulo citado; se
+        eligen los que tienen una frase paralela (text_similarity >= CORRELATION_MIN): la misma conducta con otra
+        gradacion o condicion. Registros con formato de evidencia, del mas parecido al menos; cacheado por pasaje."""
+        cache = self.__dict__.setdefault("_correlated_cache", {})
+        if pid in cache:
+            return cache[pid]
+        by_id, adj = getattr(self, "passages_by_id", None) or {}, getattr(self, "graph_adj", None) or {}
+        src = by_id.get(pid) or {}
+        sents = [s for s in _CORR_SENT_SPLIT.split(" ".join(str(src.get("text_original") or "").split())) if s]
+        scores: Dict[str, float] = {}
+        for nb in adj.get(pid, []):
+            art = str((by_id.get(nb.get("target")) or {}).get("article_id") or "").strip()
+            if not art:
+                continue
+            mention = re.compile(rf"(?<![\w.]){re.escape(art)}(?!\w|\.\d)", re.IGNORECASE)
+            ctx = []
+            for i, s in enumerate(sents):
+                if mention.search(s):
+                    for c in (sents[i - 1] if i else "", mention.sub(" ", s)):
+                        toks = set(_DEDUP_TOKEN_RE.findall(c.lower()))
+                        if len(toks) >= CORRELATION_MIN_TOKENS:
+                            ctx.append(toks)
+            if not ctx:
+                continue
+            for p in self._article_passages(art):
+                cpid = p.get("passage_id")
+                if not cpid or cpid == pid:
+                    continue
+                best = 0.0
+                for t in _CORR_SENT_SPLIT.split(" ".join(str(p.get("text_original") or "").split())):
+                    tt = set(_DEDUP_TOKEN_RE.findall(t.lower()))
+                    if len(tt) >= CORRELATION_MIN_TOKENS:
+                        best = max([best] + [text_similarity(c, tt) for c in ctx])
+                if best >= CORRELATION_MIN and best > scores.get(cpid, 0.0):
+                    scores[cpid] = best
+        out = []
+        for cpid, sim in sorted(scores.items(), key=lambda x: x[1], reverse=True):
+            p = by_id[cpid]
+            url = f"{p.get('source_url', '')}#page={p.get('pdf_page_index')}"
+            out.append({"passage_id": cpid, "article_id": p.get("article_id"), "page": p.get("pdf_page_index"),
+                        "title": p.get("heading_path", [""])[0] if p.get("heading_path") else f"Articulo {p.get('article_id')}",
+                        "score": 0.0, "source_url": url, "text_original": p.get("text_original", ""),
+                        "is_seed": False, "is_stitched": False, "relation": "correlated_reference",
+                        "correlation": round(sim, 3),
+                        "source_spans": [{"kun": cpid, "page": p.get("pdf_page_index"), "url": url}]})
+        cache[pid] = out
+        return out
+
     def _boost_anchor(self, scores, anchor, bonus, inject=None):
         """Suma 'bonus' a los pasajes del ancla ya candidatos; con 'inject', incorpora tambien los que faltan."""
         for pid in self._anchor_pids(anchor):
@@ -1544,14 +1691,13 @@ class ReasoningRetrievalEngine:
             if ref_analysis.get("intent_type") != "NONE":
                 rrf_scores = RefereeCommandDisambiguator.apply_disambiguation(rrf_scores, self.passages_by_id, ref_analysis)
 
-        # Phase 3: Lateral scoring alignment (Article 15 Waza-ari / Yuko)
+        # Phase 3: valoracion de caidas laterales -> ancla estructural F5 (articulo de waza-ari/yuko con los criterios
+        # de caida de lado y grados; normative_ontology.TOPIC_ANCHORS), nunca identificadores de pasaje.
         if self.enable_semantic_ranker:
             clean_q = query.lower()
             is_lateral_scoring = any(w in clean_q for w in ["costado", "perpendicular", "lateral", "90"]) and any(w in clean_q for w in ["puntuacion", "puntuación", "score", "valoracion", "valora", "cae", "caida"])
             if is_lateral_scoring:
-                for pid in ("SOR-2026-08-P168-S188", "SOR-2026-08-P169-S188"):
-                    if pid in self.passages_by_id:
-                        rrf_scores[pid] = rrf_scores.get(pid, 0.0) + 0.12
+                self._boost_anchor(rrf_scores, "lateral_landing_score", 0.12, inject=0.0)
 
         # Phase 3: Normative Semantic Ranker (if enabled)
         if self.enable_semantic_ranker:
@@ -1755,12 +1901,19 @@ class ReasoningRetrievalEngine:
         expand_graph: bool = True,
         domain_query: Optional[str] = None,
         sub_domain_queries: Optional[List[str]] = None,
+        balanced_budget: bool = False,
+        sub_ids: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
         """Recuperacion balanceada para consultas secuenciales multi-evento.
 
         Ejecuta `retrieve()` sobre la consulta global y cada sub-consulta atomica, y fusiona
         los resultados mediante seleccion Round-Robin + Reciprocal Rank Fusion (RRF) deduplicada
         para garantizar cobertura normativa de todas las fases/transiciones descritas por el usuario.
+
+        balanced_budget=True (M2, subconsultas de la descomposicion previa): sub_top_k y max_merged_evidence son el
+        presupuesto de multi_event_budget(); las subconsultas se recuperan en paralelo (multi_event_workers() hilos,
+        tras la consulta global, que se ejecuta antes y sola) y la seleccion es por turnos entre subconsultas con
+        deduplicacion en cascada; cada pasaje lleva matched_sub_ids (sub_ids o Q1..Qn).
         """
         clean_subs = [sq.strip() for sq in (sub_queries or []) if isinstance(sq, str) and sq.strip()]
         if len(clean_subs) < 2:
@@ -1771,13 +1924,22 @@ class ReasoningRetrievalEngine:
         if base_res.get("status") == "ABSTAIN" and base_res.get("reason") == "OUT_OF_DOMAIN":
             return base_res
 
-        sub_results: List[Tuple[int, str, Dict[str, Any]]] = []
-        for idx, sub_q in enumerate(clean_subs):
-            sub_dom = (
+        def _sub_domain(idx, sub_q):
+            return (
                 sub_domain_queries[idx]
                 if sub_domain_queries and idx < len(sub_domain_queries) and sub_domain_queries[idx]
                 else (domain_query or sub_q)
             )
+
+        if balanced_budget:
+            return self._retrieve_balanced_subqueries(
+                base_res, clean_subs, [_sub_domain(i, q) for i, q in enumerate(clean_subs)],
+                sub_ids=sub_ids, per_sub_k=sub_top_k, total=max_merged_evidence, expand_graph=expand_graph,
+                base_query=base_query)
+
+        sub_results: List[Tuple[int, str, Dict[str, Any]]] = []
+        for idx, sub_q in enumerate(clean_subs):
+            sub_dom = _sub_domain(idx, sub_q)
             res = self.retrieve(sub_q, top_k=sub_top_k, expand_graph=expand_graph, domain_query=sub_dom)
             if res.get("status") == "SUCCESS" and res.get("evidence"):
                 sub_results.append((idx, sub_q, res))
@@ -1908,5 +2070,162 @@ class ReasoningRetrievalEngine:
                 "subquery_hit_counts": {idx: len(res.get("evidence") or []) for idx, _, res in sub_results},
                 "merged_evidence_count": len(merged_evidence),
                 "effective_limit": effective_limit,
+            },
+        }
+
+    def _retrieve_balanced_subqueries(self, base_res, subs, domains, sub_ids=None, per_sub_k=None, total=None,
+                                      expand_graph=True, base_query=""):
+        """M2: recuperacion paralela por subconsulta + seleccion por turnos con deduplicacion en cascada."""
+        n = len(subs)
+        ids = [str(s) for s in (sub_ids or [])]
+        if len(ids) != n or len(set(ids)) != n:
+            ids = [f"Q{i + 1}" for i in range(n)]
+        d_k, d_total = multi_event_budget(n)
+        per_sub_k = max(1, int(per_sub_k or d_k))
+        total = max(1, min(MULTI_EVENT_HARD_CAP, int(total or d_total)))
+        workers = min(multi_event_workers(), n)
+
+        def _one(i):
+            try:
+                return self.retrieve(subs[i], top_k=per_sub_k, expand_graph=expand_graph, domain_query=domains[i])
+            except Exception as exc:   # una subconsulta fallida no tumba las demas
+                return {"status": "ERROR", "evidence": [], "error": str(exc)[:200]}
+
+        if workers > 1:
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="rre-sub") as pool:
+                results = list(pool.map(_one, range(n)))
+        else:
+            results = [_one(i) for i in range(n)]
+
+        lists = [
+            [ev for ev in (res.get("evidence") or []) if isinstance(ev, dict) and ev.get("passage_id")]
+            if res.get("status") == "SUCCESS" else []
+            for res in results
+        ]
+        if not any(lists):
+            return base_res
+
+        dedup = _CascadeDeduplicator()
+        ev_by_pid: Dict[str, Dict[str, Any]] = {}
+        dropped: List[Dict[str, Any]] = []
+
+        def _take(item, sid):
+            dup, rule = dedup.duplicate_of(item)
+            if dup is not None:
+                if dup != item.get("passage_id"):
+                    dropped.append({"passage_id": item.get("passage_id"), "duplicate_of": dup, "rule": rule,
+                                    "sub_id": sid})
+                return False
+            dedup.add(item)
+            ev_by_pid[item["passage_id"]] = dict(item)
+            return True
+
+        # Reparto por turnos: en cada ronda, el siguiente pasaje no duplicado de cada subconsulta.
+        cursors = [0] * n
+        while len(dedup.order) < total:
+            progressed = False
+            for i in range(n):
+                if len(dedup.order) >= total:
+                    break
+                while cursors[i] < len(lists[i]):
+                    item = lists[i][cursors[i]]
+                    cursors[i] += 1
+                    if _take(item, ids[i]):
+                        progressed = True
+                        break
+            if not progressed:
+                break
+        # Plazas sobrantes (1): nodo correlativo de cada pasaje seleccionado (remision explicita del grafo hacia el
+        # apartado paralelo del articulo citado), heredando las subconsultas de su pasaje de origen.
+        correlated_from: Dict[str, str] = {}
+        for src_pid in list(dedup.order):
+            if len(dedup.order) >= total:
+                break
+            for node in self._correlated_nodes(src_pid):
+                if len(dedup.order) >= total:
+                    break
+                if _take(node, None):
+                    correlated_from[node["passage_id"]] = src_pid
+        # Plazas sobrantes (2): evidencia de la consulta global, en su orden.
+        for item in base_res.get("evidence") or []:
+            if len(dedup.order) >= total:
+                break
+            if isinstance(item, dict) and item.get("passage_id"):
+                _take(item, None)
+
+        # matched_sub_ids: subconsultas cuya lista contiene el pasaje o uno equivalente (misma cascada).
+        matched: Dict[str, List[str]] = {pid: [] for pid in dedup.order}
+        for i in range(n):
+            for item in lists[i]:
+                dup, _rule = dedup.duplicate_of(item)
+                if dup is not None and ids[i] not in matched[dup]:
+                    matched[dup].append(ids[i])
+        for pid, src_pid in correlated_from.items():
+            for sid in matched.get(src_pid, []):
+                if sid not in matched[pid]:
+                    matched[pid].append(sid)
+        merged_evidence = []
+        for pid in dedup.order:
+            rec = ev_by_pid[pid]
+            if pid in correlated_from:
+                rec["correlated_from"] = correlated_from[pid]
+            rec["matched_sub_ids"] = list(matched[pid])
+            rec["matched_subqueries"] = [ids.index(s) for s in matched[pid]]
+            merged_evidence.append(rec)
+
+        # Relacionados: sin repetir ningun pasaje seleccionado (misma cascada); como antes, hasta 4.
+        merged_related: List[Dict[str, Any]] = []
+        for src_res in [base_res, *results]:
+            for rel in src_res.get("related_passages") or []:
+                if len(merged_related) >= 4:
+                    break
+                if not isinstance(rel, dict) or not rel.get("passage_id"):
+                    continue
+                if dedup.duplicate_of(rel)[0] is not None:
+                    continue
+                if any(r["passage_id"] == rel["passage_id"] for r in merged_related):
+                    continue
+                merged_related.append(dict(rel))
+
+        merged_clause_map: Dict[str, float] = {}
+        for src_res in [base_res, *results]:
+            for ch in src_res.get("clause_hits") or []:
+                cpid = ch.get("passage_id")
+                csc = float(ch.get("score") or 0.0)
+                if cpid and csc > merged_clause_map.get(cpid, 0.0):
+                    merged_clause_map[cpid] = csc
+        merged_clause_hits = [
+            {"passage_id": pid, "score": round(sc, 4)}
+            for pid, sc in sorted(merged_clause_map.items(), key=lambda x: x[1], reverse=True)[:6]
+        ]
+
+        coverage = {sid: [pid for pid in dedup.order if sid in matched[pid]] for sid in ids}
+        return {
+            "status": "SUCCESS",
+            "query": base_query,
+            "evidence": merged_evidence,
+            "related_passages": merged_related,
+            "clause_hits": merged_clause_hits,
+            "operating_mode": base_res.get("operating_mode", self.operating_mode),
+            "degradation_reason": base_res.get("degradation_reason", self.degradation_reason),
+            "source_sha256_verified": base_res.get("source_sha256_verified", self.source_sha256_verified),
+            "scope_preference": base_res.get("scope_preference"),
+            "channel_champions": base_res.get("channel_champions"),
+            "multi_event": {
+                "enabled": True,
+                "mode": "balanced_budget",
+                "sub_queries": list(subs),
+                "sub_ids": ids,
+                "active_subquery_indices": [i for i in range(n) if lists[i]],
+                "subquery_hit_counts": {i: len(lists[i]) for i in range(n)},
+                "subquery_errors": {ids[i]: r.get("error") for i, r in enumerate(results) if r.get("error")},
+                "merged_evidence_count": len(merged_evidence),
+                "effective_limit": total,
+                "budget": {"n_subqueries": n, "per_sub_k": per_sub_k, "total": total,
+                           "hard_cap": MULTI_EVENT_HARD_CAP, "workers": workers},
+                "coverage": coverage,
+                "uncovered_sub_ids": [sid for sid in ids if not coverage[sid]],
+                "dedup_dropped": dropped[:30],
             },
         }

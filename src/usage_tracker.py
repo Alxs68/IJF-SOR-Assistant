@@ -65,6 +65,9 @@ class UsageTracker:
                 "completion_tokens": 0,
                 "total_tokens": 0
             },
+            # Consultas por nivel del enrutador que atendio el analisis (gemini_free, groq_free, gemini_paid,
+            # local_fallback).
+            "queries_by_tier": {},
             "recent_queries": []
         }
 
@@ -103,12 +106,14 @@ class UsageTracker:
         token_usage: Optional[Dict[str, Any]] = None,
         provider: str = "Gemini",
         model: str = "gemini-flash-lite-latest",
-        diagnostics: Optional[Dict[str, Any]] = None
+        diagnostics: Optional[Dict[str, Any]] = None,
+        tier: Optional[str] = None
     ) -> Dict[str, Any]:
         """
         Records a completed query and updates all counters, averages and costs.
         'diagnostics' (F1b, opcional): diagnostico tecnico compacto de la consulta (ver query_diagnostics); se guarda
         tal cual en la entrada de 'recent_queries'. No altera contadores ni costes.
+        'tier' (opcional): nivel del enrutador que atendio la consulta; se cuenta en 'queries_by_tier'.
         """
         token_usage = token_usage or {}
         p_tok = int(token_usage.get("prompt_tokens", 0))
@@ -155,6 +160,10 @@ class UsageTracker:
             "completion_tokens": c_tok,
             "total_tokens": t_tok
         }
+        if tier:
+            entry["tier"] = tier
+            by_tier = self._data.setdefault("queries_by_tier", {})
+            by_tier[tier] = by_tier.get(tier, 0) + 1
         if diagnostics:
             entry["diagnostics"] = diagnostics
 
@@ -223,6 +232,7 @@ class UsageTracker:
             "avg_prompt_tokens": avg_prompt_tokens,
             "avg_completion_tokens": avg_completion_tokens,
             "last_query": last_q,
+            "queries_by_tier": dict(self._data.get("queries_by_tier") or {}),
             "rates_used": rates,
             "total_cost_usd": total_cost_usd,
             "avg_cost_per_query_usd": avg_cost_per_query,
@@ -244,7 +254,7 @@ class UsageTracker:
 
 
 MAX_DIAG_CALLS = 12          # llamadas registradas por consulta (cascada + reintento); el resto se cuenta
-_CALL_FIELDS = ("provider", "model", "secs", "finish_reason", "truncated", "thoughts_tokens", "error_type", "timeout")
+_CALL_FIELDS = ("tier", "provider", "model", "secs", "finish_reason", "truncated", "thoughts_tokens", "error_type", "timeout")
 MAX_DIAG_REMOVED = 12        # frases retiradas por la verificacion V4 que se registran (capa, campo y motivo)
 
 
@@ -279,12 +289,14 @@ def query_diagnostics(res: Optional[Dict[str, Any]]) -> Dict[str, Any]:
                                  "attempts": [{"truncated": a.get("truncated"), "finish_reason": a.get("finish_reason"),
                                                "problems": list(a.get("problems") or [])[:5]}
                                               for a in contract.get("attempts") or [] if isinstance(a, dict)]}
-    routing = meta.get("analytical_routing") or {}
-    if routing.get("enabled"):
-        diag["analytical_routing"] = {k: routing.get(k) for k in ("selected_model", "attempted_models", "fallback_to_base")}
+    diag["tier"] = meta.get("tier") or "local_fallback"
+    if meta.get("tier_trace"):
+        diag["tier_trace"] = [{k: t.get(k) for k in ("tier", "outcome", "reason") if t.get(k) is not None}
+                              for t in meta["tier_trace"] if isinstance(t, dict)]
     if ver:
         usage = verifier.get("usage") or {}
         diag["verification"] = {"mode": ver.get("mode"), "verifier_model": verifier.get("model"),
+                                "verifier_tier": usage.get("tier"),
                                 "verifier_secs": verifier.get("secs"), "verifier_complete": verifier.get("complete"),
                                 "verifier_finish_reason": usage.get("finish_reason"),
                                 "verifier_truncated": usage.get("truncated"),
@@ -317,7 +329,7 @@ def record_user_query(tracker: "UsageTracker", query_text: str, res: Optional[Di
     return tracker.record_query(query_text=query_text, token_usage=usage,
                                 provider=meta.get("successful_provider") or "Local",
                                 model=meta.get("successful_model") or "deterministic",
-                                diagnostics=diag)
+                                diagnostics=diag, tier=meta.get("tier") or "local_fallback")
 
 
 # Global module singleton instance

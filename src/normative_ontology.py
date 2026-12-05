@@ -191,6 +191,7 @@ TOPIC_ANCHORS: Dict[str, Dict[str, Tuple[str, ...]]] = {
     "osaekomi_safety_area": {"articles": ("Article 17",), "all": ("safety area",)},
     "newaza_outside_safety_area": {"all": ("ne-waza", "go out of the safety area")},
     "newaza_outside_contest_area": {"articles": ("Article 5",), "all": ("outside the contest area",)},
+    "lateral_landing_score": {"articles": ("Article 15",), "all": ("side", "degree")},
     "uke_bridge": {"articles": ("Article 14",), "any": ("bridge", "voluntarily makes a", "cervical")},
     "head_diving": {"articles": ("Article 18.2.1", "Article 18.2.2"), "any": ("head diving",)},
     "cadet_reverse_seoi": {"articles": ("Article 18.1.4",), "any": ("reverse seoi",)},

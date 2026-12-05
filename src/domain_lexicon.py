@@ -127,6 +127,32 @@ SPANISH_TO_ENGLISH_SYNONYMS = {
     "empujar": "pushing push forced out outside contest area",
     "empuja": "pushing push forced out outside contest area",
     "empujando": "pushing push forced out outside contest area",
+    # Salida del area de competicion (M6). El SOR distingue salir intencionadamente ("intentionally go outside the
+    # contest area": shido) de salir empujado o forzado por el rival; quien pregunta por si fue forzado pregunta por
+    # ese criterio, asi que esas palabras se proyectan a los terminos con que el SOR lo formula.
+    "salir": "go outside contest area",
+    "sale": "goes outside contest area",
+    "salen": "go outside contest area",
+    "salio": "went outside contest area",
+    "saliendo": "going outside contest area",
+    "forzado": "forced out intentionally go outside contest area",
+    "forzada": "forced out intentionally go outside contest area",
+    "forzados": "forced out intentionally go outside contest area",
+    "empujado": "pushed forced out intentionally go outside contest area",
+    "empujada": "pushed forced out intentionally go outside contest area",
+    "empujados": "pushed forced out intentionally go outside contest area",
+    "step": "go outside contest area",
+    "steps": "goes outside contest area",
+    "stepping": "going outside contest area",
+    "stepped": "went outside contest area",
+    "forced": "forced out intentionally go outside contest area",
+    "pushed": "pushed forced out intentionally go outside contest area",
+    "forces": "forced out intentionally go outside contest area",
+    "forcing": "forced out intentionally go outside contest area",
+    "push": "pushed forced out intentionally go outside contest area",
+    "pushes": "pushed forced out intentionally go outside contest area",
+    "pushing": "pushed forced out intentionally go outside contest area",
+    "mat": "tatami contest area",
     "deliberadamente": "intentionally intentional",
     "deliberada": "intentionally intentional",
     "convencional": "conventional grip",
@@ -295,6 +321,10 @@ SPANISH_TO_ENGLISH_SYNONYMS = {
     "gluteos": "buttock",
     "nalga": "buttock",
     "nalgas": "buttock",
+    # Misma forma del corpus para la caida sentado cuando la consulta ya esta en ingles (traduccion o subconsulta
+    # tecnica de M1): el SOR la describe como "landing on one buttock / both buttocks" (Art. 15, yuko).
+    "sitting": "sitting buttock landing",
+    "seated": "seated buttock landing",
     "desequilibrio": "unbalanced kuzushi",
     "mesa": "technical table referee supervisor",
     "detener": "stop",
@@ -748,7 +778,8 @@ ONTOLOGY_SPANISH_TRIGGERS = {
         "tamano": "dimensions metres meters",
         "dimension": "dimensions metres meters",
         "dimensiones": "dimensions metres meters",
-        "area": "contest area safety area",
+        # "area" sola no activa el dominio: cualquier pregunta sobre salir del area anadia "dimensions metres" y
+        # traia el apartado de medidas del tatami (M6). El dominio lo activan las palabras de medida.
     },
     "REFEREE_PROTOCOL": {
         "arbitro": "referee",

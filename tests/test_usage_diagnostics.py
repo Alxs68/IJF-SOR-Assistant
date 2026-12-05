@@ -22,9 +22,11 @@ RES_TRUNCATED = {
         ],
         "json_contract": {"valid": False, "attempts": [
             {"provider": "Gemini", "problems": ["json_invalido"], "finish_reason": "MAX_TOKENS", "truncated": True}]},
-        "analytical_routing": {"enabled": True, "selected_model": "gemini-flash-lite-latest",
-                               "attempted_models": ["gemini-flash-latest", "gemini-flash-lite-latest"],
-                               "fallback_to_base": True},
+        "tier": "gemini_paid",
+        "tier_trace": [{"tier": "gemini_free", "outcome": "error", "reason": "TEMPORARY", "status_code": None},
+                       {"tier": "groq_free", "outcome": "skipped", "reason": "guardia_tokens",
+                        "estimated_tokens": 9000, "limit": 6500},
+                       {"tier": "gemini_paid", "outcome": "ok"}],
     },
     "decision_integrity": {"decision": "ABSTENER", "failed_checks": ["DIG-00_JSON", "DIG-00_TRUNCADO"],
                            "verification": {"mode": "LLM", "reasons": ["DIG-00_JSON"], "removed": [],
@@ -42,7 +44,9 @@ def test_diagnostics_capture_calls_truncation_and_reasons():
     assert d["failed_checks"] == ["DIG-00_JSON", "DIG-00_TRUNCADO"]
     assert d["verification_reasons"] == ["DIG-00_JSON"]
     assert d["json_contract"]["attempts"][0]["truncated"] is True
-    assert d["analytical_routing"]["fallback_to_base"] is True
+    assert d["tier"] == "gemini_paid"
+    assert [t["outcome"] for t in d["tier_trace"]] == ["error", "skipped", "ok"]
+    assert "estimated_tokens" not in d["tier_trace"][1]
     assert d["search_query_en"].startswith("Side landing")
 
 

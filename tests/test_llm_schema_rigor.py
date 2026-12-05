@@ -73,14 +73,14 @@ def test_schema_off_by_default_single_call():
     m = Mgr([BROKEN])
     with Env(LLM_JSON_MODE="1", LLM_JSON_SCHEMA=None):
         text, meta = ada_with(m)._call_llm(ANALYSIS_PROMPT)
-    assert m.calls == [{"json_mode": True}] and text == BROKEN and "json_contract" not in meta
+    assert m.calls == [{"json_mode": True, "task": "synthesis"}] and text == BROKEN and "json_contract" not in meta
 
 
 def test_schema_retry_once_when_invalid():
     m = Mgr([BROKEN, VALID])
     with Env(LLM_JSON_MODE="1", LLM_JSON_SCHEMA="1"):
         text, meta = ada_with(m)._call_llm(ANALYSIS_PROMPT)
-    assert len(m.calls) == 2 and all(c == {"json_mode": True, "json_schema": True} for c in m.calls)
+    assert len(m.calls) == 2 and all(c == {"json_mode": True, "json_schema": True, "task": "synthesis"} for c in m.calls)
     assert text == VALID and meta["json_contract"]["valid"] is True
     assert meta["json_contract"]["attempts"][0]["problems"] == ["json_invalido"]
 
@@ -97,7 +97,7 @@ def test_schema_valid_first_no_retry_and_translation_untouched():
     with Env(LLM_JSON_MODE="1", LLM_JSON_SCHEMA="1"):
         ada_with(m)._call_llm(ANALYSIS_PROMPT)
         ada_with(m)._call_llm("Translate this query")
-    assert m.calls == [{"json_mode": True, "json_schema": True}, {}]
+    assert m.calls == [{"json_mode": True, "json_schema": True, "task": "synthesis"}, {}]
 
 
 def test_gemini_payload_carries_schema_only_when_requested():

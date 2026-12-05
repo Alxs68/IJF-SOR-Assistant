@@ -23,6 +23,17 @@ services:
       ADA_TRANSLATE_ANY_LANG: "1"       # R2: traduccion de consultas en cualquier idioma
       RRE_DENSE_BACKEND: "auto"         # ONNX con <snapshot>/onnx/model.onnx en hf_cache (imagen sin torch)
       RRE_UNIT_RETRIEVAL: "0"           # canal de unidades v2 desactivado (Mision 9)
+      ADA_QUERY_DECOMPOSITION: "1"      # M1: descomposicion de consultas compuestas en subconsultas
+      LLM_MAX_OUTPUT_TOKENS: "8192"     # tope de salida de la sintesis (incluye razonamiento); auditoria 2026-12-02
+      LLM_TIMEOUT_GEMINI_SECS: "75"     # plazo por llamada a Gemini; la sintesis supero 60 s en N1/N2 (cierre QA 2026-12-05)
+      ADA_VERIFIER_TIMEOUT_SECS: "60"   # plazo por llamada del verificador V4 (antes 35 s: K3 lo agoto)
+      GEMINI_THINKING_BUDGET: "${GEMINI_THINKING_BUDGET:-1024}"   # razonamiento de Gemini en sintesis y verificacion
+      # Enrutador LLM en 3 niveles: gemini_free -> groq_free -> gemini_paid -> local_fallback.
+      # Las claves (GEMINI_API_KEY o GEMINI_API_KEY_FREE, GROQ_API_KEY, GEMINI_API_KEY_PAID) van SOLO en .env
+      # (env_file); sin GEMINI_API_KEY_PAID el nivel 3 no existe y se pasa limpio al fallback local.
+      GROQ_MODEL: "${GROQ_MODEL:-openai/gpt-oss-120b}"
+      GROQ_MAX_INPUT_TOKENS: "${GROQ_MAX_INPUT_TOKENS:-6500}"           # guardia: payload mayor salta Groq
+      PAID_FALLBACK_MAX_PASSAGES: "${PAID_FALLBACK_MAX_PASSAGES:-8}"    # contexto compactado en el nivel 3
     restart: unless-stopped
     volumes:
       - .:/app

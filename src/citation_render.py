@@ -219,6 +219,17 @@ def _mentions(text):
     return out
 
 
+_EN_ARTICLE = re.compile(r"^Articles?\b", re.IGNORECASE)
+
+
+def display_mention(mention, lang="es"):
+    """Mencion tal como se muestra: en espanol, "Article 6.4.2" -> "Artículo 6.4.2" ("Articles" -> "Artículos").
+    Solo cambia la palabra inicial; el numero, el destino y la verificacion no cambian."""
+    if lang != "es":
+        return mention
+    return _EN_ARTICLE.sub(lambda m: "Artículos" if m.group(0).lower().endswith("s") else "Artículo", mention)
+
+
 def render_rich_text(raw_text, targets, complementary=None, lang="es", reference_check=default_reference_check):
     """HTML seguro de un campo de la respuesta con referencias resaltadas y enlaces verificados."""
     if not raw_text or not isinstance(raw_text, str):
@@ -318,6 +329,7 @@ def render_rich_text(raw_text, targets, complementary=None, lang="es", reference
         it = items[_dec(m.group(2))]
         if it[0] == "mention":
             _, mention, url, title = it
+            mention = display_mention(mention, lang)  # solo el texto visible; la comprobacion ya usó el original
             if url:
                 return (f'<a class="ijf-ref" href="{html.escape(url, quote=True)}" target="_blank" '
                         f'rel="noopener noreferrer" title="{html.escape(title, quote=True)}">{html.escape(mention)}</a>')

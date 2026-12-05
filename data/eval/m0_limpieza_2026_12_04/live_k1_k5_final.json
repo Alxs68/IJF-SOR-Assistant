@@ -1,0 +1,591 @@
+{
+ "flags": {
+  "RRE_ENABLE_SCOPE_PREFERENCE": "0",
+  "RRE_CHANNEL_CHAMPIONS": "1",
+  "DIG_NUMBER_NORMALIZATION": "v2",
+  "DIG_V3": "1",
+  "DIG_11_SUBORDINATE": "1",
+  "DIG06_REFS": "1",
+  "LLM_JSON_MODE": "1",
+  "LLM_JSON_SCHEMA": "1",
+  "ADA_UNIFIED_ANSWER": "1",
+  "ADA_TRANSLATE_ANY_LANG": "1",
+  "RRE_DENSE_BACKEND": "auto",
+  "RRE_UNIT_RETRIEVAL": "0",
+  "ADA_VERIFICATION_V4": "1",
+  "LLM_PROVIDER": "Gemini"
+ },
+ "rows": [
+  {
+   "id": "K1",
+   "query": "un competidor lanza a otro y este cae sentado en la zona de seguridad, el que lanzó va hacia el que cayó a iniciar una técnica de ne waza , ¿el árbitro que debe de hacer? ¿debe permitir continuar a tori? ¿debe dar mate? ¿debe dar puntuación o no?",
+   "B": {
+    "status": "ABSTAIN",
+    "mode": "Abstención (control de integridad decisoria: respaldo no verificable)",
+    "seconds": 79.6,
+    "provider": "Gemini",
+    "model": "gemini-3.5-flash-lite",
+    "token_usage": {
+     "prompt_tokens": 10838,
+     "completion_tokens": 1726,
+     "total_tokens": 12564,
+     "translation_tokens": {
+      "prompt_tokens": 681,
+      "completion_tokens": 569,
+      "total_tokens": 1250,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "analysis_tokens": {
+      "prompt_tokens": 10157,
+      "completion_tokens": 1157,
+      "total_tokens": 11314,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "by_model": {
+      "gemini-3.5-flash-lite": {
+       "prompt_tokens": 10838,
+       "completion_tokens": 1726
+      }
+     },
+     "verification_tokens": {
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "total_tokens": 0,
+      "model": null
+     }
+    },
+    "decomposition": {
+     "source": "llm",
+     "is_compound": true,
+     "search_query_en": "When a competitor throws another and the opponent lands seated in the safety area, and tori goes to initiate a ne-waza technique, what must the referee do, must the referee allow tori to continue, must the referee call mate, and must a score be awarded or not?",
+     "sub_queries": [
+      {
+       "id": "Q1",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿el árbitro que debe de hacer? ¿debe permitir continuar a tori? ¿debe dar mate?",
+       "question_es": "¿Cuál es la acción del árbitro cuando un competidor cae sentado en la zona de seguridad tras ser lanzado y tori inicia una técnica de ne-waza, debe continuar el combate o debe dar mate?",
+       "technical_en": "Referee action regarding contest control when a contestant lands seated in the safety area after a throw and tori initiates a ne-waza technique, whether to continue or call mate."
+      },
+      {
+       "id": "Q2",
+       "kind": "implicit",
+       "depends_on": "Q1",
+       "source_span": "",
+       "question_es": "¿Cuáles son los criterios de gravedad y las circunstancias aplicables para determinar la puntuación o consecuencia en el lanzamiento cuando el competidor cae sentado en la zona de seguridad?",
+       "technical_en": "Criteria of severity and conditions determining the scoring consequence for a throw where the contestant lands seated in the safety area."
+      },
+      {
+       "id": "Q3",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿debe dar puntuación o no?",
+       "question_es": "¿Se debe otorgar puntuación o no cuando un competidor es lanzado y cae sentado en la zona de seguridad?",
+       "technical_en": "Awarding of score or no score when a contestant is thrown and lands seated in the safety area."
+      },
+      {
+       "id": "Q4",
+       "kind": "implicit",
+       "depends_on": "Q3",
+       "source_span": "",
+       "question_es": "¿Cómo debe controlar el árbitro el combate en el momento de la caída sentado en la zona de seguridad para evaluar la puntuación?",
+       "technical_en": "Referee control of the contest at the moment of landing seated in the safety area for evaluating the score."
+      }
+     ],
+     "dropped": [],
+     "fallback_reason": null
+    },
+    "response_kind": null,
+    "summary": "⚠️ **Abstención Normativa Oficial (14 August 2026 (Official))**\n\nLa respuesta generada cita pasajes SOR certificados, pero no superó el control de integridad decisoria (DIG-05_PERTINENCIA_MINIMA, DIG-06_CIFRAS_RESPALDADAS). Una cita válida no demuestra que la evidencia respalde la respuesta.\n\n*Los pasajes certificados recuperados se conservan solo como referencia de consulta; no constituyen dictamen.*",
+    "sub_answers": null,
+    "subquery_coverage": null,
+    "conditions_and_exceptions": "",
+    "normative_basis": "",
+    "limitations": "La respuesta generada cita pasajes SOR certificados, pero no superó el control de integridad decisoria (DIG-05_PERTINENCIA_MINIMA, DIG-06_CIFRAS_RESPALDADAS). Una cita válida no demuestra que la evidencia respalde la respuesta.",
+    "citations": [],
+    "evidence": [
+     {
+      "passage_id": "SOR-2026-08-P161-S184",
+      "article_id": "Article 11",
+      "page": 161,
+      "matched_sub_ids": [
+       "Q1"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P168-S188",
+      "article_id": "Article 15",
+      "page": 168,
+      "matched_sub_ids": [
+       "Q2",
+       "Q3",
+       "Q4"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P172-S189",
+      "article_id": "Article 16",
+      "page": 172,
+      "matched_sub_ids": [
+       "Q2",
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P151-S178",
+      "article_id": "Article 5",
+      "page": 151,
+      "matched_sub_ids": [
+       "Q4"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P159-S183",
+      "article_id": "GENERAL",
+      "page": 159,
+      "matched_sub_ids": [
+       "Q1"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P197-S207",
+      "article_id": "Article 20.2",
+      "page": 197,
+      "matched_sub_ids": [
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P167-S187",
+      "article_id": "Article 14",
+      "page": 167,
+      "matched_sub_ids": [
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P165-S186",
+      "article_id": "Article 13",
+      "page": 165,
+      "matched_sub_ids": [
+       "Q4"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P174-S190",
+      "article_id": "Article 17",
+      "page": 174,
+      "matched_sub_ids": []
+     }
+    ],
+    "related": [
+     "SOR-2026-08-P196-S205"
+    ],
+    "multi_event": {
+     "mode": "balanced_budget",
+     "sub_ids": [
+      "Q1",
+      "Q2",
+      "Q3",
+      "Q4"
+     ],
+     "budget": {
+      "n_subqueries": 4,
+      "per_sub_k": 3,
+      "total": 10,
+      "hard_cap": 12,
+      "workers": 3
+     },
+     "coverage": {
+      "Q1": [
+       "SOR-2026-08-P161-S184",
+       "SOR-2026-08-P159-S183"
+      ],
+      "Q2": [
+       "SOR-2026-08-P168-S188",
+       "SOR-2026-08-P172-S189",
+       "SOR-2026-08-P197-S207"
+      ],
+      "Q3": [
+       "SOR-2026-08-P168-S188",
+       "SOR-2026-08-P172-S189",
+       "SOR-2026-08-P167-S187"
+      ],
+      "Q4": [
+       "SOR-2026-08-P168-S188",
+       "SOR-2026-08-P151-S178",
+       "SOR-2026-08-P165-S186"
+      ]
+     },
+     "uncovered_sub_ids": [],
+     "dedup_dropped": [
+      {
+       "passage_id": "SOR-2026-08-P160-S184",
+       "duplicate_of": "SOR-2026-08-P161-S184",
+       "rule": "similitud",
+       "sub_id": "Q1"
+      },
+      {
+       "passage_id": "SOR-2026-08-P160-S184",
+       "duplicate_of": "SOR-2026-08-P161-S184",
+       "rule": "similitud",
+       "sub_id": null
+      },
+      {
+       "passage_id": "SOR-2026-08-P163-S186",
+       "duplicate_of": "SOR-2026-08-P165-S186",
+       "rule": "similitud",
+       "sub_id": null
+      }
+     ],
+     "subquery_errors": {}
+    },
+    "dig": {
+     "failed_checks": [
+      "DIG-05_PERTINENCIA_MINIMA",
+      "DIG-06_CIFRAS_RESPALDADAS"
+     ],
+     "answerability": null
+    },
+    "v4": {
+     "mode": "REDUCIDA",
+     "removed": 0,
+     "summary_rebuilt": null
+    },
+    "reassembly": null,
+    "verifier": {
+     "model": null,
+     "usage": {},
+     "secs": 35.12,
+     "error": "LLMProviderError: Tiempo de espera agotado con Gemini: The read operation timed out"
+    },
+    "llm_meta": {
+     "primary_provider": "Gemini",
+     "primary_model": null,
+     "successful_provider": "Gemini",
+     "successful_model": "gemini-3.5-flash-lite",
+     "fallback_triggered": false,
+     "errors": {
+      "gemini-flash-latest:Gemini": {
+       "error_type": "TEMPORARY",
+       "message": "Tiempo de espera agotado con Gemini: The read operation timed out",
+       "status_code": null,
+       "retry_after": null
+      }
+     },
+     "attempts": null,
+     "calls": [
+      {
+       "provider": "Gemini",
+       "model": "gemini-flash-latest",
+       "secs": 35.1,
+       "error_type": "TEMPORARY",
+       "timeout": true
+      },
+      {
+       "provider": "Gemini",
+       "model": "gemini-3.5-flash-lite",
+       "secs": 3.65,
+       "finish_reason": "STOP",
+       "truncated": false,
+       "thoughts_tokens": 0
+      }
+     ],
+     "analytical_routing": {
+      "enabled": true,
+      "selected_model": "gemini-3.5-flash-lite",
+      "base_model": "gemini-flash-lite-latest",
+      "attempted_models": [
+       "gemini-flash-latest",
+       "gemini-3.5-flash-lite"
+      ],
+      "fallback_to_base": false
+     }
+    },
+    "v4_removed": []
+   }
+  },
+  {
+   "id": "K5",
+   "query": "Un judoka aplica una luxación de codo estando de pie y proyecta al oponente, ¿está permitido? ¿qué sanción corresponde? ¿cuenta la proyección como puntuación?",
+   "B": {
+    "status": "ABSTAIN",
+    "mode": "Abstención (control de integridad decisoria: respaldo no verificable)",
+    "seconds": 100.1,
+    "provider": "Gemini",
+    "model": "gemini-3.5-flash-lite",
+    "token_usage": {
+     "prompt_tokens": 10606,
+     "completion_tokens": 936,
+     "total_tokens": 11542,
+     "translation_tokens": {
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "total_tokens": 0
+     },
+     "analysis_tokens": {
+      "prompt_tokens": 10606,
+      "completion_tokens": 936,
+      "total_tokens": 11542,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "by_model": {
+      "gemini-3.5-flash-lite": {
+       "prompt_tokens": 10606,
+       "completion_tokens": 936
+      }
+     },
+     "verification_tokens": {
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "total_tokens": 0,
+      "model": null
+     }
+    },
+    "decomposition": {
+     "source": "structural",
+     "is_compound": true,
+     "search_query_en": "judoka aplica kansetsu-waza codo estando foot leg belt lapel proyecta opponent allowed permitted penalty assigned correct cuenta throw scoring",
+     "sub_queries": [
+      {
+       "id": "Q1",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿está permitido?",
+       "question_es": "Un judoka aplica una luxación de codo estando de pie y proyecta al oponente. ¿está permitido?",
+       "technical_en": ""
+      },
+      {
+       "id": "Q2",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿qué sanción corresponde?",
+       "question_es": "Un judoka aplica una luxación de codo estando de pie y proyecta al oponente. ¿qué sanción corresponde?",
+       "technical_en": ""
+      },
+      {
+       "id": "Q3",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿cuenta la proyección como puntuación?",
+       "question_es": "Un judoka aplica una luxación de codo estando de pie y proyecta al oponente. ¿cuenta la proyección como puntuación?",
+       "technical_en": ""
+      }
+     ],
+     "dropped": [],
+     "fallback_reason": "proveedor_no_disponible"
+    },
+    "response_kind": null,
+    "summary": "⚠️ **Abstención Normativa Oficial (14 August 2026 (Official))**\n\nLa respuesta generada cita pasajes SOR certificados, pero no superó el control de integridad decisoria (DIG-07_TERMINOS_RESPALDADOS). Una cita válida no demuestra que la evidencia respalde la respuesta.\n\n*Los pasajes certificados recuperados se conservan solo como referencia de consulta; no constituyen dictamen.*",
+    "sub_answers": null,
+    "subquery_coverage": null,
+    "conditions_and_exceptions": "",
+    "normative_basis": "",
+    "limitations": "La respuesta generada cita pasajes SOR certificados, pero no superó el control de integridad decisoria (DIG-07_TERMINOS_RESPALDADOS). Una cita válida no demuestra que la evidencia respalde la respuesta.",
+    "citations": [],
+    "evidence": [
+     {
+      "passage_id": "SOR-2026-08-P184-S194",
+      "article_id": "Article 18.1.2",
+      "page": 184,
+      "matched_sub_ids": [
+       "Q1",
+       "Q2",
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P149-S177",
+      "article_id": "Article 4",
+      "page": 149,
+      "matched_sub_ids": [
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P166-S187",
+      "article_id": "Article 14",
+      "page": 166,
+      "matched_sub_ids": [
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P179-S194",
+      "article_id": "Article 18.1.2",
+      "page": 179,
+      "matched_sub_ids": [
+       "Q1",
+       "Q2",
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P254-S269",
+      "article_id": "G1.3",
+      "page": 254,
+      "matched_sub_ids": [
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P168-S188",
+      "article_id": "Article 15",
+      "page": 168,
+      "matched_sub_ids": [
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P173-S190",
+      "article_id": "Article 17",
+      "page": 173,
+      "matched_sub_ids": []
+     }
+    ],
+    "related": [
+     "SOR-2026-08-P175-S191"
+    ],
+    "multi_event": {
+     "mode": "balanced_budget",
+     "sub_ids": [
+      "Q1",
+      "Q2",
+      "Q3"
+     ],
+     "budget": {
+      "n_subqueries": 3,
+      "per_sub_k": 4,
+      "total": 10,
+      "hard_cap": 12,
+      "workers": 3
+     },
+     "coverage": {
+      "Q1": [
+       "SOR-2026-08-P184-S194",
+       "SOR-2026-08-P179-S194"
+      ],
+      "Q2": [
+       "SOR-2026-08-P184-S194",
+       "SOR-2026-08-P149-S177",
+       "SOR-2026-08-P179-S194",
+       "SOR-2026-08-P254-S269"
+      ],
+      "Q3": [
+       "SOR-2026-08-P184-S194",
+       "SOR-2026-08-P166-S187",
+       "SOR-2026-08-P179-S194",
+       "SOR-2026-08-P168-S188"
+      ]
+     },
+     "uncovered_sub_ids": [],
+     "dedup_dropped": [
+      {
+       "passage_id": "SOR-2026-08-P183-S194",
+       "duplicate_of": "SOR-2026-08-P184-S194",
+       "rule": "similitud",
+       "sub_id": "Q1"
+      },
+      {
+       "passage_id": "SOR-2026-08-P178-S194",
+       "duplicate_of": "SOR-2026-08-P179-S194",
+       "rule": "similitud",
+       "sub_id": "Q1"
+      },
+      {
+       "passage_id": "SOR-2026-08-P178-S194",
+       "duplicate_of": "SOR-2026-08-P179-S194",
+       "rule": "similitud",
+       "sub_id": "Q2"
+      },
+      {
+       "passage_id": "SOR-2026-08-P178-S194",
+       "duplicate_of": "SOR-2026-08-P179-S194",
+       "rule": "similitud",
+       "sub_id": "Q3"
+      },
+      {
+       "passage_id": "SOR-2026-08-P255-S269",
+       "duplicate_of": "SOR-2026-08-P254-S269",
+       "rule": "similitud",
+       "sub_id": null
+      }
+     ],
+     "subquery_errors": {}
+    },
+    "dig": {
+     "failed_checks": [
+      "DIG-07_TERMINOS_RESPALDADOS"
+     ],
+     "answerability": null
+    },
+    "v4": {
+     "mode": "REDUCIDA",
+     "removed": 1,
+     "summary_rebuilt": null
+    },
+    "reassembly": null,
+    "verifier": {
+     "model": null,
+     "usage": {},
+     "secs": 43.79,
+     "error": "LLMProviderError: Tiempo de espera agotado con Gemini: The read operation timed out"
+    },
+    "llm_meta": {
+     "primary_provider": "Gemini",
+     "primary_model": null,
+     "successful_provider": "Gemini",
+     "successful_model": "gemini-3.5-flash-lite",
+     "fallback_triggered": false,
+     "errors": {
+      "gemini-flash-latest:Gemini": {
+       "error_type": "TEMPORARY",
+       "message": "Tiempo de espera agotado con Gemini: The read operation timed out",
+       "status_code": null,
+       "retry_after": null
+      }
+     },
+     "attempts": null,
+     "calls": [
+      {
+       "provider": "Gemini",
+       "model": "gemini-flash-latest",
+       "secs": 35.12,
+       "error_type": "TEMPORARY",
+       "timeout": true
+      },
+      {
+       "provider": "Gemini",
+       "model": "gemini-3.5-flash-lite",
+       "secs": 2.77,
+       "finish_reason": "STOP",
+       "truncated": false,
+       "thoughts_tokens": 0
+      }
+     ],
+     "analytical_routing": {
+      "enabled": true,
+      "selected_model": "gemini-3.5-flash-lite",
+      "base_model": "gemini-flash-lite-latest",
+      "attempted_models": [
+       "gemini-flash-latest",
+       "gemini-3.5-flash-lite"
+      ],
+      "fallback_to_base": false
+     }
+    },
+    "v4_removed": [
+     {
+      "field": "conditions_and_exceptions",
+      "reason": "pasaje citado sin cita literal valida",
+      "layer": "1b",
+      "sentence": "Si se aplica kansetsu-waza con una técnica de proyección con un mayor riesgo de lesión, se penaliza con hansoku-make (X) [SOR-2026-08-P255-S269]."
+     }
+    ]
+   }
+  }
+ ]
+}
