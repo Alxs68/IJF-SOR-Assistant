@@ -328,3 +328,40 @@ Además, P163 (sin subconsulta asignada) y, como relacionado, P196.
 - El bloqueo es **la latencia de `gemini-flash-latest`**: con esta clave supera los 35 s de `LLM_TIMEOUT_GEMINI_SECS`. Afecta al verificador, al análisis y a la descomposición.
 - Sin verificador, el DIG completo se abstiene por diseño.
 - Las respuestas de K1 y K5 **siguen sin confirmar**; el merge sigue bloqueado.
+
+## Verificación final en vivo de K1 y K5 con la clave recargada (2026-12-05)
+
+**Contexto:** enrutador de 3 niveles (`9f78eac`), brazo B (`ADA_QUERY_DECOMPOSITION=1`), clave de Gemini con créditos recargados. Groq desactivado en el arnés. Respondió siempre el nivel `gemini_free`.
+
+| Corrida | Configuración | K1 | K5 |
+|---|---|---|---|
+| 1 | Tope de salida 4096, plazo por llamada 35 s | **SUCCESS**, COMPLETA (88 s) | ABSTAIN, `DIG-00_TRUNCADO`: dos cortes por `MAX_TOKENS` (unos 2.300 tokens de razonamiento) |
+| 2 | `LLM_MAX_OUTPUT_TOKENS=8192`, plazo 35 s | no se repitió | ABSTAIN, modo local: la síntesis agotó los 35 s |
+| 3 | `LLM_MAX_OUTPUT_TOKENS=8192`, `LLM_TIMEOUT_GEMINI_SECS=60` | no se repitió | **SUCCESS**, COMPLETA (56 s) |
+
+Datos: `data/eval/m0_limpieza_2026_12_04/live_k1_k5_recarga_4096.json`, `live_k5_8192_35s.json` y `live_k5_8192_60s.json`.
+
+**K1** (coincide con la validación del Product Owner):
+- Yuko por la caída sentado (P169, P172).
+- Continuar en ne-waza solo si la acción es inmediata y sin interrupción; si no, mate (P159).
+- Límite de 2 m del área de seguridad (P161).
+- Las 3 subconsultas quedan RESPALDADAS.
+
+**K5** (coincide con la validación del Product Owner):
+- Prohibido.
+- Shido si el riesgo es menor y uke puede escapar (P187).
+- Hansoku-make si el riesgo es mayor y uke no puede escapar (P191), con consulta previa a la dirección de arbitraje.
+- Mate inmediato (P161).
+- La proyección no puntúa.
+- Las 5 subconsultas quedan RESPALDADAS.
+- DIG sin fallos y V4 en modo LLM, sin frases retiradas.
+
+**Coste y tiempo de K5 (corrida 3):**
+- Una sola llamada de síntesis: 28 s, `STOP`, sin truncado, 1.758 tokens de razonamiento.
+- Tokens totales: 22.085 (análisis 13.005; verificador 9.545).
+
+**Conclusión:**
+- K1 y K5 dan una respuesta correcta y verificada.
+- La configuración de producción queda fijada en `docker-compose.yml`: `LLM_MAX_OUTPUT_TOKENS=8192` (recomendación de la auditoría del 2026-12-02) y `LLM_TIMEOUT_GEMINI_SECS=60`, dentro del plazo global de 90 s por consulta.
+- No se tocó código fuente.
+- K1 pasó con los límites más estrictos de la corrida 1; los nuevos solo dan más margen.

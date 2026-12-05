@@ -1,0 +1,644 @@
+{
+ "flags": {
+  "RRE_ENABLE_SCOPE_PREFERENCE": "0",
+  "RRE_CHANNEL_CHAMPIONS": "1",
+  "DIG_NUMBER_NORMALIZATION": "v2",
+  "DIG_V3": "1",
+  "DIG_11_SUBORDINATE": "1",
+  "DIG06_REFS": "1",
+  "LLM_JSON_MODE": "1",
+  "LLM_JSON_SCHEMA": "1",
+  "ADA_UNIFIED_ANSWER": "1",
+  "ADA_TRANSLATE_ANY_LANG": "1",
+  "RRE_DENSE_BACKEND": "auto",
+  "RRE_UNIT_RETRIEVAL": "0",
+  "ADA_VERIFICATION_V4": "1",
+  "LLM_PROVIDER": "Gemini"
+ },
+ "rows": [
+  {
+   "id": "K1",
+   "query": "un competidor lanza a otro y este cae sentado en la zona de seguridad, el que lanzó va hacia el que cayó a iniciar una técnica de ne waza , ¿el árbitro que debe de hacer? ¿debe permitir continuar a tori? ¿debe dar mate? ¿debe dar puntuación o no?",
+   "B": {
+    "status": "SUCCESS",
+    "mode": "Síntesis Analítica IA (Gemini / gemini-flash-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+    "seconds": 87.7,
+    "provider": "Gemini",
+    "model": "gemini-flash-latest",
+    "token_usage": {
+     "prompt_tokens": 25247,
+     "completion_tokens": 7442,
+     "total_tokens": 32689,
+     "translation_tokens": {
+      "prompt_tokens": 681,
+      "completion_tokens": 455,
+      "total_tokens": 1136,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "analysis_tokens": {
+      "prompt_tokens": 19935,
+      "completion_tokens": 2071,
+      "total_tokens": 27244,
+      "thoughts_tokens": 5238,
+      "cached_tokens": 0
+     },
+     "by_model": {
+      "gemini-flash-latest": {
+       "prompt_tokens": 20616,
+       "completion_tokens": 2526
+      },
+      "gemini-3.8-flash": {
+       "prompt_tokens": 4631,
+       "completion_tokens": 4916
+      }
+     },
+     "verification_tokens": {
+      "prompt_tokens": 4631,
+      "completion_tokens": 4916,
+      "total_tokens": 9547,
+      "model": "gemini-3.8-flash"
+     }
+    },
+    "decomposition": {
+     "source": "llm",
+     "is_compound": true,
+     "search_query_en": "What is the referee's procedure when a competitor executes a throwing technique and Uke lands seated in the safety zone, followed by Tori initiating a ne-waza technique, regarding whether to allow continuation, call mate, and award a score?",
+     "sub_queries": [
+      {
+       "id": "Q1",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "un competidor lanza a otro y este cae sentado en la zona de seguridad, el que lanzó va hacia el que cayó a iniciar una técnica de ne waza , ¿el árbitro que debe de hacer?",
+       "question_es": "¿Cuál debe ser la acción del árbitro cuando un competidor realiza una técnica de lanzamiento y Uke cae sentado en la zona de seguridad, y Tori procede a iniciar una técnica de ne-waza?",
+       "technical_en": "What is the referee's action when a throwing technique results in Uke landing seated in the safety zone and Tori initiates a ne-waza technique?"
+      },
+      {
+       "id": "Q2",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿debe permitir continuar a tori? ¿debe dar mate?",
+       "question_es": "¿Debe el árbitro permitir que Tori continúe la acción o debe ordenar mate cuando Uke cae sentado en la zona de seguridad tras un lanzamiento?",
+       "technical_en": "Must the referee allow Tori to continue or call mate when Uke lands seated in the safety zone following a throw?"
+      },
+      {
+       "id": "Q3",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿debe dar puntuación o no?",
+       "question_es": "¿Se debe otorgar puntuación cuando un competidor lanza a otro y este cae sentado en la zona de seguridad?",
+       "technical_en": "Must a score be awarded when a competitor throws another and Uke lands seated in the safety zone?"
+      }
+     ],
+     "dropped": [],
+     "fallback_reason": null
+    },
+    "response_kind": "COMPLETA",
+    "summary": "A continuación, solo debe permitir la transición a ne-waza si Tori toma la ofensiva inmediatamente y sin interrupción [SOR-2026-08-P159-S183](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=159). Si la técnica no es continua, o si en tachi-waza se alcanza la marca de 2 m en el área de seguridad, el árbitro debe cantar mate [SOR-2026-08-P159-S183](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=159) [SOR-2026-08-P161-S184](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=161).",
+    "sub_answers": [
+     {
+      "id": "Q1",
+      "verdict": "CONDICIONAL",
+      "answer": "El árbitro debe otorgar yuko si la caída sobre las nalgas cumple los criterios técnicos y permitir la continuación en ne-waza solo si la acción de Tori es inmediata y sin interrupción; de lo contrario, debe cantar mate conforme a [SOR-2026-08-P159-S183]."
+     },
+     {
+      "id": "Q2",
+      "verdict": "CONDICIONAL",
+      "answer": "Debe permitir continuar a Tori únicamente si pasa a ne-waza de forma continua y sin interrupción; si hay una pausa o pérdida de continuidad, el árbitro debe ordenar mate bajo [SOR-2026-08-P159-S183]."
+     },
+     {
+      "id": "Q3",
+      "verdict": "SI",
+      "answer": "Corresponde otorgar puntuación de yuko por la caída sentado sobre una nalga o ambas nalgas según los criterios de [SOR-2026-08-P169-S188] y [SOR-2026-08-P172-S189]."
+     }
+    ],
+    "subquery_coverage": {
+     "Q1": {
+      "verdict": "CONDICIONAL",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P159-S183"
+      ],
+      "removed_sentences": 0
+     },
+     "Q2": {
+      "verdict": "CONDICIONAL",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P159-S183"
+      ],
+      "removed_sentences": 0
+     },
+     "Q3": {
+      "verdict": "SI",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P169-S188",
+       "SOR-2026-08-P172-S189"
+      ],
+      "removed_sentences": 0
+     }
+    },
+    "conditions_and_exceptions": "Regla general: la caída sobre una nalga o sobre ambas nalgas (cerca de 90° al frente o 90° o más hacia atrás) es yuko [SOR-2026-08-P169-S188](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=169) [SOR-2026-08-P172-S189](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=172). Transición: se permite continuar en ne-waza si se realiza sin interrupción [SOR-2026-08-P159-S183](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=159). Excepción: si la técnica no es continua, se debe anunciar mate obligatoriamente [SOR-2026-08-P159-S183](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=159). Restricción de seguridad: en tachi-waza, se da mate si se alcanza la marca de 2 m del área de seguridad [SOR-2026-08-P161-S184](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=161).",
+    "normative_basis": "Art. 15 y Art. 16 [SOR-2026-08-P169-S188](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=169) [SOR-2026-08-P172-S189](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=172) definen la concesión técnica de yuko para impactos sobre las nalgas. El Art. 10 apartado A1-A2 [SOR-2026-08-P159-S183](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=159) regula la transición reglamentaria de tachi-waza a ne-waza permitiendo continuar sin interrupción tras puntuarse yuko, supeditado a la orden de mate si falta continuidad. El Art. 11 inciso j [SOR-2026-08-P161-S184](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=161) regula el límite espacial de 2 m de seguridad para mate.",
+    "limitations": "Se retiró de esta respuesta contenido que no estaba respaldado por los pasajes del SOR citados.",
+    "citations": [
+     "SOR-2026-08-P159-S183",
+     "SOR-2026-08-P161-S184",
+     "SOR-2026-08-P169-S188",
+     "SOR-2026-08-P172-S189"
+    ],
+    "evidence": [
+     {
+      "passage_id": "SOR-2026-08-P155-S183",
+      "article_id": "GENERAL",
+      "page": 155,
+      "matched_sub_ids": [
+       "Q1"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P161-S184",
+      "article_id": "Article 11",
+      "page": 161,
+      "matched_sub_ids": [
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P167-S187",
+      "article_id": "Article 14",
+      "page": 167,
+      "matched_sub_ids": [
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P159-S183",
+      "article_id": "GENERAL",
+      "page": 159,
+      "matched_sub_ids": [
+       "Q1"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P163-S186",
+      "article_id": "Article 13",
+      "page": 163,
+      "matched_sub_ids": [
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P172-S189",
+      "article_id": "Article 16",
+      "page": 172,
+      "matched_sub_ids": [
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P169-S188",
+      "article_id": "Article 15",
+      "page": 169,
+      "matched_sub_ids": [
+       "Q1",
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P174-S190",
+      "article_id": "Article 17",
+      "page": 174,
+      "matched_sub_ids": [
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P176-S192",
+      "article_id": "Article 18.1",
+      "page": 176,
+      "matched_sub_ids": [
+       "Q3"
+      ]
+     }
+    ],
+    "related": [
+     "SOR-2026-08-P196-S205"
+    ],
+    "multi_event": {
+     "mode": "balanced_budget",
+     "sub_ids": [
+      "Q1",
+      "Q2",
+      "Q3"
+     ],
+     "budget": {
+      "n_subqueries": 3,
+      "per_sub_k": 4,
+      "total": 10,
+      "hard_cap": 12,
+      "workers": 3
+     },
+     "coverage": {
+      "Q1": [
+       "SOR-2026-08-P155-S183",
+       "SOR-2026-08-P159-S183",
+       "SOR-2026-08-P169-S188"
+      ],
+      "Q2": [
+       "SOR-2026-08-P161-S184",
+       "SOR-2026-08-P163-S186",
+       "SOR-2026-08-P174-S190"
+      ],
+      "Q3": [
+       "SOR-2026-08-P167-S187",
+       "SOR-2026-08-P172-S189",
+       "SOR-2026-08-P169-S188",
+       "SOR-2026-08-P176-S192"
+      ]
+     },
+     "uncovered_sub_ids": [],
+     "dedup_dropped": [
+      {
+       "passage_id": "SOR-2026-08-P160-S184",
+       "duplicate_of": "SOR-2026-08-P161-S184",
+       "rule": "similitud",
+       "sub_id": "Q2"
+      },
+      {
+       "passage_id": "SOR-2026-08-P168-S188",
+       "duplicate_of": "SOR-2026-08-P169-S188",
+       "rule": "similitud",
+       "sub_id": "Q1"
+      },
+      {
+       "passage_id": "SOR-2026-08-P168-S188",
+       "duplicate_of": "SOR-2026-08-P169-S188",
+       "rule": "similitud",
+       "sub_id": "Q3"
+      },
+      {
+       "passage_id": "SOR-2026-08-P160-S184",
+       "duplicate_of": "SOR-2026-08-P161-S184",
+       "rule": "similitud",
+       "sub_id": null
+      }
+     ],
+     "subquery_errors": {}
+    },
+    "dig": {
+     "failed_checks": [],
+     "answerability": null
+    },
+    "v4": {
+     "mode": "LLM",
+     "removed": 3,
+     "summary_rebuilt": null
+    },
+    "reassembly": null,
+    "verifier": {
+     "model": "gemini-3.8-flash",
+     "usage": {
+      "prompt_tokens": 4631,
+      "completion_tokens": 788,
+      "total_tokens": 9547,
+      "thoughts_tokens": 4128,
+      "cached_tokens": 0,
+      "finish_reason": "STOP",
+      "truncated": false,
+      "attempts": [
+       {
+        "max_output_tokens": 8192,
+        "finish_reason": "STOP",
+        "tier": "gemini_free"
+       }
+      ],
+      "tier": "gemini_free",
+      "provider": "Gemini"
+     },
+     "secs": 31.61,
+     "parsed": true,
+     "complete": true
+    },
+    "llm_meta": {
+     "primary_provider": "Gemini",
+     "primary_model": null,
+     "successful_provider": "Gemini",
+     "successful_model": "gemini-flash-latest",
+     "fallback_triggered": false,
+     "errors": {},
+     "attempts": null,
+     "calls": [
+      {
+       "tier": "gemini_free",
+       "provider": "Gemini",
+       "model": "gemini-flash-latest",
+       "secs": 28.98,
+       "finish_reason": "MAX_TOKENS",
+       "truncated": true,
+       "thoughts_tokens": 3929
+      },
+      {
+       "tier": "gemini_free",
+       "provider": "Gemini",
+       "model": "gemini-flash-latest",
+       "secs": 23.18,
+       "finish_reason": "STOP",
+       "truncated": false,
+       "thoughts_tokens": 1309
+      }
+     ],
+     "analytical_routing": null
+    },
+    "v4_removed": [
+     {
+      "field": "summary",
+      "reason": "sin respaldo en los pasajes: Afirma sin condición que la caída sobre ambas nalgas es yuko, omitiendo el criterio angular requerido por el reglamento (cerca de 90° al frente, 90° o más hacia atrás).",
+      "layer": "2",
+      "sentence": "El árbitro debe otorgar puntuación de yuko a Tori por la caída de Uke sentado sobre una o ambas nalgas [SOR-2026-08-P169-S188] [SOR-2026-08-P172-S189]."
+     },
+     {
+      "field": "extended_analysis",
+      "reason": "sin respaldo en los pasajes: Las acciones específicas de que Tori «duda o camina de forma desvinculada hacia Uke» no están contempladas ni descritas en los pasajes.",
+      "layer": "2",
+      "sentence": "Interpretación normativa: si Tori interrumpe el movimiento, duda o camina de forma desvinculada hacia Uke, se pierde la continuidad y el árbitro debe cantar mate de inmediato para reiniciar de pie [SOR-2026-08-P159-S183]."
+     },
+     {
+      "field": "extended_analysis",
+      "reason": "sin respaldo en los pasajes: Reanudar «en el centro» no está mencionado en los pasajes (solo indica reanudar desde la posición de pie).",
+      "layer": "2",
+      "sentence": "Estado 3 (Resolución arbitral en área de seguridad): Si la acción es continua y no rebasa la marca de seguridad de 2 m en tachi-waza [SOR-2026-08-P161-S184], el combate prosigue en ne-waza acumulando el yuko concedido; si no hay continuidad, el árbitro anuncia mate, asigna el yuko y reanuda en el centro de pie [SOR-2026-08-P159-S183]."
+     }
+    ]
+   }
+  },
+  {
+   "id": "K5",
+   "query": "Un judoka aplica una luxación de codo estando de pie y proyecta al oponente, ¿está permitido? ¿qué sanción corresponde? ¿cuenta la proyección como puntuación?",
+   "B": {
+    "status": "ABSTAIN",
+    "mode": "Abstención (control de integridad decisoria: respaldo no verificable)",
+    "seconds": 58.4,
+    "provider": "Gemini",
+    "model": "gemini-flash-latest",
+    "token_usage": {
+     "prompt_tokens": 17873,
+     "completion_tokens": 4175,
+     "total_tokens": 22048,
+     "translation_tokens": {
+      "prompt_tokens": 654,
+      "completion_tokens": 700,
+      "total_tokens": 1354,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "analysis_tokens": {
+      "prompt_tokens": 17219,
+      "completion_tokens": 3475,
+      "total_tokens": 25381,
+      "thoughts_tokens": 4687,
+      "cached_tokens": 0
+     },
+     "by_model": {
+      "gemini-flash-latest": {
+       "prompt_tokens": 17873,
+       "completion_tokens": 4175
+      }
+     },
+     "verification_tokens": {
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "total_tokens": 0,
+      "model": null
+     }
+    },
+    "decomposition": {
+     "source": "llm",
+     "is_compound": true,
+     "search_query_en": "Is it permitted for a judoka to apply an armlock (kansetsu-waza) while standing in tachi-waza and throw the opponent, what penalty corresponds, and does the throw count as a score?",
+     "sub_queries": [
+      {
+       "id": "Q1",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "Un judoka aplica una luxación de codo estando de pie y proyecta al oponente, ¿está permitido?",
+       "question_es": "¿Está permitido que un judoka aplique una técnica de kansetsu-waza (luxación de codo) estando de pie y proyecte al oponente?",
+       "technical_en": "Is it permitted for a judoka to apply an armlock (kansetsu-waza) in the tachi-waza phase while standing and throw the opponent?"
+      },
+      {
+       "id": "Q2",
+       "kind": "implicit",
+       "depends_on": "Q1",
+       "source_span": "",
+       "question_es": "¿Cuál es el control del combate del árbitro cuando se aplica una luxación de codo estando de pie y se proyecta al oponente?",
+       "technical_en": "What is the referee's control of the contest regarding continuation or stoppage when an armlock is applied in tachi-waza and the opponent is thrown?"
+      },
+      {
+       "id": "Q3",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿qué sanción corresponde?",
+       "question_es": "¿Qué sanción corresponde cuando un judoka aplica una luxación de codo estando de pie y proyecta al oponente?",
+       "technical_en": "What penalty corresponds when a judoka applies an armlock (kansetsu-waza) in the tachi-waza phase and throws the opponent?"
+      },
+      {
+       "id": "Q4",
+       "kind": "implicit",
+       "depends_on": "Q3",
+       "source_span": "",
+       "question_es": "¿Cuáles son los criterios de gravedad y las circunstancias que determinan la sanción aplicable por aplicar una luxación de codo estando de pie y proyectar al oponente?",
+       "technical_en": "What are the severity criteria and circumstances that determine the graduation of the penalty for applying an armlock in tachi-waza and throwing the opponent?"
+      },
+      {
+       "id": "Q5",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿cuenta la proyección como puntuación?",
+       "question_es": "¿Cuenta la proyección como puntuación cuando un judoka aplica una luxación de codo estando de pie y proyecta al oponente?",
+       "technical_en": "Does the throw count as a score when a judoka applies an armlock in the tachi-waza phase and throws the opponent?"
+      }
+     ],
+     "dropped": [],
+     "fallback_reason": null
+    },
+    "response_kind": null,
+    "summary": "⚠️ **Abstención Normativa Oficial (14 August 2026 (Official))**\n\nLa respuesta generada cita pasajes SOR certificados, pero no superó el control de integridad decisoria (DIG-00_JSON). Una cita válida no demuestra que la evidencia respalde la respuesta. La respuesta del modelo se cortó al alcanzar el límite de salida de tokens (finish_reason=MAX_TOKENS); no se pudo validar completa.\n\n*Los pasajes certificados recuperados se conservan solo como referencia de consulta; no constituyen dictamen.*",
+    "sub_answers": null,
+    "subquery_coverage": null,
+    "conditions_and_exceptions": "",
+    "normative_basis": "",
+    "limitations": "La respuesta generada cita pasajes SOR certificados, pero no superó el control de integridad decisoria (DIG-00_JSON). Una cita válida no demuestra que la evidencia respalde la respuesta. La respuesta del modelo se cortó al alcanzar el límite de salida de tokens (finish_reason=MAX_TOKENS); no se pudo validar completa.",
+    "citations": [],
+    "evidence": [
+     {
+      "passage_id": "SOR-2026-08-P191-S198",
+      "article_id": "Article 18.2.2",
+      "page": 191,
+      "matched_sub_ids": [
+       "Q1"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P156-S183",
+      "article_id": "GENERAL",
+      "page": 156,
+      "matched_sub_ids": [
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P184-S194",
+      "article_id": "Article 18.1.2",
+      "page": 184,
+      "matched_sub_ids": [
+       "Q1",
+       "Q2",
+       "Q3",
+       "Q4",
+       "Q5"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P149-S177",
+      "article_id": "Article 4",
+      "page": 149,
+      "matched_sub_ids": [
+       "Q4"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P168-S188",
+      "article_id": "Article 15",
+      "page": 168,
+      "matched_sub_ids": [
+       "Q5"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P187-S194",
+      "article_id": "Article 18.1.2",
+      "page": 187,
+      "matched_sub_ids": [
+       "Q3",
+       "Q1"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P159-S183",
+      "article_id": "GENERAL",
+      "page": 159,
+      "matched_sub_ids": []
+     },
+     {
+      "passage_id": "SOR-2026-08-P155-S183",
+      "article_id": "GENERAL",
+      "page": 155,
+      "matched_sub_ids": []
+     }
+    ],
+    "related": [
+     "SOR-2026-08-P178-S194"
+    ],
+    "multi_event": {
+     "mode": "balanced_budget",
+     "sub_ids": [
+      "Q1",
+      "Q2",
+      "Q3",
+      "Q4",
+      "Q5"
+     ],
+     "budget": {
+      "n_subqueries": 5,
+      "per_sub_k": 2,
+      "total": 10,
+      "hard_cap": 12,
+      "workers": 3
+     },
+     "coverage": {
+      "Q1": [
+       "SOR-2026-08-P191-S198",
+       "SOR-2026-08-P184-S194",
+       "SOR-2026-08-P187-S194"
+      ],
+      "Q2": [
+       "SOR-2026-08-P156-S183",
+       "SOR-2026-08-P184-S194"
+      ],
+      "Q3": [
+       "SOR-2026-08-P184-S194",
+       "SOR-2026-08-P187-S194"
+      ],
+      "Q4": [
+       "SOR-2026-08-P184-S194",
+       "SOR-2026-08-P149-S177"
+      ],
+      "Q5": [
+       "SOR-2026-08-P184-S194",
+       "SOR-2026-08-P168-S188"
+      ]
+     },
+     "uncovered_sub_ids": [],
+     "dedup_dropped": [
+      {
+       "passage_id": "SOR-2026-08-P187-S194",
+       "duplicate_of": "SOR-2026-08-P184-S194",
+       "rule": "similitud",
+       "sub_id": "Q3"
+      }
+     ],
+     "subquery_errors": {}
+    },
+    "dig": {
+     "failed_checks": [
+      "DIG-00_JSON",
+      "DIG-00_TRUNCADO"
+     ],
+     "answerability": null
+    },
+    "v4": {
+     "mode": "LLM",
+     "removed": 0,
+     "summary_rebuilt": null
+    },
+    "reassembly": null,
+    "verifier": null,
+    "llm_meta": {
+     "primary_provider": "Gemini",
+     "primary_model": null,
+     "successful_provider": "Gemini",
+     "successful_model": "gemini-flash-latest",
+     "fallback_triggered": false,
+     "errors": {},
+     "attempts": null,
+     "calls": [
+      {
+       "tier": "gemini_free",
+       "provider": "Gemini",
+       "model": "gemini-flash-latest",
+       "secs": 28.91,
+       "finish_reason": "MAX_TOKENS",
+       "truncated": true,
+       "thoughts_tokens": 2205
+      },
+      {
+       "tier": "gemini_free",
+       "provider": "Gemini",
+       "model": "gemini-flash-latest",
+       "secs": 26.78,
+       "finish_reason": "MAX_TOKENS",
+       "truncated": true,
+       "thoughts_tokens": 2482
+      }
+     ],
+     "analytical_routing": null
+    },
+    "v4_removed": []
+   }
+  }
+ ]
+}

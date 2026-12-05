@@ -23,6 +23,6 @@ Orden aprobado por el Product Owner (2026-12-04): M1 → M2 → M3 → M4 → M0
 - [x] **M8.** Dimensiones de decisión (control del combate y gradación) en la descomposición, y nodo correlativo por remisión del grafo. Recuperación de K5 y K1 confirmada en vivo.
 - [x] **Modelos vigentes y espera ante 503.** `src/llm_provider.py`, `src/ada_assistant.py`.
 - [x] **Enrutador de proveedores en 3 niveles.** `src/llm_provider.py`, `src/ada_assistant.py`, `src/usage_tracker.py`; solo mocks.
-- [ ] **Re-verificación final K1 y K5 con Gemini.** Requisito para el merge a `main`. El 402 está resuelto (clave nueva). Ahora la bloquea la latencia de `gemini-flash-latest`: supera los 35 s en el verificador y el análisis.
+- [x] **Re-verificación final K1 y K5 con Gemini (2026-12-05).** Ambas dan SUCCESS. Se resolvió con `LLM_MAX_OUTPUT_TOKENS=8192` y `LLM_TIMEOUT_GEMINI_SECS=60` en `docker-compose.yml`.
 - [ ] **M6 (propuesta).** Recuperación de la regla de shido por salir del área de combate (K2 Q1, falla en A y en B).
 - [ ] **Deuda pendiente.** Tabla fija de figuras `f1.3.x` → pasajes `P038` en `rre_engine.py` (~l.1570). Lista de palabras clave en español para detectar el idioma en `_translate_to_technical_english`.

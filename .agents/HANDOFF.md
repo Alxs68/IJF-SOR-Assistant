@@ -162,3 +162,13 @@
   - `GROQ_MODEL` por defecto se mantiene en `openai/gpt-oss-120b`: el código y sus pruebas marcan `llama-3.3-70b-versatile` como retirado. Se puede fijar en `.env` si se quiere.
   - **Todo listo, a la espera solo de la prueba final en vivo de K1 y K5** cuando se active la cuota de pago (`GEMINI_API_KEY_PAID` en `.env`).
 
+
+## 2026-12-05: verificación final en vivo de K1 y K5 (autorizada)
+
+- **`docker-compose.yml`:** `LLM_MAX_OUTPUT_TOKENS: "8192"` (auditoría del 2026-12-02; antes la síntesis seguía en 4096 porque nunca se fijó) y `LLM_TIMEOUT_GEMINI_SECS: "60"`. Sin cambios en `src/`.
+- **En vivo, clave de Gemini recargada, nivel `gemini_free`:**
+  - **K1:** SUCCESS.
+  - **K5:** con 4096 se truncó; con 8192 y 35 s agotó el plazo; con 8192 y 60 s, **SUCCESS** (56 s, 22.085 tokens, DIG sin fallos y 5 subconsultas RESPALDADAS).
+  - Detalle en `.agents/ab_report_m0.md`.
+- **Estado:** rama lista para el merge a `main`, pendiente de la aprobación expresa del Product Owner y de la revisión del `git diff` por QA.
+- **Al desplegar en Oracle Cloud:** las dos variables van en `docker-compose.yml`, que tiene prioridad sobre `env_file`. Si el `.env` de producción las define, deben coincidir (8192 y 60).

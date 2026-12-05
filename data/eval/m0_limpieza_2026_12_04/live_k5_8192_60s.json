@@ -1,0 +1,385 @@
+{
+ "flags": {
+  "RRE_ENABLE_SCOPE_PREFERENCE": "0",
+  "RRE_CHANNEL_CHAMPIONS": "1",
+  "DIG_NUMBER_NORMALIZATION": "v2",
+  "DIG_V3": "1",
+  "DIG_11_SUBORDINATE": "1",
+  "DIG06_REFS": "1",
+  "LLM_JSON_MODE": "1",
+  "LLM_JSON_SCHEMA": "1",
+  "ADA_UNIFIED_ANSWER": "1",
+  "ADA_TRANSLATE_ANY_LANG": "1",
+  "RRE_DENSE_BACKEND": "auto",
+  "RRE_UNIT_RETRIEVAL": "0",
+  "ADA_VERIFICATION_V4": "1",
+  "LLM_PROVIDER": "Gemini"
+ },
+ "rows": [
+  {
+   "id": "K5",
+   "query": "Un judoka aplica una luxación de codo estando de pie y proyecta al oponente, ¿está permitido? ¿qué sanción corresponde? ¿cuenta la proyección como puntuación?",
+   "B": {
+    "status": "SUCCESS",
+    "mode": "Síntesis Analítica IA (Gemini / gemini-flash-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+    "seconds": 55.6,
+    "provider": "Gemini",
+    "model": "gemini-flash-latest",
+    "token_usage": {
+     "prompt_tokens": 14822,
+     "completion_tokens": 7263,
+     "total_tokens": 22085,
+     "translation_tokens": {
+      "prompt_tokens": 654,
+      "completion_tokens": 639,
+      "total_tokens": 1293,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "analysis_tokens": {
+      "prompt_tokens": 8573,
+      "completion_tokens": 2674,
+      "total_tokens": 13005,
+      "thoughts_tokens": 1758,
+      "cached_tokens": 0
+     },
+     "by_model": {
+      "gemini-flash-latest": {
+       "prompt_tokens": 9227,
+       "completion_tokens": 3313
+      },
+      "gemini-3.8-flash": {
+       "prompt_tokens": 5595,
+       "completion_tokens": 3950
+      }
+     },
+     "verification_tokens": {
+      "prompt_tokens": 5595,
+      "completion_tokens": 3950,
+      "total_tokens": 9545,
+      "model": "gemini-3.8-flash"
+     }
+    },
+    "decomposition": {
+     "source": "llm",
+     "is_compound": true,
+     "search_query_en": "Is it permitted to apply an armlock kansetsu-waza while standing in tachi-waza and throw the opponent, what penalty corresponds, and does the throw count as a score?",
+     "sub_queries": [
+      {
+       "id": "Q1",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "aplica una luxación de codo estando de pie y proyecta al oponente, ¿está permitido?",
+       "question_es": "¿Está permitido aplicar una luxación de codo estando de pie y proyectar al oponente?",
+       "technical_en": "Is it permitted to apply an armlock kansetsu-waza while standing in tachi-waza and throw the opponent?"
+      },
+      {
+       "id": "Q2",
+       "kind": "implicit",
+       "depends_on": "Q1",
+       "source_span": "",
+       "question_es": "¿Cuál es el control del combate del árbitro cuando se aplica una luxación de codo estando de pie y se proyecta al oponente?",
+       "technical_en": "What is the referee's control of the contest regarding continuation or stoppage when an armlock kansetsu-waza is applied from the standing position?"
+      },
+      {
+       "id": "Q3",
+       "kind": "implicit",
+       "depends_on": "Q1",
+       "source_span": "",
+       "question_es": "¿Cuáles son los criterios de gravedad y las circunstancias que determinan la sanción correspondiente por aplicar una luxación de codo desde pie?",
+       "technical_en": "What are the severity criteria and circumstances that determine the graduation of the penalty for applying an armlock kansetsu-waza from the standing position?"
+      },
+      {
+       "id": "Q4",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿qué sanción corresponde?",
+       "question_es": "¿Qué sanción corresponde por aplicar una luxación de codo estando de pie y proyectar al oponente?",
+       "technical_en": "What penalty corresponds to applying an armlock kansetsu-waza while standing and throwing the opponent?"
+      },
+      {
+       "id": "Q5",
+       "kind": "explicit",
+       "depends_on": "",
+       "source_span": "¿cuenta la proyección como puntuación?",
+       "question_es": "¿Cuenta la proyección como puntuación cuando se realiza aplicando simultáneamente una luxación de codo estando de pie?",
+       "technical_en": "Does the throw count as a score when it is executed while simultaneously applying an armlock kansetsu-waza from the standing position?"
+      }
+     ],
+     "dropped": [],
+     "fallback_reason": null
+    },
+    "response_kind": "COMPLETA",
+    "summary": "No está permitido proyectar aplicando simultáneamente una luxación de codo en tachi-waza, y dicha acción no otorga ninguna puntuación técnica al atacante. La sanción aplicable es condicional: corresponde shido si la técnica presenta un menor riesgo de lesión y uke mantiene la posibilidad de escapar [SOR-2026-08-P187-S194](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=187), o hansoku-make directo si conlleva un mayor riesgo de lesión y uke carece de posibilidad de escape, otorgando la victoria al oponente por ippon [SOR-2026-08-P191-S198](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=191). Ante esta acción el árbitro debe intervenir deteniendo el combate con «Mate!» [SOR-2026-08-P161-S184](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=161).",
+    "sub_answers": [
+     {
+      "id": "Q1",
+      "verdict": "NO",
+      "answer": "No está permitido; ejecutar o intentar kansetsu-waza en tachi-waza, incluso combinándolo con una técnica de proyección, es una infracción prohibida según [SOR-2026-08-P161-S184], [SOR-2026-08-P187-S194] y [SOR-2026-08-P191-S198]."
+     },
+     {
+      "id": "Q2",
+      "verdict": "CONDICIONAL",
+      "answer": "El árbitro debe anunciar «Mate!» de inmediato para detener la acción según [SOR-2026-08-P161-S184], y si valora hansoku-make, debe consultar previamente con el IJF Head Referee Director(s) o IJF Referee Supervisor(s) conforme a [SOR-2026-08-P191-S198]."
+     },
+     {
+      "id": "Q3",
+      "verdict": "CONDICIONAL",
+      "answer": "La gravedad se determina por el nivel de riesgo de lesión y la posibilidad de escape de uke: menor riesgo y escape posible conllevan shido ([SOR-2026-08-P187-S194]), mientras que mayor riesgo y ninguna posibilidad de escape conllevan hansoku-make ([SOR-2026-08-P191-S198])."
+     },
+     {
+      "id": "Q4",
+      "verdict": "CONDICIONAL",
+      "answer": "Corresponde shido si se ejecuta con menor riesgo de lesión y uke puede escapar conforme a [SOR-2026-08-P187-S194], o hansoku-make directo si se ejecuta con mayor riesgo de lesión y uke no tiene opción de escapar según [SOR-2026-08-P191-S198]."
+     },
+     {
+      "id": "Q5",
+      "verdict": "NO",
+      "answer": "La proyección no produce puntuación técnica a favor de tori; el combate se interrumpe con «Mate!» sancionando a tori con shido ([SOR-2026-08-P161-S184], [SOR-2026-08-P187-S194]) o descalificación por hansoku-make con victoria de uke por ippon ([SOR-2026-08-P191-S198])."
+     }
+    ],
+    "subquery_coverage": {
+     "Q1": {
+      "verdict": "NO",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P161-S184",
+       "SOR-2026-08-P187-S194",
+       "SOR-2026-08-P191-S198"
+      ],
+      "removed_sentences": 0
+     },
+     "Q2": {
+      "verdict": "CONDICIONAL",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P161-S184",
+       "SOR-2026-08-P191-S198"
+      ],
+      "removed_sentences": 0
+     },
+     "Q3": {
+      "verdict": "CONDICIONAL",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P187-S194",
+       "SOR-2026-08-P191-S198"
+      ],
+      "removed_sentences": 0
+     },
+     "Q4": {
+      "verdict": "CONDICIONAL",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P187-S194",
+       "SOR-2026-08-P191-S198"
+      ],
+      "removed_sentences": 0
+     },
+     "Q5": {
+      "verdict": "NO",
+      "status": "RESPALDADA",
+      "reason": null,
+      "cited_passages": [
+       "SOR-2026-08-P161-S184",
+       "SOR-2026-08-P187-S194",
+       "SOR-2026-08-P191-S198"
+      ],
+      "removed_sentences": 0
+     }
+    },
+    "conditions_and_exceptions": "Prohibiciones y condiciones del SOR 2026: 1. Está terminantemente prohibido aplicar kansetsu-waza en tachi-waza [SOR-2026-08-P161-S184](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=161). 2. Kansetsu-waza únicamente está permitido sobre la articulación del codo [SOR-2026-08-P191-S198](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=191). 3. Condición para shido: aplicar kansetsu-waza en tachi-waza con técnica de proyección con «a lower risk of injury, where uke has the possibility to escape» realizado con una o dos manos sobre un brazo [SOR-2026-08-P187-S194](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=187). 4. Condición para hansoku-make: aplicar kansetsu-waza en tachi-waza con técnica de proyección con «a higher risk of injury, where uke has no possibility to escape» con una o dos manos sobre un brazo [SOR-2026-08-P191-S198](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=191). 5. Restricción procesal: antes de otorgar hansoku-make, el árbitro central debe consultar con los Directores de Arbitraje o Supervisores IJF [SOR-2026-08-P191-S198](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=191).",
+    "normative_basis": "Regla general de detención y sanción por luxación de pie: Article 11 Application of Mate, apartado g [SOR-2026-08-P161-S184](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=161), pág. 161. Regla especial para luxación en tachi-waza con proyección de bajo riesgo: Article 18.1.2 Shido for an Illegal Move, punto 29 [SOR-2026-08-P187-S194](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=187), pág. 187. Regla especial para luxación en tachi-waza con proyección de alto riesgo: Article 18.2.2 Hansoku-make for Acts against the Spirit of Judo, punto 5.a [SOR-2026-08-P191-S198](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=191), pág. 191, en remisión con el procedimiento general de hansoku-make de Article 18.2 [SOR-2026-08-P191-S198](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=191), pág. 191.",
+    "limitations": "Ninguna",
+    "citations": [
+     "SOR-2026-08-P187-S194",
+     "SOR-2026-08-P191-S198",
+     "SOR-2026-08-P161-S184"
+    ],
+    "evidence": [
+     {
+      "passage_id": "SOR-2026-08-P191-S198",
+      "article_id": "Article 18.2.2",
+      "page": 191,
+      "matched_sub_ids": [
+       "Q1",
+       "Q4",
+       "Q5"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P161-S184",
+      "article_id": "Article 11",
+      "page": 161,
+      "matched_sub_ids": [
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P149-S177",
+      "article_id": "Article 4",
+      "page": 149,
+      "matched_sub_ids": [
+       "Q3"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P184-S194",
+      "article_id": "Article 18.1.2",
+      "page": 184,
+      "matched_sub_ids": [
+       "Q3",
+       "Q4"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P168-S188",
+      "article_id": "Article 15",
+      "page": 168,
+      "matched_sub_ids": [
+       "Q5"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P159-S183",
+      "article_id": "GENERAL",
+      "page": 159,
+      "matched_sub_ids": [
+       "Q2"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P187-S194",
+      "article_id": "Article 18.1.2",
+      "page": 187,
+      "matched_sub_ids": [
+       "Q1",
+       "Q4",
+       "Q5"
+      ]
+     },
+     {
+      "passage_id": "SOR-2026-08-P155-S183",
+      "article_id": "GENERAL",
+      "page": 155,
+      "matched_sub_ids": []
+     }
+    ],
+    "related": [
+     "SOR-2026-08-P178-S194"
+    ],
+    "multi_event": {
+     "mode": "balanced_budget",
+     "sub_ids": [
+      "Q1",
+      "Q2",
+      "Q3",
+      "Q4",
+      "Q5"
+     ],
+     "budget": {
+      "n_subqueries": 5,
+      "per_sub_k": 2,
+      "total": 10,
+      "hard_cap": 12,
+      "workers": 3
+     },
+     "coverage": {
+      "Q1": [
+       "SOR-2026-08-P191-S198",
+       "SOR-2026-08-P187-S194"
+      ],
+      "Q2": [
+       "SOR-2026-08-P161-S184",
+       "SOR-2026-08-P159-S183"
+      ],
+      "Q3": [
+       "SOR-2026-08-P149-S177",
+       "SOR-2026-08-P184-S194"
+      ],
+      "Q4": [
+       "SOR-2026-08-P191-S198",
+       "SOR-2026-08-P184-S194",
+       "SOR-2026-08-P187-S194"
+      ],
+      "Q5": [
+       "SOR-2026-08-P191-S198",
+       "SOR-2026-08-P168-S188",
+       "SOR-2026-08-P187-S194"
+      ]
+     },
+     "uncovered_sub_ids": [],
+     "dedup_dropped": [
+      {
+       "passage_id": "SOR-2026-08-P187-S194",
+       "duplicate_of": "SOR-2026-08-P184-S194",
+       "rule": "similitud",
+       "sub_id": "Q1"
+      }
+     ],
+     "subquery_errors": {}
+    },
+    "dig": {
+     "failed_checks": [],
+     "answerability": null
+    },
+    "v4": {
+     "mode": "LLM",
+     "removed": 0,
+     "summary_rebuilt": null
+    },
+    "reassembly": null,
+    "verifier": {
+     "model": "gemini-3.8-flash",
+     "usage": {
+      "prompt_tokens": 5595,
+      "completion_tokens": 993,
+      "total_tokens": 9545,
+      "thoughts_tokens": 2957,
+      "cached_tokens": 0,
+      "finish_reason": "STOP",
+      "truncated": false,
+      "attempts": [
+       {
+        "max_output_tokens": 8192,
+        "finish_reason": "STOP",
+        "tier": "gemini_free"
+       }
+      ],
+      "tier": "gemini_free",
+      "provider": "Gemini"
+     },
+     "secs": 23.85,
+     "parsed": true,
+     "complete": true
+    },
+    "llm_meta": {
+     "primary_provider": "Gemini",
+     "primary_model": null,
+     "successful_provider": "Gemini",
+     "successful_model": "gemini-flash-latest",
+     "fallback_triggered": false,
+     "errors": {},
+     "attempts": null,
+     "calls": [
+      {
+       "tier": "gemini_free",
+       "provider": "Gemini",
+       "model": "gemini-flash-latest",
+       "secs": 28.14,
+       "finish_reason": "STOP",
+       "truncated": false,
+       "thoughts_tokens": 1758
+      }
+     ],
+     "analytical_routing": null
+    },
+    "v4_removed": []
+   }
+  }
+ ]
+}
