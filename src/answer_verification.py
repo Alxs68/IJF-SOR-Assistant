@@ -25,6 +25,16 @@ Respaldo de nivel 2-3 (M9c, support_passages): los padres de la Guia Explicativa
   literales ('doctrine_quotes') se validan como las del SOR y respaldan frases ante el verificador; sus palabras y
   cifras no cuentan como huella SHADOW (DIG-08). El SOR sigue siendo obligatorio: sin cita SOR pertinente no hay
   respuesta ('sin_cita_pertinente').
+Marcas [AUX-n] (M10c): cada pasaje de nivel 2-3 entregado lleva su marca (aux_ref). Una marca del texto solo se
+  conserva si su pasaje tiene una cita literal valida en 'doctrine_quotes' (aux_ref o passage_id); si no, se retira
+  la marca y, si era la unica fuente de la frase, la frase (como los identificadores SOR sin cita). 'citations'
+  solo admite identificadores SOR. El verificador recibe, por frase, las fuentes que cita (SOR o [AUX-n]) y la juzga
+  contra ellas.
+Escenarios (M10c, query_shape CONTRAST/CONDITIONAL): cada 'scenarios[i].verdict' pasa por las mismas capas; un
+  escenario sin respaldo (sin cita SOR pertinente ni marca AUX valida) declara que no hay regulacion expresa
+  (NO_EXPRESS_REGULATION) y queda sin citas; una rama de la consulta sin escenario se anade asi. Con 2+ escenarios
+  el resumen no puede afirmar una sola rama: se retiran sus frases que nombran solo una parte de las ramas y se
+  antepone una entrada neutral que las nombra todas. El SOR sigue siendo obligatorio ('sin_cita_pertinente').
 Puntuacion residual (M9c): al final se normalizan los signos que dejan las reparaciones de citas (",,." -> ".",
   "regido por y." -> "regido.").
 Subconsultas (M3, sub_queries con 2+ ids): cada 'sub_answers[i].answer' pasa por las MISMAS capas (1b, 1c, 2) contra
@@ -43,6 +53,7 @@ import json
 import os
 import re
 import time
+import unicodedata
 
 import decision_integrity as D
 
@@ -80,6 +91,17 @@ _NEGATION = re.compile(r"\b(?:no|nunca|jam[aá]s|ni|prohibid[oa]s?|not|never|can
 _ABSOLUTE_YES = re.compile(r"(?:^|[\s¿¡(«\"])(?:sí|siempre|est[aá]\s+permitid[oa]|se\s+permite|es\s+v[aá]lid[oa]|"
                            r"yes|always|is\s+(?:allowed|permitted|valid))\b", re.IGNORECASE)
 MAX_EXCEPTIONS = 6
+SCEN_PREFIX = "scenarios."           # campo virtual del veredicto de cada escenario durante la verificacion
+AUX_MARK = re.compile(r"\bAUX-(\d+)\b")
+NO_EXPRESS_REGULATION = {
+    "es": "Los documentos oficiales recuperados no contienen una regulación expresa para este supuesto.",
+    "en": "The official documents retrieved contain no express regulation for this case.",
+}
+NEUTRAL_SCENARIOS_LEAD = {
+    "es": "La respuesta depende del supuesto: {branches}. Ver el análisis por escenarios.",
+    "en": "The answer depends on the case: {branches}. See the analysis by scenario.",
+}
+SCENARIO_LABEL_MATCH = 0.6           # fraccion de palabras de una rama que deben aparecer para darla por nombrada
 # M9c: niveles de autoridad del manifiesto aceptados como respaldo literal no decisorio (SOR = nivel 1).
 SUPPORT_AUTHORITY_LEVELS = (2, 3)
 # M9c: puntuacion residual tras retirar identificadores (",,." / ", ;." / "por y.").
@@ -134,9 +156,16 @@ def support_map(support_passages):
     return out
 
 
+def aux_refs(support):
+    """{marca AUX-n: passage_id} de los pasajes de apoyo entregados con marca (M10c)."""
+    return {str(p["aux_ref"]).upper(): pid for pid, p in (support or {}).items() if p.get("aux_ref")}
+
+
 def _support_quotes(obj, support, gate, rec):
     """Citas literales de pasajes de nivel 2-3 ('doctrine_quotes', o mal colocadas en 'evidence_quotes'): las
-    validas se conservan (ampliadas como las del SOR); las demas se retiran y se registran."""
+    validas se conservan (ampliadas como las del SOR); las demas se retiran y se registran. M10c: la cita puede
+    identificar su pasaje por la marca 'aux_ref' (AUX-n)."""
+    refs = aux_refs(support)
     raw = [q for q in obj.get("doctrine_quotes") or [] if isinstance(q, dict)]
     raw += [q for q in obj.get("evidence_quotes") or [] if isinstance(q, dict) and q.get("passage_id") in support]
     if isinstance(obj.get("evidence_quotes"), list):
@@ -144,7 +173,7 @@ def _support_quotes(obj, support, gate, rec):
                                   if not (isinstance(q, dict) and q.get("passage_id") in support)]
     kept, seen = [], set()
     for q in raw:
-        pid = q.get("passage_id") or q.get("chunk_id")
+        pid = q.get("passage_id") or q.get("chunk_id") or refs.get(str(q.get("aux_ref") or "").strip("[] ").upper())
         passage = support.get(pid)
         if passage is None:
             rec.setdefault("doctrine_quotes_removed", []).append({"passage_id": pid, "reason": "no_entregado"})
@@ -157,11 +186,116 @@ def _support_quotes(obj, support, gate, rec):
             rec.setdefault("doctrine_quotes_removed", []).append({"passage_id": pid, "reason": "no_literal"})
             continue
         seen.add(key)
-        kept.append({"passage_id": pid, "quote": text, "supports": q.get("supports") or "",
-                     "authority_level": passage.get("authority_level"), "doc_id": passage.get("doc_id")})
+        kept.append({"passage_id": pid, "aux_ref": passage.get("aux_ref"), "quote": text,
+                     "supports": q.get("supports") or "", "authority_level": passage.get("authority_level"),
+                     "doc_id": passage.get("doc_id")})
     obj["doctrine_quotes"] = kept
     rec["doctrine_quotes"] = kept
     return kept
+def _marks(text):
+    return {f"AUX-{n}" for n in AUX_MARK.findall(str(text or ""))}
+
+
+def _strip_marks(text, marks):
+    """Quita las marcas AUX-n de 'marks' (limite de palabra: AUX-1 no toca AUX-10) y limpia corchetes vacios."""
+    out = AUX_MARK.sub(lambda m: "" if f"AUX-{m.group(1)}" in marks else m.group(0), str(text or ""))
+    return _strip_ids(out, ())
+
+
+def _validate_aux_marks(obj, fields, valid_marks, rec):
+    """M10c: marcas [AUX-n] sin cita literal valida -> se retiran; la frase que solo se apoyaba en ellas, tambien.
+    'citations' (nivel superior) solo admite identificadores SOR."""
+    for field in fields:
+        units = _units(obj.get(field))
+        if not units:
+            continue
+        kept = []
+        for u in units:
+            bad = _marks(u) - valid_marks
+            if bad and not (D.SOR_ID.search(u) or (_marks(u) & valid_marks)):
+                rec["removed"].append({"field": field, "sentence": u, "layer": "1b",
+                                       "reason": f"marca sin cita literal valida {sorted(bad)}"})
+                continue
+            kept.append(_strip_marks(u, bad) if bad else u)
+        obj[field] = " ".join(kept).strip()
+    if isinstance(obj.get("citations"), list):
+        obj["citations"] = [c for c in obj["citations"] if not _marks(json.dumps(c, ensure_ascii=False))]
+
+
+def _sources_of(text, valid_marks):
+    return sorted(set(D.SOR_ID.findall(str(text or "")))) + sorted(_marks(text) & valid_marks)
+
+
+def _content_words(text):
+    folded = "".join(c for c in unicodedata.normalize("NFKD", str(text or "").lower()) if not unicodedata.combining(c))
+    return set(re.findall(r"[a-z0-9][a-z0-9\-]{2,}", folded))
+
+
+def _names_branch(text, branch):
+    words = _content_words(branch)
+    return bool(words) and len(words & _content_words(text)) >= max(1, SCENARIO_LABEL_MATCH * len(words))
+
+
+def _scenarios_in(obj):
+    """Escenarios del modelo normalizados: [{'label', 'condition', 'verdict', 'citations'}]."""
+    out = []
+    for sc in obj.get("scenarios") or []:
+        if not isinstance(sc, dict):
+            continue
+        cits = sc.get("citations") if isinstance(sc.get("citations"), list) else []
+        out.append({"label": str(sc.get("label") or "").strip(), "condition": str(sc.get("condition") or "").strip(),
+                    "verdict": str(sc.get("verdict") or "").strip(),
+                    "citations": [str(c).strip("[] ") for c in cits if str(c).strip()]})
+    return out
+
+
+def _finalize_scenarios(obj, scenarios, shape, pertinent_pids, valid_marks, lang):
+    """M10c: veredicto verificado de cada escenario; sin respaldo -> NO_EXPRESS_REGULATION y sin citas. Las ramas de la
+    consulta sin escenario se anaden igual (ninguna rama se omite). Devuelve la cobertura por escenario."""
+    final, coverage = [], []
+    for i, sc in enumerate(scenarios):
+        verdict = str(obj.pop(SCEN_PREFIX + str(i), "") or "").strip()
+        cits = [c for c in sc["citations"] if (D.SOR_ID.fullmatch(c) and c in pertinent_pids) or c.upper() in valid_marks]
+        cits += [c for c in _sources_of(verdict, valid_marks) if c in pertinent_pids or c in valid_marks]
+        cits = list(dict.fromkeys(cits))
+        supported = bool(verdict) and not _placeholder(verdict) and bool(cits)
+        status = "RESPALDADO" if supported else "SIN_REGULACION_EXPRESA"
+        if not supported:
+            verdict, cits = NO_EXPRESS_REGULATION[lang], []
+        final.append(dict(sc, verdict=verdict, citations=cits, status=status))
+        coverage.append({"label": sc["label"], "status": status})
+    for branch in (shape or {}).get("branches") or []:
+        if not any(_names_branch(f"{sc['label']} {sc['condition']}", branch) for sc in final):
+            final.append({"label": branch, "condition": branch, "verdict": NO_EXPRESS_REGULATION[lang],
+                          "citations": [], "status": "SIN_REGULACION_EXPRESA", "added": True})
+            coverage.append({"label": branch, "status": "SIN_REGULACION_EXPRESA", "added": True})
+    obj["scenarios"] = final
+    return coverage
+
+
+def _scenario_summary_coherence(obj, lang, removed):
+    """M10c: con 2+ escenarios el resumen no afirma una sola rama. Se retiran las frases que nombran solo una parte de
+    las ramas y, si el resumen no las nombra todas, se antepone una entrada neutral que las nombra todas."""
+    labels = [sc["label"] for sc in obj.get("scenarios") or [] if sc.get("label")]
+    if len(labels) < 2:
+        return False
+    kept = []
+    for u in _units(obj.get("summary")):
+        named = [lb for lb in labels if _names_branch(u, lb)]
+        if named and len(named) < len(labels):
+            removed.append({"field": "summary", "sentence": u, "layer": "coherencia",
+                            "reason": f"afirma una parte de las ramas {named}"})
+            continue
+        kept.append(u)
+    summary = " ".join(kept).strip()
+    if all(_names_branch(summary, lb) for lb in labels):
+        obj["summary"] = summary
+        return False
+    lead = NEUTRAL_SCENARIOS_LEAD[lang].format(branches="; ".join(f"«{lb}»" for lb in labels))
+    obj["summary"] = f"{lead} {summary}".strip()
+    return True
+
+
 DEFAULT_VERIFIER_MODEL = "gemini-flash-latest"
 # Nombre del documento con su edicion ("SOR 2026", "Sport and Organisation Rules 2026"): es una referencia, no una
 # cifra afirmada (igual que los identificadores de cita).
@@ -526,34 +660,47 @@ def _finalize_sub_answers(obj, subs, sub_ids, pertinent_pids, removed, lang, sum
 SUPPORT_NOTE = (" Passages whose header says OFFICIAL IJF GUIDE (authority level 2) or COMPLEMENTARY IJF REGULATION"
                 " (authority level 3) are official IJF documents: they also count as support for a sentence, but they"
                 " never override an SOR passage.")
+SOURCE_NOTE = (" When a sentence lists the sources it cites (SOR identifiers or AUX-n tags, shown in the passage"
+               " headers), judge it against THOSE passages: a fact found only in a passage it does not cite is"
+               " unsupported.")
 
 
 def _passage_header(pid, p):
     level = p.get("authority_level")
+    tag = f" {p['aux_ref']}" if p.get("aux_ref") else ""
     if level == 2:
-        return f"<<{pid}>> OFFICIAL IJF GUIDE (authority level 2)"
+        return f"<<{pid}>>{tag} OFFICIAL IJF GUIDE (authority level 2)"
     if level == 3:
-        return f"<<{pid}>> COMPLEMENTARY IJF REGULATION (authority level 3)"
+        return f"<<{pid}>>{tag} COMPLEMENTARY IJF REGULATION (authority level 3)"
     return f"<<{pid}>>"
+
+
+def _sentence_line(i, sentence):
+    cites = sentence.get("sources") or []
+    return f"[{i + 1}] " + (f"(cites: {', '.join(cites)}) " if cites else "") + sentence["text"]
 
 
 def build_prompt(question, passages, quotes, exceptions, sentences):
     support = any(p.get("authority_level") in SUPPORT_AUTHORITY_LEVELS for p in passages.values())
+    by_source = any(s.get("sources") for s in sentences)
     return PROMPT.format(
         question=question,
-        support_note=SUPPORT_NOTE if support else "",
+        support_note=(SUPPORT_NOTE if support else "") + (SOURCE_NOTE if by_source else ""),
         passages="\n\n".join(f"{_passage_header(pid, p)}\n{_ptext(p)}" for pid, p in passages.items()),
         quotes="\n".join(f"[{i + 1}] {q['quote']}" for i, q in enumerate(quotes)) or "(none)",
         exceptions="\n".join(f"[{i + 1}] {e['sentence']}" for i, e in enumerate(exceptions)) or "(none)",
-        sentences="\n".join(f"[{i + 1}] {s['text']}" for i, s in enumerate(sentences)) or "(none)")
+        sentences="\n".join(_sentence_line(i, s) for i, s in enumerate(sentences)) or "(none)")
 
 
 def verify(answer, query, search_query_en, evidence, related, gate, llm_call=None,
-           supplementary_texts=(), instruction_text="", sub_queries=None, support_passages=()):
+           supplementary_texts=(), instruction_text="", sub_queries=None, support_passages=(), query_shape=None):
     """Verifica y corrige 'answer' (JSON del contrato). Devuelve (respuesta_json, registro).
 
     support_passages (M9c): pasajes de nivel 2-3 entregados al modelo ({passage_id|chunk_id, authority_level,
     text_original}); respaldo literal no decisorio (ver el docstring del modulo).
+
+    query_shape (M10c): forma de la consulta (query_decomposition.query_shape); CONTRAST/CONDITIONAL verifica
+    'scenarios' (ver el docstring del modulo).
 
     sub_queries (M3): subconsultas de la descomposicion ([{'id', 'question_es', ...}]); con 2 o mas, cada
     'sub_answers' se verifica por separado (ver el docstring del modulo).
@@ -583,9 +730,18 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
         for sid in sub_ids:
             obj[SUB_PREFIX + sid] = subs[sid]["answer"]
         fields = FIELDS + tuple(SUB_PREFIX + sid for sid in sub_ids)
+    scen_mode = bool(query_shape and query_shape.get("type") not in (None, "SIMPLE"))
+    scenarios = _scenarios_in(obj) if scen_mode else []
+    for i, sc in enumerate(scenarios):
+        # Veredicto de cada escenario como campo virtual (mismas capas); sus citas SOR viajan en el texto para 1b.
+        obj[SCEN_PREFIX + str(i)] = " ".join([sc["verdict"]] + [f"[{c}]" for c in sc["citations"]
+                                                               if D.SOR_ID.fullmatch(c) or _marks(c)]).strip()
+    fields = fields + tuple(SCEN_PREFIX + str(i) for i in range(len(scenarios)))
     delivered = {p.get("passage_id"): p for p in [*evidence, *related] if p.get("passage_id")}
     support = support_map(support_passages)
     support_quotes = _support_quotes(obj, support, gate, rec) if support or obj.get("doctrine_quotes") else []
+    valid_marks = {str(q["aux_ref"]).upper() for q in support_quotes if q.get("aux_ref")}
+    _validate_aux_marks(obj, fields, valid_marks, rec)
     gate_related = [*related, *support.values()]   # DIG-08: el texto oficial de nivel 2-3 no es huella SHADOW
     negative = str(obj.get("answerability", "")).strip().upper() == "EVIDENCIA_INSUFICIENTE"
     rec["negative"] = negative
@@ -628,7 +784,8 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
         rec["references"] = reference_shadow(obj)
 
     # ---- Capa 2: verificador LLM --------------------------------------------------------------------------------
-    sentences = [{"field": f, "text": u} for f in fields for u in _units(obj.get(f))]
+    sentences = [{"field": f, "text": u, "sources": _sources_of(u, valid_marks)} for f in fields
+                 for u in _units(obj.get(f))]
     exceptions = _exception_candidates(quotes, delivered, gate) if quotes else []
     passages = {pid: delivered[pid] for pid in dict.fromkeys(q["passage_id"] for q in quotes)}
     passages.update({pid: support[pid] for pid in dict.fromkeys(q["passage_id"] for q in support_quotes)})
@@ -684,6 +841,12 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
     _strip_pruned_fields(obj, fields, rec)
     _tidy_fields(obj, fields, rec)
     remaining_ids = set(D.SOR_ID.findall(json.dumps({k: obj.get(k) for k in fields}, ensure_ascii=False)))
+    if scen_mode:
+        lang = _lang(query)
+        rec["scenario_coverage"] = _finalize_scenarios(obj, scenarios, query_shape, {q["passage_id"] for q in quotes},
+                                                       valid_marks, lang)
+        rec["summary_neutral_lead"] = _scenario_summary_coherence(obj, lang, rec["removed"])
+        remaining_ids |= {c for sc in obj["scenarios"] for c in sc["citations"] if D.SOR_ID.fullmatch(c)}
     supported_subs = []
     if sub_mode:
         lang = _lang(query)

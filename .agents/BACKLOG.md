@@ -50,7 +50,22 @@ Orden aprobado por el Product Owner (2026-12-04): M1 → M2 → M3 → M4 → M0
   - BM25 sobre la unión de la consulta técnica EN, la original ES y la proyección `domain_lexicon`. El canal denso recibe variantes conceptuales EN (lemas canónicos del dominio). La original ES y las conceptuales solo ordenan el estrato complementario; el SOR conserva la técnica EN más la proyección.
   - `parent_child.auxiliary` lleva `stratum`, `role`, `matched_variants`, `admission` y `aux_ref` (AUX-n, renumerado en multievento).
   - R@5 DEV 0.790 (sin cambio). 34 de 62 consultas respondibles reciben complementario.
-- [ ] **M10c: forma de la consulta y escenarios.** En CONTRAST/CONDITIONAL con `branches: [A, B]`, una rama sin respaldo en ningún estrato dice expresamente que los documentos oficiales no contienen regulación expresa para ese caso. El resumen queda neutral, la rama no se omite y no se fuerza ninguna cita.
+- [x] **M10c (2026-12-07): forma de la consulta, escenarios y V4 con `aux_ref`** (rama `refactor/m10c-escenarios-aux`).
+  - `query_decomposition.query_shape()` detecta SIMPLE, CONTRAST y CONDITIONAL con conectores ES/EN universales (diferenciar X de Y, diferencia entre, comparar, vs, whether…or, ¿X o Y?, cuándo…y cuándo, si…si no, si X y si Y), sin vocabulario de judo.
+  - ADA:
+    - bloques auxiliares `[AUX-n]` con su rol (DOCTRINA_INTERPRETATIVA / REGLAMENTO_COMPLEMENTARIO);
+    - regla 11 unificada (COMPLEMENTO + AUX + jerarquía), que absorbe la antigua 15;
+    - `doctrine_quotes` por `aux_ref`;
+    - regla 18 y `scenarios` obligatorio en CONTRAST/CONDITIONAL con V4;
+    - esquema JSON ampliado (`analysis_schema`).
+  - V4:
+    - las marcas `[AUX-n]` sin cita literal se retiran, igual que los ids SOR;
+    - `citations` solo admite SOR;
+    - el verificador recibe las fuentes que cita cada frase;
+    - escenarios verificados uno a uno; una rama sin respaldo o sin escenario queda como «no contienen una regulación expresa»;
+    - el resumen no puede afirmar una sola rama (antepone una entrada neutral);
+    - se mantiene `sin_cita_pertinente`.
+  - Corrige un hueco de M9c: con `LLM_JSON_SCHEMA=1` (producción), Gemini descartaba `doctrine_quotes` porque no estaba en el esquema.
 - [ ] **M10d (Antigravity).** Presentación de escenarios y roles en la UI.
 - [x] **H5 (2026-12-05).** Limpieza de conectores colgantes tras la poda y coherencia del resumen con los veredictos NO/SIN_RESPALDO (`answer_verification.py`).
 - [ ] **Deuda pendiente.** Tabla fija de figuras `f1.3.x` → pasajes `P038` en `rre_engine.py` (~l.1570). Lista de palabras clave en español para detectar el idioma en `_translate_to_technical_english`.

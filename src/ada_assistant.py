@@ -33,6 +33,7 @@ from llm_provider import (MultiProviderLLMManager, is_truncated as _is_truncated
                           paid_fallback_max_passages as _paid_fallback_max_passages,
                           QUERY_DECOMPOSITION_SCHEMA as _QUERY_DECOMPOSITION_SCHEMA,
                           ANALYSIS_SUB_ANSWERS_SCHEMA as _ANALYSIS_SUB_ANSWERS_SCHEMA,
+                          ANALYSIS_RESPONSE_SCHEMA as _ANALYSIS_RESPONSE_SCHEMA,
                           SUB_ANSWER_VERDICTS as _SUB_ANSWER_VERDICTS)
 import query_decomposition as _qd
 # F4a: presupuesto y plazos PROPIOS del verificador V4 (su veredicto JSON juzga cada frase; un veredicto cortado deja
@@ -81,10 +82,47 @@ AUX_AUTHORITY_LABEL = {
     2: "DOCTRINA INTERPRETATIVA OFICIAL, nivel 2",
     3: "REGLAMENTO COMPLEMENTARIO IJF, nivel 3",
 }
+AUX_ROLE_FALLBACK = {2: "DOCTRINA_INTERPRETATIVA", 3: "REGLAMENTO_COMPLEMENTARIO"}
 DOCTRINE_QUOTES_KEY_TEXT = (
-    '  "doctrine_quotes": [{"chunk_id": "identificador del bloque de nivel 2-3, ej: EXPLANATORY_GUIDE::P0012", '
+    '  "doctrine_quotes": [{"aux_ref": "marca del bloque complementario citado, ej: AUX-1", '
     '"quote": "fragmento LITERAL copiado de ese bloque (mínimo 6 palabras)", "supports": "interpretación respaldada"}],\n'
 )
+# M10c: consultas CONTRAST/CONDITIONAL (query_decomposition.query_shape) -> un escenario por rama.
+SCENARIOS_KEY_TEXT = (
+    '  "scenarios": [{"label": "rama de la consulta", "condition": "supuesto de hecho que la define", '
+    '"verdict": "conclusión para esa rama, o la declaración de que no hay regulación expresa", '
+    '"citations": ["SOR-2026-08-Pxxx-Sxxx o AUX-n que la respaldan; lista vacía si no hay"]}],\n'
+)
+_DOCTRINE_QUOTE_ITEM = {"type": "OBJECT",
+                        "properties": {"aux_ref": {"type": "STRING"}, "quote": {"type": "STRING"},
+                                       "supports": {"type": "STRING"}},
+                        "required": ["aux_ref", "quote", "supports"],
+                        "propertyOrdering": ["aux_ref", "quote", "supports"]}
+_SCENARIO_ITEM = {"type": "OBJECT",
+                  "properties": {"label": {"type": "STRING"}, "condition": {"type": "STRING"},
+                                 "verdict": {"type": "STRING"},
+                                 "citations": {"type": "ARRAY", "items": {"type": "STRING"}}},
+                  "required": ["label", "condition", "verdict", "citations"],
+                  "propertyOrdering": ["label", "condition", "verdict", "citations"]}
+
+
+def analysis_schema(prompt, base):
+    """Esquema estructurado (LLM_JSON_SCHEMA=1) del analisis: el base del proveedor mas las claves que el prompt pide
+    (doctrine_quotes con bloques [AUX-n]; scenarios obligatorio en consultas CONTRAST/CONDITIONAL). Sin ellas, Gemini
+    descartaria esas claves de la respuesta."""
+    extra = {}
+    if DOCTRINE_QUOTES_KEY_TEXT in prompt:
+        extra["doctrine_quotes"] = {"type": "ARRAY", "items": _DOCTRINE_QUOTE_ITEM}
+    if SCENARIOS_KEY_TEXT in prompt:
+        extra["scenarios"] = {"type": "ARRAY", "items": _SCENARIO_ITEM}
+    if not extra:
+        return base
+    base = base if isinstance(base, dict) else _ANALYSIS_RESPONSE_SCHEMA
+    order = list(base.get("propertyOrdering") or [])
+    pos = order.index("evidence_quotes") + 1 if "evidence_quotes" in order else len(order)
+    return dict(base, properties=dict(base["properties"], **extra),
+                required=list(base.get("required") or []) + (["scenarios"] if "scenarios" in extra else []),
+                propertyOrdering=order[:pos] + list(extra) + order[pos:])
 
 
 def _lexicon_terms(japanese_keys=(), sanction_keys=(), english_markers=()):
@@ -157,36 +195,63 @@ def auxiliary_context(retrieval_res, limit=AUX_MAX_ITEMS):
             text = text[:AUX_MAX_CHARS].rsplit("\n", 1)[0] or text[:AUX_MAX_CHARS]
         doc_id = ctx.get("doc_id") or ""
         out.append({"passage_id": ctx["chunk_id"], "doc_id": doc_id, "authority_level": level,
+                    "role": ctx.get("role") or AUX_ROLE_FALLBACK[level],
                     "document_title": titles.get(doc_id, doc_id), "heading": ctx.get("heading") or "",
                     "pages": list(ctx.get("pages") or []), "has_diagram": bool(ctx.get("has_diagram")),
                     "text_original": text})
     out.sort(key=lambda a: a["authority_level"])   # estable: conserva el orden del RRE dentro de cada nivel
-    return out[:limit]
+    out = out[:limit]
+    for n, a in enumerate(out, 1):   # M10c: marca del bloque en el prompt y en V4, en el orden entregado
+        a["aux_ref"] = f"AUX-{n}"
+    return out
 
 
 def auxiliary_prompt_block(items):
-    """Bloque del prompt con el contexto auxiliar, etiquetado por nivel de autoridad."""
+    """Bloque del prompt con el contexto auxiliar: cada pasaje con su marca [AUX-n], su rol y su nivel."""
     blocks = []
     for a in items:
         pages = ", ".join(str(p) for p in a.get("pages") or []) or "?"
-        blocks.append(f"[{a['passage_id']}] {a['document_title']} — {a['heading']} (pág. {pages}; "
-                      f"{AUX_AUTHORITY_LABEL[a['authority_level']]}):\n{a['text_original']}")
+        blocks.append(f"[{a['aux_ref']}] {a['role']} — {a['document_title']} — {a['heading']} (pág. {pages}; "
+                      f"{AUX_AUTHORITY_LABEL[a['authority_level']]}; fuente {a['passage_id']}):\n{a['text_original']}")
     return "\n\n· · ·\n\n".join(blocks)
 
 
-def arbitral_guidelines(topics, has_auxiliary):
-    """Directrices estructurales de sintesis arbitral (M9c). Cada una se activa solo si la consulta trata su tema;
-    ninguna sustituye a la evidencia: las cifras y condiciones se citan literalmente de los pasajes entregados."""
-    rules = []
+def complementary_sources_rule(has_auxiliary):
+    """Regla 11 (M10c, unifica las antiguas 11 y 15): fuentes no decisorias por marca y rol."""
+    rule = ("11. Fuentes Complementarias No Decisorias (por marca y rol): el SOR 2026-08 (NORMA_PRIMARIA, nivel 1) es "
+            "la norma base y la ÚNICA fuente decisoria; solo sus identificadores van en 'citations' y en "
+            "'normative_basis'. (a) Los bloques [COMPLEMENTO-n] son material informativo: solo aclaran terminología o "
+            "contexto de aplicación, no se citan y no fundamentan ninguna conclusión. ")
     if has_auxiliary:
-        rules.append(
-            "15. Jerarquía Normativa Multifuente: el SOR 2026-08 (nivel 1) es la norma base y la ÚNICA fuente decisoria "
-            "y citable en 'citations'. Los bloques de DOCTRINA INTERPRETATIVA OFICIAL (nivel 2, Guía Explicativa de la "
-            "Comisión de Arbitraje IJF) aclaran cómo se aplica el SOR en el tatami: úsalos como interpretación oficial, "
-            "menciónalos como «Guía Explicativa IJF, pág. N» y respalda cada interpretación con su cita literal en "
-            "'doctrine_quotes'. Los REGLAMENTOS COMPLEMENTARIOS (nivel 3) solo rigen en su ámbito propio. Ningún nivel "
-            "inferior crea, amplía ni contradice una regla del SOR: si discrepan, prevalece el SOR y lo indicas en "
-            "'limitations'. No escribas identificadores de nivel 2-3 entre corchetes en el texto ni en 'citations'.\n")
+        rule += ("(b) Los bloques [AUX-n] son documentos oficiales IJF no decisorios: DOCTRINA_INTERPRETATIVA (nivel 2, "
+                 "Guía Explicativa) aclara cómo se aplica el SOR en el tatami; REGLAMENTO_COMPLEMENTARIO (nivel 3) solo "
+                 "rige en su ámbito propio. Puedes mencionar un bloque en el texto con su marca exacta ([AUX-1], "
+                 "[AUX-2]...) SOLO si copias su respaldo LITERAL en 'doctrine_quotes' con esa misma marca en 'aux_ref'; "
+                 "una marca sin cita literal se retira. ")
+    return rule + ("Ninguna fuente complementaria crea, amplía ni contradice una regla del SOR: si discrepan, prevalece "
+                   "el SOR y lo indicas en 'limitations'. Toda conclusión se apoya en pasajes SOR citados.\n")
+
+
+NO_EXPRESS_REGULATION = _v4.NO_EXPRESS_REGULATION   # una sola definicion: V4 la aplica a las ramas sin respaldo
+
+
+def scenarios_prompt(shape):
+    """Regla 18 (M10c): analisis por escenarios para consultas CONTRAST/CONDITIONAL (solo estructura, sin casos)."""
+    branches = " | ".join(f"«{b}»" for b in shape.get("branches") or [])
+    return ("18. Análisis por Escenarios (consulta " + shape["type"] + "; ramas: " + branches + "): devuelve "
+            "'scenarios' con UNA entrada por cada rama, en el mismo orden, sin omitir ninguna: 'label' (la rama), "
+            "'condition' (supuesto de hecho que la define), 'verdict' (conclusión para esa rama) y 'citations' (los "
+            "identificadores SOR o marcas [AUX-n] que la respaldan). El 'summary' empieza de forma NEUTRAL: nombra "
+            "todas las ramas y no favorece ninguna como conclusión única. Si una rama no tiene respaldo en ningún "
+            "pasaje entregado (SOR ni [AUX-n]), su 'verdict' declara expresamente: «" + NO_EXPRESS_REGULATION["es"] +
+            "» y su 'citations' queda vacía; no fuerces citas ni omitas la rama.\n")
+
+
+def arbitral_guidelines(topics):
+    """Directrices estructurales de sintesis arbitral (M9c). Cada una se activa solo si la consulta trata su tema;
+    ninguna sustituye a la evidencia: las cifras y condiciones se citan literalmente de los pasajes entregados. La
+    jerarquia multifuente (antigua 15) va unificada en la regla 11 (complementary_sources_rule, M10c)."""
+    rules = []
     if topics.get("scoring") and topics.get("penalty"):
         rules.append(
             "16. Principio de Ventaja Unilateral (falta leve previa y acción que continúa): dejar correr la acción tras "
@@ -493,7 +558,7 @@ class ArbitrationDecisionAssistant:
             # evalua despues la respuesta igual que siempre; esto no relaja ningun control.
             # M3: con subconsultas en el prompt, esquema con 'sub_answers' obligatorio y contrato que exige el 100 %.
             sub_ids = expected_sub_ids(prompt)
-            schema = _ANALYSIS_SUB_ANSWERS_SCHEMA if sub_ids else True
+            schema = analysis_schema(prompt, _ANALYSIS_SUB_ANSWERS_SCHEMA if sub_ids else True)
             text, meta = self._invoke_llm(prompt, json_mode=True, json_schema=schema, **route)
             problems = contract_problems(text, sub_ids) if text else ["sin_texto"]
             attempts = [{"provider": (meta or {}).get("successful_provider"), "problems": problems,
@@ -1241,6 +1306,7 @@ class ArbitrationDecisionAssistant:
         aux_items = auxiliary_context(retrieval_res)
         aux_context = auxiliary_prompt_block(aux_items)
         synthesis_topics = query_topics(situation_query, search_query_en)
+        shape = _qd.query_shape(situation_query)   # M10c: CONTRAST/CONDITIONAL -> un escenario por rama
 
         full_context = "\n\n---\n\n".join(context_blocks)
 
@@ -1258,6 +1324,8 @@ class ArbitrationDecisionAssistant:
         )
         if answer_sub_queries:
             T = dict(T, summary=SUB_SUMMARY_TEXT)
+        # M10c: escenarios por rama solo con V4 (que los verifica uno a uno y garantiza que ninguna rama se omite).
+        scenario_mode = shape["type"] != "SIMPLE" and unified and _v4.enabled()
         prompt = (
             "Eres el Asistente de Decisión Arbitral (ADA) oficial de la Federación Internacional de Judo (IJF).\n"
             f"Edición normativa aplicable: {self.config['version_label']} (14 de agosto de 2026).\n\n"
@@ -1287,6 +1355,7 @@ class ArbitrationDecisionAssistant:
             f"{T['answerability']}"
             '  "evidence_quotes": [{"passage_id": "SOR-2026-08-Pxxx-Sxxx", "quote": "fragmento LITERAL copiado del pasaje SOR certificado que respalda una afirmación (mínimo 6 palabras)", "supports": "afirmación respaldada"}],\n'
             f"{DOCTRINE_QUOTES_KEY_TEXT if aux_context else ''}"
+            f"{SCENARIOS_KEY_TEXT if scenario_mode else ''}"
             '  "evidence_conflicts": ["Contradicciones detectadas entre pasajes certificados; lista vacía si no hay"]\n'
             "}\n\n"
             "POLÍTICA TRANSVERSAL DE RAZONAMIENTO REGLAMENTARIO:\n"
@@ -1307,10 +1376,11 @@ class ArbitrationDecisionAssistant:
             "   - Reglas Generales y Reglas Especiales: Si los pasajes certificados contienen una regla general y otra especial (por categoría de edad, rol tori/uke u otra circunstancia), expón cada una con su propia cita y su ámbito de aplicación, sin equipararlas ni extender una al ámbito de la otra.\n"
             "   - Fidelidad Textual: No agregues condiciones geométricas, temporales, de observación ni consecuencias que el texto certificado no establezca. Si los pasajes no resuelven la consulta, aplica la política 9.\n"
             "   - Diagramas y Cuadros: Si la consulta refiere a una plantilla de diagrama/cuadro (págs. 213-230), explica las reglas sustantivas de sorteo aplicables e indica que la geometría espacial debe consultarse en el PDF oficial.\n"
-            "11. Contexto Complementario No Decisorio: Los bloques [COMPLEMENTO-n] solo pueden aclarar terminología o contexto de aplicación. No son norma: no fundamentan la conclusión, no se incluyen en 'citations' ni en 'normative_basis' y no se presentan como fuente de una regla. Toda conclusión debe apoyarse en pasajes SOR primarios citados por su identificador. Si un complemento contradice o excede el texto SOR, prevalece el SOR.\n"
+            f"{complementary_sources_rule(bool(aux_context))}"
             f"{T['rule13']}"
             f"{self._rigor_rule()}"
-            f"{arbitral_guidelines(synthesis_topics, bool(aux_context))}"
+            f"{arbitral_guidelines(synthesis_topics)}"
+            + (scenarios_prompt(shape) if scenario_mode else "")
             + (self._multi_event_methodology_prompt() if multi_event_active else "")
             + (sub_answers_prompt(answer_sub_queries) if answer_sub_queries else "")
             + "12. Language Policy: Detect the language of the user query and requested output language. "
@@ -1382,8 +1452,9 @@ class ArbitrationDecisionAssistant:
             # M9c: contexto auxiliar entregado al modelo (sin texto) y, con V4, si quedo respaldado por cita literal.
             verified = {q.get("passage_id") for q in ((dig or {}).get("verification") or {}).get("doctrine_quotes") or []
                         if isinstance(q, dict)}
-            return [dict({k: a[k] for k in ("passage_id", "doc_id", "authority_level", "document_title", "heading",
-                                             "pages", "has_diagram")}, quoted=a["passage_id"] in verified)
+            return [dict({k: a[k] for k in ("passage_id", "aux_ref", "role", "doc_id", "authority_level",
+                                             "document_title", "heading", "pages", "has_diagram")},
+                         quoted=a["passage_id"] in verified)
                     for a in aux_items]
 
         def _unified_abstention(reason_text, dig):
@@ -1481,7 +1552,8 @@ class ArbitrationDecisionAssistant:
                 llm_answer, decision_integrity = _v4.verify(
                     llm_answer, situation_query, search_query_en, evidence, related, self._decision_integrity_gate(),
                     llm_call=self._call_verifier, supplementary_texts=supp_texts, instruction_text=extra.get("instruction_text", ""),
-                    sub_queries=answer_sub_queries or None, support_passages=aux_items)
+                    sub_queries=answer_sub_queries or None, support_passages=aux_items,
+                    query_shape=shape if scenario_mode else None)
                 _vrec = decision_integrity["verification"]
                 _add_usage(query_token_usage, "verification_tokens", (_vrec.get("verifier") or {}).get("usage"),
                            (_vrec.get("verifier") or {}).get("model"))
@@ -1746,6 +1818,13 @@ class ArbitrationDecisionAssistant:
                 structured_dict["sub_answers"] = _final["sub_answers"]
                 if _final.get("response_kind"):
                     structured_dict["response_kind"] = _final["response_kind"]
+        if scenario_mode:
+            # M10c: escenarios por rama verificados por V4 (una entrada por rama; la rama sin respaldo lo declara).
+            _final = _parse_answer(llm_answer) or {}
+            if ((decision_integrity or {}).get("verification") or {}).get("scenario_coverage") is not None \
+                    and isinstance(_final.get("scenarios"), list):
+                structured_dict["scenarios"] = _final["scenarios"]
+        structured_dict["query_shape"] = shape
         return {
             "status": "SUCCESS",
             "query": situation_query,

@@ -202,7 +202,9 @@ def test_auxiliary_prompt_block_labels_authority_and_uses_its_own_separator():
     items = A.auxiliary_context({"status": "OK", "parent_child": {"auxiliary": [
         _aux("EXPLANATORY_GUIDE::P0016", 2, heading="Waza-ari score"), _aux("DISCIPLINARY_CODE::P0003", 3)]}})
     block = A.auxiliary_prompt_block(items)
-    assert "[EXPLANATORY_GUIDE::P0016]" in block and "DOCTRINA INTERPRETATIVA OFICIAL, nivel 2" in block
+    # M10c: cada bloque lleva su marca [AUX-n] y su rol; el identificador del padre queda como fuente.
+    assert "[AUX-1] DOCTRINA_INTERPRETATIVA" in block and "fuente EXPLANATORY_GUIDE::P0016" in block
+    assert "[AUX-2] REGLAMENTO_COMPLEMENTARIO" in block and "DOCTRINA INTERPRETATIVA OFICIAL, nivel 2" in block
     assert "REGLAMENTO COMPLEMENTARIO IJF, nivel 3" in block
     assert "\n\n---\n\n" not in block      # el separador de pasajes SOR mide el prompt compactado de pago
 
@@ -219,10 +221,14 @@ def test_query_topics_come_from_the_domain_lexicon(query, scoring, penalty):
 
 
 def test_arbitral_guidelines_activate_by_topic_and_carry_no_query_conclusions():
-    assert A.arbitral_guidelines({"scoring": False, "penalty": False}, False) == ""
-    hierarchy = A.arbitral_guidelines({"scoring": False, "penalty": True}, True)
-    assert hierarchy.startswith("15. Jerarquía Normativa Multifuente") and "16." not in hierarchy
-    full = A.arbitral_guidelines({"scoring": True, "penalty": True}, True)
+    assert A.arbitral_guidelines({"scoring": False, "penalty": False}) == ""
+    assert A.arbitral_guidelines({"scoring": False, "penalty": True}) == ""
+    # M10c: la jerarquia multifuente (antigua 15) va unificada en la regla 11, con marcas [AUX-n] y roles.
+    hierarchy = A.complementary_sources_rule(True)
+    assert hierarchy.startswith("11. Fuentes Complementarias No Decisorias") and "[AUX-1]" in hierarchy
+    assert "DOCTRINA_INTERPRETATIVA" in hierarchy and "REGLAMENTO_COMPLEMENTARIO" in hierarchy
+    assert "[AUX-" not in A.complementary_sources_rule(False) and "[COMPLEMENTO-n]" in A.complementary_sources_rule(False)
+    full = A.arbitral_guidelines({"scoring": True, "penalty": True})
     assert "16. Principio de Ventaja Unilateral" in full and "secuencia viciada" in full and "'Mate!'" in full
     assert "17. Integridad del Sistema de Puntuación" in full and "acumulación" in full
     # AUD-01: la politica del prompt no lleva conclusiones por consulta (cifras, articulos ni terminos de Q03-Q13).
@@ -246,9 +252,9 @@ def test_ada_delivers_guide_context_and_synthesis_guidelines(ada, monkeypatch):
         "corresponden?", top_k=5)
     assert stub.analysis_prompts, res.get("status")
     prompt = stub.analysis_prompts[0]
-    assert "CONTEXTO DOCUMENTAL OFICIAL AUXILIAR" in prompt and "[EXPLANATORY_GUIDE::" in prompt
+    assert "CONTEXTO DOCUMENTAL OFICIAL AUXILIAR" in prompt and "[AUX-1] DOCTRINA_INTERPRETATIVA" in prompt
     assert '"doctrine_quotes"' in prompt
-    for rule in ("15. Jerarquía Normativa Multifuente", "16. Principio de Ventaja Unilateral",
+    for rule in ("11. Fuentes Complementarias No Decisorias", "16. Principio de Ventaja Unilateral",
                  "17. Integridad del Sistema de Puntuación"):
         assert rule in prompt
     aux = res.get("auxiliary_context") or []

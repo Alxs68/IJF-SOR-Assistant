@@ -26,6 +26,13 @@ Validacion (sin listas de temas ni diccionarios):
     las magnitudes tecnicas (segundos, metros, grados, kilos...) SI se admiten aunque la consulta no las tenga;
   - implicit sin depends_on valido -> se descarta;
   - tope ADA_DECOMP_MAX_SUBQUERIES (7 por defecto; 2..8): primero las explicitas.
+
+Forma de la consulta (M10c, query_shape; sin modelo y sin vocabulario del dominio): conectores linguisticos
+universales ES/EN.
+  - CONTRAST: «diferenciar/distinguir X de Y», «diferencia entre X y Y», «comparar X con Y», «X vs Y»,
+    «whether X or Y», pregunta alternativa «¿X o Y?»;
+  - CONDITIONAL: «cuando X y cuando Y», «si X ... si no / de lo contrario», «si X y si Y», «if X ... otherwise»;
+  - SIMPLE: ninguno de los anteriores. branches: las ramas literales (2) que la sintesis trata como escenarios.
 """
 
 from __future__ import annotations
@@ -265,6 +272,83 @@ def structural_fallback(query: str, search_query_en: str, max_n: Optional[int] =
                  "technical_en": (search_query_en or "").strip()}]
     return {"source": "structural", "search_query_en": (search_query_en or q).strip(),
             "is_compound": len(subs) > 1, "sub_queries": subs, "dropped": []}
+
+
+# ---------------------------------------------------------------------------- M10c: forma de la consulta
+SHAPES = ("SIMPLE", "CONTRAST", "CONDITIONAL")
+_BRANCH_MAX_WORDS = 14
+_END = r"(?=\s*(?:[?.!;]|$))"
+# (tipo, conector, patron sobre el texto en minusculas y sin tildes). Grupos a y b: las dos ramas.
+_SHAPE_PATTERNS = [
+    ("CONTRAST", "diferencia entre", re.compile(
+        r"\b(?:diferencias?|distincion|differences?|distinction)\s+(?:hay\s+|existe\s+|is\s+there\s+)?"
+        r"(?:entre|between)\s+(?P<a>.+?)\s+(?:y|e|and)\s+(?P<b>.+?)" + _END)),
+    ("CONTRAST", "distinguir entre", re.compile(
+        r"\b(?:diferenciar|distinguir|differentiate|distinguish)\s+(?:entre|between)\s+(?P<a>.+?)\s+(?:y|e|and)\s+"
+        r"(?P<b>.+?)" + _END)),
+    ("CONTRAST", "diferenciar X de Y", re.compile(
+        r"\b(?:diferenciar|distinguir|differentiate|distinguish|se\s+diferencia|se\s+distingue)\s+"
+        r"(?P<a>.+?)\s+(?:de|del|from)\s+(?P<b>.+?)" + _END)),
+    ("CONTRAST", "comparar", re.compile(
+        r"\b(?:comparar|compara|compare)\s+(?P<a>.+?)\s+(?:y|e|con|and|with|to)\s+(?P<b>.+?)" + _END)),
+    ("CONTRAST", "vs", re.compile(r"(?P<a>[^?.!;:,¿]+?)\s+(?:vs\.?|versus)\s+(?P<b>.+?)" + _END)),
+    ("CONTRAST", "whether X or Y", re.compile(r"\bwhether\s+(?P<a>.+?)\s+or\s+(?!not\b)(?P<b>.+?)" + _END)),
+    ("CONDITIONAL", "cuando X y cuando Y", re.compile(
+        r"\b(?:cuando|when)\s+(?P<a>.+?)\s*,?\s+(?:y|o|e|and|or)\s+(?:cuando|when)\s+(?P<b>.+?)" + _END)),
+    ("CONDITIONAL", "si X y si Y", re.compile(
+        r"\b(?:si|if)\s+(?P<a>.+?)\s*,?\s+(?:y|o|e|and|or)\s+(?:si|if)\s+(?!no\b|not\b)(?P<b>.+?)" + _END)),
+    ("CONDITIONAL", "si X ... si no", re.compile(
+        r"\b(?:si|if)\s+(?P<a>[^,;?¿]+?)\s*[,;?].*?\b(?:si\s+no|de\s+lo\s+contrario|en\s+caso\s+contrario|if\s+not|"
+        r"otherwise|or\s+else)\b")),
+]
+# Pregunta alternativa «¿X o Y?» (no «o no»): la rama A son las ultimas palabras antes de «o», tantas como la rama B.
+_ALTERNATIVE_Q = re.compile(r"(?:^|[¿.!;]\s*)(?P<q>[^¿?.!;]+?)\s+(?:o|u|or)\s+(?!no\b|not\b)(?P<b>[^¿?.!;]+?)\s*\?")
+_NEGATION = {"es": "no", "en": "not"}
+_BRANCH_STRIP = " \t\r\n¿?¡!.,;:«»\"'"
+
+
+def _fold_same_length(text: str) -> str:
+    """Minusculas sin tildes conservando la longitud (las posiciones valen para el texto original)."""
+    out = []
+    for ch in str(text or ""):
+        base = "".join(c for c in unicodedata.normalize("NFKD", ch.lower()) if not unicodedata.combining(c))
+        out.append(base if len(base) == 1 else ch)
+    return "".join(out)
+
+
+def _branch(text: str) -> str:
+    return re.sub(r"\s+", " ", str(text or "")).strip(_BRANCH_STRIP)
+
+
+def _valid_branches(a: str, b: str) -> bool:
+    return (all(len(_SUBSTANTIVE_WORD_RE.findall(x)) >= 1 and len(x.split()) <= _BRANCH_MAX_WORDS for x in (a, b))
+            and _norm(a) != _norm(b))
+
+
+def query_shape(query: str) -> Dict[str, Any]:
+    """Forma de la consulta: {'type': SIMPLE|CONTRAST|CONDITIONAL, 'branches': [rama, ...], 'connector': ...}.
+    Solo conectores linguisticos (ver el docstring del modulo); las ramas son fragmentos literales de la consulta."""
+    original = re.sub(r"\s+", " ", str(query or "")).strip()
+    folded = _fold_same_length(original)
+    for shape, connector, pattern in _SHAPE_PATTERNS:
+        m = pattern.search(folded)
+        if not m:
+            continue
+        a = _branch(original[m.start("a"):m.end("a")])
+        if "b" in pattern.groupindex:
+            b = _branch(original[m.start("b"):m.end("b")])
+        else:   # «si X ... si no»: la segunda rama es la negacion de la primera
+            b = f"{_NEGATION['en' if folded[m.start():].startswith('if') else 'es']} ({a})"
+        if _valid_branches(a, b):
+            return {"type": shape, "branches": [a, b], "connector": connector}
+    m = _ALTERNATIVE_Q.search(folded)
+    if m:
+        b = _branch(original[m.start("b"):m.end("b")])
+        head = _branch(original[m.start("q"):m.end("q")]).split()
+        a = " ".join(head[-max(1, len(b.split())):])
+        if _valid_branches(a, b):
+            return {"type": "CONTRAST", "branches": [a, b], "connector": "X o Y"}
+    return {"type": "SIMPLE", "branches": [], "connector": ""}
 
 
 def retrieval_lists(decomposition: Optional[Dict[str, Any]]) -> tuple[list, list]:

@@ -314,3 +314,26 @@
   - α = 0.70 y mínimo 0.50 dan 34 de 62 consultas respondibles con complementario; en fuera de dominio queda 1 de 50 candidatos (heel hook IBJJF, 0.504), y «VAR no futebol» queda en 0.
 - **Siguiente:** M10c (forma de consulta y ramas sin respaldo con aviso expreso). ADA aún no muestra `aux_ref` en el prompt.
 - **Tests:** `tests/test_m10a_stratified_retrieval.py` (17, incluido R@5 DEV ≥ 0.790).
+
+## 2026-12-07: M10c, escenarios por rama y V4 con marcas `[AUX-n]` (rama `refactor/m10c-escenarios-aux`, 0 llamadas a API)
+
+- **`src/query_decomposition.py`:** `query_shape(query)` devuelve `{type, branches, connector}`. Es determinista, solo con conectores lingüísticos ES/EN; las ramas son fragmentos literales («si X … si no» genera la rama «no (X)»).
+- **`src/ada_assistant.py`:**
+  - `auxiliary_context` asigna `aux_ref` AUX-1..n en el orden entregado y `role` (del RRE M10a; de respaldo, según el nivel);
+  - `auxiliary_prompt_block` muestra `[AUX-n] ROL — título — encabezado (pág.; nivel; fuente chunk_id)`;
+  - `complementary_sources_rule()` es la nueva regla 11 (COMPLEMENTO-n informativo, AUX-n citable en el texto solo con cita literal en `doctrine_quotes.aux_ref`, prevalencia del SOR). `arbitral_guidelines(topics)` ya no lleva la 15;
+  - `scenarios_prompt(shape)` (regla 18) y `SCENARIOS_KEY_TEXT` solo con V4 y forma no SIMPLE;
+  - `analysis_schema()` añade al esquema de Gemini `doctrine_quotes` y `scenarios` (obligatorio);
+  - el resultado expone `structured_answer.scenarios` (si V4 los verificó) y `query_shape`.
+- **`src/answer_verification.py`:**
+  - `aux_refs()`; `_support_quotes` acepta `aux_ref`;
+  - `_validate_aux_marks` retira las marcas sin cita y las frases que solo se apoyaban en ellas, y deja `citations` solo con SOR;
+  - `_sentence_line` añade «(cites: …)» y `SOURCE_NOTE`; la cabecera de cada pasaje de apoyo lleva su marca AUX;
+  - `verify(..., query_shape)`: veredictos de escenario como campos virtuales (`scenarios.i`); `_finalize_scenarios` (NO_EXPRESS_REGULATION, ramas añadidas); `_scenario_summary_coherence`, con un umbral de nombrado de rama del 0.6 sobre palabras de contenido sin tildes;
+  - registro: `scenario_coverage`, `summary_neutral_lead`.
+- **Tests:**
+  - nuevo `tests/test_m10c_scenarios_and_aux_verification.py` (32);
+  - `tests/test_m9c_arbitral_reasoning.py` se ajusta al nuevo contrato (marca `[AUX-n]`, regla 11 unificada).
+- **Pendiente:**
+  - la UI (M10d, Antigravity) debe pintar `scenarios` y las marcas `[AUX-n]` (`auxiliary_context[].aux_ref`);
+  - DEV real con LLM no medido (0 tokens).
