@@ -1225,7 +1225,8 @@ st.markdown("""
         padding: 0.45rem 0.8rem;
         margin-bottom: 0.45rem;
     }
-    .sub-answer .verdict-tag { font-weight: 700; margin-right: 0.35rem; }
+    .sub-answer .verdict-tag { font-weight: 700; }
+    .sub-answer .verdict-sep { opacity: 0.7; }
     .sub-answer.verdict-si { border-left-color: #10B981; }
     .sub-answer.verdict-no { border-left-color: #EF4444; }
     .sub-answer.verdict-condicional { border-left-color: #F59E0B; }
@@ -1586,13 +1587,27 @@ LOCAL_PDF_PATH = os.path.join(
     "data", "raw", "sor_2026_08_rebuild", "IJF_Sport_and_Organisation_Rules_2026_08_14.pdf"
 )
 
+def _active_pdf_doc() -> dict:
+    """Resuelve metadatos y ruta en disco del documento PDF activo en el visor."""
+    doc_id = st.session_state.get("pdf_doc_id") or _cr.PRIMARY_DOC_ID
+    entry = _cr.resolve_document_entry(doc_id)
+    path = entry.get("path") or ""
+    if not path or not os.path.exists(path):
+        path = LOCAL_PDF_PATH
+        if not entry.get("doc_id"):
+            entry["doc_id"] = _cr.PRIMARY_DOC_ID
+    entry["path"] = path
+    return entry
+
+
 @st.cache_data(max_entries=128)
-def get_pdf_page_base64(page_number: int) -> str:
-    """Extracts a single page from the local official SOR PDF and returns it as a base64 string."""
+def get_pdf_page_base64(page_number: int, pdf_path: str = LOCAL_PDF_PATH) -> str:
+    """Extracts a single page from the local PDF document and returns it as a base64 string."""
     try:
-        if not os.path.exists(LOCAL_PDF_PATH):
+        target_path = pdf_path or LOCAL_PDF_PATH
+        if not os.path.exists(target_path):
             return ""
-        reader = pypdf.PdfReader(LOCAL_PDF_PATH)
+        reader = pypdf.PdfReader(target_path)
         idx = max(0, min(len(reader.pages) - 1, page_number - 1))
         writer = pypdf.PdfWriter()
         writer.add_page(reader.pages[idx])
@@ -1615,19 +1630,20 @@ def _norm_search(s: str) -> str:
 
 
 @st.cache_data(show_spinner=False)
-def _pdf_page_texts() -> list:
+def _pdf_page_texts(pdf_path: str = LOCAL_PDF_PATH) -> list:
     try:
-        if not os.path.exists(LOCAL_PDF_PATH):
+        target_path = pdf_path or LOCAL_PDF_PATH
+        if not os.path.exists(target_path):
             return []
-        reader = pypdf.PdfReader(LOCAL_PDF_PATH)
+        reader = pypdf.PdfReader(target_path)
         return [_norm_search(p.extract_text() or "") for p in reader.pages]
     except Exception as e:
         print(f"Error extracting PDF text: {e}")
         return []
 
 
-def _pdf_page_count() -> int:
-    return len(_pdf_page_texts())
+def _pdf_page_count(pdf_path: str = LOCAL_PDF_PATH) -> int:
+    return len(_pdf_page_texts(pdf_path))
 
 
 USER_GUIDE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "guides",
@@ -1678,7 +1694,7 @@ def _pdf_search_submit():
     if len(nq) < 2:
         st.session_state.pdf_search_status = "short"
         return
-    texts = _pdf_page_texts()
+    texts = _pdf_page_texts(_active_pdf_doc()["path"])
     if not texts:
         st.session_state.pdf_search_status = "unavailable"
         return
@@ -1699,7 +1715,7 @@ def _pdf_search_step(delta: int):
 
 
 def _pdf_set_page(page: int):
-    total = _pdf_page_count() or 1
+    total = _pdf_page_count(_active_pdf_doc()["path"]) or 1
     new_page = max(1, min(total, int(page)))
     if new_page != st.session_state.get("pdf_page"):
         # Navegacion manual: se sale de la pagina de la norma citada (su etiqueta y su cita dejan de aplicar).
@@ -1745,7 +1761,7 @@ def _render_pdf_search_panel():
     elif status == "unavailable":
         st.warning(t("pdf_doc_search_unavailable", lang))
 
-    total = _pdf_page_count()
+    total = _pdf_page_count(_active_pdf_doc()["path"])
     if total:
         cur = max(1, min(total, int(st.session_state.pdf_page or 1)))
         st.session_state.pdf_page_input = cur
@@ -1789,6 +1805,10 @@ def render_pdf_viewer(pdf_url: str, initial_page: int = 1, search_quote: str = "
     badge_no_matches = t("pdf_badge_no_matches", lang).replace("'", "\\'")
     badge_matches_tpl = t("pdf_badge_matches", lang, matches="__N__").replace("'", "\\'")
     search_mode = "term" if search_mode == "term" else "quote"
+    open_tab_html = (
+        f'<a class="btn" href="{pdf_url}#page={initial_page}" target="_blank" rel="noopener noreferrer" '
+        f'style="text-decoration: none;" title="{open_tab_title}">{open_tab_btn}</a>'
+    ) if pdf_url else ""
     load_error_template = t("pdf_load_error", lang, url=pdf_url, num="'+pageNum+'").replace("'", "\\'")
 
     cur_theme = st.session_state.get("app_theme", "auto")
@@ -2037,7 +2057,7 @@ def render_pdf_viewer(pdf_url: str, initial_page: int = 1, search_quote: str = "
         <button class="btn btn-primary" id="search-btn">{highlight_btn}</button>
         <span id="highlight-badge">{badge_highlighted}</span>
         <div id="status-bar">
-          <a class="btn" href="{pdf_url}#page={initial_page}" target="_blank" rel="noopener noreferrer" style="text-decoration: none;" title="{open_tab_title}">{open_tab_btn}</a>
+          {open_tab_html}
         </div>
       </div>
       <div id="viewer-container">
@@ -2470,6 +2490,10 @@ if "active_index" not in st.session_state:
     st.session_state.active_index = -1
 if "query_to_run" not in st.session_state:
     st.session_state.query_to_run = None
+if "pdf_doc_id" not in st.session_state:
+    st.session_state.pdf_doc_id = _cr.PRIMARY_DOC_ID
+if "pdf_doc_title" not in st.session_state:
+    st.session_state.pdf_doc_title = ""
 if "pdf_page" not in st.session_state:
     st.session_state.pdf_page = 1
 if "pdf_quote" not in st.session_state:
@@ -2886,7 +2910,20 @@ if query_to_run:
         else:
             status.write(t("status_rre_degraded", lang, reason=getattr(engine.rre, 'degradation_reason', 'Model unavailable')))
 
-        res = engine.query(query_to_run, language=lang)
+        _captured_aux = []
+        _orig_analyze = getattr(getattr(engine, "ada", None), "analyze_situation", None)
+        if callable(_orig_analyze):
+            def _capture_ada_aux(*args, **kwargs):
+                ada_res = _orig_analyze(*args, **kwargs)
+                if isinstance(ada_res, dict) and ada_res.get("auxiliary_context"):
+                    _captured_aux[:] = ada_res.get("auxiliary_context") or []
+                return ada_res
+            engine.ada.analyze_situation = _capture_ada_aux
+        try:
+            res = engine.query(query_to_run, language=lang)
+        finally:
+            if callable(_orig_analyze):
+                engine.ada.analyze_situation = _orig_analyze
         retrieved_kuns = res.get('retrieved_kuns_data', [])
         if res.get("source_sha256_verified", False):
             status.write(t("status_sha_verified", lang))
@@ -2930,6 +2967,7 @@ if query_to_run:
             "rre_operating_mode": res.get("rre_operating_mode", getattr(engine.rre, "operating_mode", "UNKNOWN")),
             "degradation_reason": res.get("degradation_reason"),
             "source_sha256_verified": res.get("source_sha256_verified", False),
+            "auxiliary_context": res.get("auxiliary_context") or _captured_aux,
             "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
             "query_id": len(st.session_state.history) + 1
         })
@@ -3102,6 +3140,8 @@ def _render_evidence_card(ev_item, btn_key):
             btn_label = t("evidence_view_pdf_btn", lang, page=ev_item["page_number"])
             if st.button(f"🔍 {btn_label}", key=btn_key, use_container_width=True):
                 _pdf_reset_search(clear_input=True)
+                st.session_state.pdf_doc_id = "SOR_2026_08_14"
+                st.session_state.pdf_doc_title = ""
                 st.session_state.pdf_page = int(ev_item["page_number"])
                 if ev_item.get("exact_quote"):
                     st.session_state.pdf_quote = ev_item["exact_quote"]
@@ -3149,18 +3189,41 @@ def _render_detail(text, ctx):
 
 
 def _render_citation_pills(original_i, citations_list):
-    """Pildoras "📍 Art. X · Pág. N" bajo la respuesta: abren el visor PDF interno en la pagina y resaltan la cita."""
+    """Pildoras "📍 Art. X · Pág. N" y auxiliares bajo la respuesta: abren el visor PDF interno en la pagina."""
     if not _cr.enabled():
         return
     def _open_in_viewer(pill):
         _pdf_reset_search(clear_input=True)
+        st.session_state.pdf_doc_id = pill.get("doc_id") or _cr.PRIMARY_DOC_ID
+        st.session_state.pdf_doc_title = pill.get("doc") or ""
         st.session_state.pdf_page = int(pill["page"])
         st.session_state.pdf_quote = pill["quote"]
         st.session_state.pdf_article = pill["label"]
         st.session_state.pdf_visible = True
         st.rerun()
 
-    _cr.render_pills(st, _cr.build_citation_pills(citations_list, lang), f"ijf_cit_pills_{original_i}",
+    hist = st.session_state.get("history") or []
+    item = hist[original_i] if isinstance(original_i, int) and 0 <= original_i < len(hist) else {}
+    struct = item.get("structured_answer") if isinstance(item, dict) else None
+    cited_text = "\n".join(
+        str(x or "") for x in (
+            item.get("answer") if isinstance(item, dict) else "",
+            (struct or {}).get("summary", "") if isinstance(struct, dict) else "",
+            (struct or {}).get("normative_basis", "") if isinstance(struct, dict) else "",
+            (struct or {}).get("extended_analysis", "") if isinstance(struct, dict) else "",
+        ) if x
+    )
+    sor_pills = _cr.resolve_citation_pills(
+        citations_list,
+        trazabilidad=item.get("trazabilidad") if isinstance(item, dict) else None,
+        lang=lang,
+    )
+    aux_pills = _cr.build_auxiliary_pills(
+        item.get("auxiliary_context") if isinstance(item, dict) else None,
+        lang=lang,
+        cited_text=cited_text,
+    )
+    _cr.render_pills(st, [*sor_pills, *aux_pills], f"ijf_cit_pills_{original_i}",
                      t("citations_title_label", lang), _open_in_viewer)
 
 
@@ -3213,9 +3276,10 @@ def _render_answer_block(item, struct, clean_summary):
             st.markdown(f"##### {html.escape(_ap.compound_label('breakdown', lang))}")
             for _sa in _ap.sub_answers_view(struct, lang):
                 _sa_body = _rich_html(_sa["answer"], cite_ctx) if _sa["answer"] else ""
+                _sa_sep = '<span class="verdict-sep"> — </span>' if _sa_body else ""
                 st.markdown(
                     f'<div class="sub-answer {_sa["css"]}"><span class="verdict-tag">{_sa["icon"]} '
-                    f'{html.escape(_sa["id"])} · {html.escape(_sa["label"])}</span>{_sa_body}</div>',
+                    f'{html.escape(_sa["id"])} · {html.escape(_sa["label"])}</span>{_sa_sep}{_sa_body}</div>',
                     unsafe_allow_html=True)
             for _field, _title, _text in _visible:
                 if _field == "summary":
@@ -3614,10 +3678,14 @@ if st.session_state.active_index >= 0:
     if col_viewer is not None:
         with col_viewer:
             _render_pdf_search_panel()
-            active_art = st.session_state.pdf_article or "SOR 2026"
+            active_doc = _active_pdf_doc()
+            is_primary_doc = (active_doc.get("doc_id") == _cr.PRIMARY_DOC_ID)
+            active_art = st.session_state.pdf_article or (
+                active_doc.get("badge") if not is_primary_doc else "SOR 2026"
+            )
             active_p = st.session_state.pdf_page
             viewer_title = t("pdf_viewer_title", lang, article=active_art, page=active_p)
-            badge_label = t("pdf_edition_badge", lang)
+            badge_label = t("pdf_edition_badge", lang) if is_primary_doc else html.escape(str(active_doc.get("title") or ""))
             st.markdown(
                 f"""<div class="pdf-viewer-header">
                 <span>{viewer_title}</span>
@@ -3625,9 +3693,11 @@ if st.session_state.active_index >= 0:
                 </div>""",
                 unsafe_allow_html=True
             )
-            page_b64_data = get_pdf_page_base64(st.session_state.pdf_page)
+            active_pdf_path = active_doc.get("path") or LOCAL_PDF_PATH
+            viewer_pdf_url = active_doc.get("url") or (official_pdf_url if is_primary_doc else "")
+            page_b64_data = get_pdf_page_base64(st.session_state.pdf_page, active_pdf_path)
             render_pdf_viewer(
-                pdf_url=official_pdf_url,
+                pdf_url=viewer_pdf_url,
                 initial_page=st.session_state.pdf_page,
                 search_quote=st.session_state.get("pdf_search_term") or st.session_state.pdf_quote,
                 search_mode="term" if st.session_state.get("pdf_search_term") else "quote",
@@ -3636,7 +3706,7 @@ if st.session_state.active_index >= 0:
                 page_b64=page_b64_data,
                 lang=lang,
                 active_match=st.session_state.get("pdf_active_match", 0),
-                total_pages=_pdf_page_count()
+                total_pages=_pdf_page_count(active_pdf_path)
             )
 else:
     render_custom_html(f"""<div style="text-align: center; margin-top: 1.6rem; margin-bottom: 1.2rem;">
