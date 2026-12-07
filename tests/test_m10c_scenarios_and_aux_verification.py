@@ -258,3 +258,78 @@ def test_simple_shape_ignores_scenarios(gate):
                                 [_scen("x", "y", [])]), shape={"type": "SIMPLE", "branches": []})
     assert "scenario_coverage" not in rec["verification"]
     assert json.loads(out)["scenarios"] == [_scen("x", "y", [])]
+
+
+# ------------------------------------------------------------------------- DIG-06 / DIG-10 con AUX y escenarios
+# Caso en vivo «apoyar vs. clavarse» (M10): DIG-06 no contaba como respaldo las cifras de la Guia citadas en
+# 'doctrine_quotes' y leia como cifra la marca AUX-n o la etiqueta «Escenario n».
+GUIDE_NUM = "EXPLANATORY_GUIDE::P0040"
+GUIDE_NUM_TEXT = ("When the landing is doubtful the referee may consult the video and must decide within 5 seconds "
+                  "of the stop.")
+GUIDE_NUM_QUOTE = "the referee may consult the video and must decide within 5 seconds of the stop"
+SUPPORT_NUM = [{"passage_id": GUIDE_NUM, "aux_ref": "AUX-1", "authority_level": 2, "doc_id": "EXPLANATORY_GUIDE",
+                "text_original": GUIDE_NUM_TEXT}]
+NUM_SUMMARY = f"El árbitro anuncia osaekomi [{PA}] y, si la caída es dudosa, decide en 5 segundos [AUX-1]."
+
+
+def _check(res, code):
+    return next(c for c in res["checks"] if c["code"] == code)
+
+
+def test_numbers_ignore_aux_marks_and_scenario_labels():
+    assert D.numbers_in("Escenario 1: waza-ari [AUX-1]; Scenario 2 (AUX-2), rama 3 y AUX-12: 10 segundos") == {"10"}
+
+
+def test_dig06_accepts_a_figure_backed_by_a_literal_doctrine_quote(gate):
+    ans = answer(NUM_SUMMARY, doctrine=((GUIDE_NUM_QUOTE, "AUX-1"),))
+    by_arg = gate.evaluate(ans, QUERY, "", PASSAGES[:1], PASSAGES[1:], support_passages=SUPPORT_NUM)
+    in_related = gate.evaluate(ans, QUERY, "", PASSAGES[:1], [*PASSAGES[1:], *SUPPORT_NUM])   # entrega de V4
+    without = gate.evaluate(ans, QUERY, "", PASSAGES[:1], PASSAGES[1:])
+    assert _check(by_arg, "DIG-06_CIFRAS_RESPALDADAS")["passed"]
+    assert _check(in_related, "DIG-06_CIFRAS_RESPALDADAS")["passed"]
+    assert not _check(without, "DIG-06_CIFRAS_RESPALDADAS")["passed"]
+
+
+def test_dig06_ignores_a_doctrine_quote_that_is_not_literal(gate):
+    ans = answer(NUM_SUMMARY, doctrine=(("the referee must always decide within 5 seconds of any stop", "AUX-1"),))
+    res = gate.evaluate(ans, QUERY, "", PASSAGES[:1], PASSAGES[1:], support_passages=SUPPORT_NUM)
+    assert not _check(res, "DIG-06_CIFRAS_RESPALDADAS")["passed"]
+
+
+def test_dig06_checks_scenario_figures_but_not_their_labels(gate, monkeypatch):
+    monkeypatch.setattr(D, "FIX_ALL_VISIBLE_FIELDS", True)
+    ok = [_scen("Escenario 1", "Se decide en 5 segundos [AUX-1].", [PA, "AUX-1"]),
+          _scen("Escenario 2", f"Se anuncia osaekomi [{PA}].", [PA])]
+    bad = [_scen("Escenario 1", "Se decide en 7 segundos [AUX-1].", [PA, "AUX-1"])]
+    doctrine = ((GUIDE_NUM_QUOTE, "AUX-1"),)
+    res_ok = gate.evaluate(answer(NUM_SUMMARY, ok, doctrine=doctrine), QUERY, "", PASSAGES[:1], PASSAGES[1:],
+                           support_passages=SUPPORT_NUM)
+    res_bad = gate.evaluate(answer(NUM_SUMMARY, bad, doctrine=doctrine), QUERY, "", PASSAGES[:1], PASSAGES[1:],
+                            support_passages=SUPPORT_NUM)
+    assert _check(res_ok, "DIG-06_CIFRAS_RESPALDADAS")["passed"]
+    assert "7" in _check(res_bad, "DIG-06_CIFRAS_RESPALDADAS")["detail"]
+
+
+def test_dig02_requires_a_literal_quote_for_sor_ids_cited_in_scenarios(gate, monkeypatch):
+    monkeypatch.setattr(D, "FIX_ALL_VISIBLE_FIELDS", True)
+    scen = [_scen("Escenario 1", f"Se aplica el área de competición [{PB}].", [PB])]
+    res = gate.evaluate(answer(NUM_SUMMARY, scen, doctrine=((GUIDE_NUM_QUOTE, "AUX-1"),)), QUERY, "",
+                        PASSAGES[:1], PASSAGES[1:], support_passages=SUPPORT_NUM)
+    assert PB in _check(res, "DIG-02_CITAS_CON_CITA_LITERAL")["detail"]
+    assert not _check(res, "DIG-02_CITAS_CON_CITA_LITERAL")["passed"]
+
+
+def test_scenarios_with_aux_marks_and_guide_figures_pass_dig06_and_dig10(gate, monkeypatch):
+    monkeypatch.setattr(D, "FIX_ALL_VISIBLE_FIELDS", True)
+    scen = [_scen("Escenario 1", "Si la caída es dudosa, se decide en 5 segundos [AUX-1].", [PA, "AUX-1"]),
+            _scen("Escenario 2", f"Si el control es claro, se anuncia osaekomi [{PA}].", [PA])]
+    res = gate.evaluate(answer(NUM_SUMMARY, scen, doctrine=((GUIDE_NUM_QUOTE, "AUX-1"),)), QUERY, "",
+                        PASSAGES[:1], PASSAGES[1:], support_passages=SUPPORT_NUM)
+    for code in ("DIG-02_CITAS_CON_CITA_LITERAL", "DIG-06_CIFRAS_RESPALDADAS", "DIG-10_REFERENCIAS_ENTREGADAS"):
+        assert _check(res, code)["passed"], _check(res, code)
+
+
+def test_ada_passes_the_auxiliary_context_to_the_integrity_gate():
+    import inspect
+    src = inspect.getsource(A.ArbitrationDecisionAssistant._analyze_situation_core)
+    assert "support_passages=aux_items" in src.split("def _dig_eval")[1].split("completion_info")[0]

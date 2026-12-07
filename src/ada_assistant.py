@@ -1533,7 +1533,7 @@ class ArbitrationDecisionAssistant:
             def _dig_eval(answer_text):
                 return self._decision_integrity_gate().evaluate(
                     answer_text, situation_query, search_query_en, evidence, related,
-                    supplementary_texts=supp_texts, **extra)
+                    supplementary_texts=supp_texts, support_passages=aux_items, **extra)
 
             # Completado de la atribucion literal (ADA_EVIDENCE_COMPLETION=1): anade como citas frases LITERALES de
             # pasajes que la propia respuesta cita y que contienen cifras/terminos usados sin cita. El DIG evalua

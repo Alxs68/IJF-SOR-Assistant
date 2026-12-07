@@ -137,6 +137,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UNITS_PATH = os.path.join(ROOT, "data", "derived", "article_units_v1", "units.jsonl")
 SOR_ID = re.compile(r"SOR-[A-Za-z0-9]+-[A-Za-z0-9]+-P\d+-S\d+")
 SHADOW_ID = re.compile(r"(?:CHK|KUN|SHU1)-[A-Za-z0-9_\-]+")
+# M10 (DIG-06): marcas estructurales que no son cifras afirmadas: la marca de fuente complementaria (AUX-n, con o sin
+# corchetes) y la etiqueta numerada de una rama de escenario (Escenario 1, Scenario 2, Rama 1, Branch 2).
+AUX_MARK = re.compile(r"\[?\bAUX-\d+\b\]?", re.IGNORECASE)
+SCENARIO_LABEL = re.compile(r"\b(?:escenarios?|scenarios?|ramas?|branch(?:es)?)\s*(?:n\.?\s?[ºo°]\s*)?\d+\b", re.IGNORECASE)
+# Niveles de autoridad cuyos pasajes entregados respaldan cifras mediante 'doctrine_quotes' (Guia y complementarios).
+SUPPORT_LEVELS = (2, 3)
 EXCEPTION_MARKER = re.compile(
     r"\b(?:except|exceptions?|unless|however|although|notwithstanding|nevertheless|does not apply|"
     r"no score or penalty|only if|only when|can only)\b", re.IGNORECASE)
@@ -233,6 +239,8 @@ def numbers_in_v1(text):
     """Cifras de un texto (comportamiento original DIG-1.3)."""
     t = SOR_ID.sub(" ", text or "")
     t = SHADOW_ID.sub(" ", t)
+    t = AUX_MARK.sub(" ", t)
+    t = SCENARIO_LABEL.sub(" ", t)
     t = re.sub(r"\[[^\]]*\]", " ", t)
     t = re.sub(r"(?i)\b(?:p[aá]g(?:ina)?s?|pages?|pp?)\.?\s*\d+(?:\s*[-–]\s*\d+)?", " ", t)
     t = re.sub(r"(?i)\b(?:art[ií]culos?|articles?|arts?\.?|rules?|reglas?|secci[oó]n|section|appendix|ap[eé]ndice)\s*"
@@ -554,7 +562,10 @@ class DecisionIntegrityGate:
         return None
 
     # ------------------------------------------------------------------ main
-    def evaluate(self, answer, query, search_query_en, evidence, related, supplementary_texts=(), instruction_text=""):
+    def evaluate(self, answer, query, search_query_en, evidence, related, supplementary_texts=(), instruction_text="",
+                 support_passages=()):
+        """support_passages (M10): pasajes de nivel 2-3 entregados al modelo (Guia y complementarios, con 'aux_ref').
+        Sus citas literales en 'doctrine_quotes' respaldan cifras (DIG-06); tambien se reconocen si llegan en 'related'."""
         checks = []
 
         def check(code, ok, detail=""):
@@ -578,8 +589,9 @@ class DecisionIntegrityGate:
         cited_visible = set(cited)
         if FIX_ALL_VISIBLE_FIELDS:
             # Todo pasaje mencionado en cualquier campo visible debe tener cita literal (DIG-05 no cambia: usa 'cited').
+            # M10: tambien los escenarios (condicion, veredicto y citas de cada rama) son campo visible.
             cited_visible |= set(SOR_ID.findall(json.dumps({k: obj.get(k) for k in (*EXTRA_CLAIM_FIELDS, LIMITATION_FIELD,
-                                                                                  "conditions_and_exceptions")},
+                                                                                  "conditions_and_exceptions", "scenarios")},
                                                            ensure_ascii=False))) & set(delivered)
         check("DIG-02_CITAS_CON_CITA_LITERAL", bool(cited) and cited_visible <= q_ids,
               f"citados={sorted(cited_visible)} sin_cita_literal={sorted(cited_visible - q_ids)}")
@@ -615,10 +627,15 @@ class DecisionIntegrityGate:
               "heuristica necesaria, no suficiente")
         claims = " ".join(str(obj.get(k) or "") for k in self.claim_fields())
         quotes_join = " ".join(quote_texts)
-        nums_missing = sorted(self.claim_numbers(claims, query) - numbers_in(quotes_join))
+        # M10: cifras respaldadas = citas SOR literales + citas literales de nivel 2-3 ('doctrine_quotes').
+        backed = numbers_in(quotes_join) | numbers_in(" ".join(self.doctrine_quote_texts(obj, delivered, support_passages)))
+        nums_missing = sorted(self.claim_numbers(claims, query) - backed)
+        scen_text = self.scenario_claims(obj) if FIX_ALL_VISIBLE_FIELDS else ""
+        if scen_text:
+            nums_missing = sorted(set(nums_missing) | (self.claim_numbers(scen_text, query) - backed))
         limitations = str(obj.get(LIMITATION_FIELD) or "") if FIX_ALL_VISIBLE_FIELDS else ""
         if limitations:
-            nums_missing = sorted(set(nums_missing) | (self.claim_numbers(limitations, query) - numbers_in(quotes_join)
+            nums_missing = sorted(set(nums_missing) | (self.claim_numbers(limitations, query) - backed
                                                        - numbers_in(query + " " + (search_query_en or ""))))
         check("DIG-06_CIFRAS_RESPALDADAS", not nums_missing, f"cifras_sin_respaldo={nums_missing}")
         q_terms = self.support_terms(quotes_join, query, search_query_en)
@@ -688,6 +705,42 @@ class DecisionIntegrityGate:
         check("DIG-12_CIFRA_PARA_PREGUNTA_CUANTITATIVA", not quantity or bool(numbers_in(quotes_join)),
               f"pregunta_cuantitativa={quantity} cifras_en_citas={sorted(numbers_in(quotes_join))[:8]}")
         return self._result(checks)
+
+    @staticmethod
+    def doctrine_quote_texts(obj, delivered, support_passages=()):
+        """Citas de 'doctrine_quotes' literales en un pasaje de nivel 2-3 entregado (por passage_id, chunk_id o
+        aux_ref AUX-n). Una cita que no figura literalmente en su pasaje no respalda nada."""
+        texts, by_ref = {}, {}
+        for p in [*(support_passages or ()), *delivered.values()]:
+            if not isinstance(p, dict):
+                continue
+            pid = p.get("passage_id") or p.get("chunk_id")
+            try:
+                level = int(p.get("authority_level") or 0)
+            except (TypeError, ValueError):
+                continue
+            body = p.get("text_original") or p.get("text") or ""
+            if not pid or level not in SUPPORT_LEVELS or SOR_ID.fullmatch(str(pid)) or not body.strip():
+                continue
+            texts[pid] = norm(body)
+            if p.get("aux_ref"):
+                by_ref[str(p["aux_ref"]).strip("[] ").upper()] = pid
+        out = []
+        for q in obj.get("doctrine_quotes") or []:
+            if not isinstance(q, dict):
+                continue
+            pid = q.get("passage_id") or q.get("chunk_id") or by_ref.get(str(q.get("aux_ref") or "").strip("[] ").upper())
+            qt = str(q.get("quote") or "")
+            qn = norm(qt)
+            if pid in texts and len(qn.split()) >= MIN_QUOTE_WORDS and qn in texts[pid]:
+                out.append(qt)
+        return out
+
+    @staticmethod
+    def scenario_claims(obj):
+        """Texto afirmado en los escenarios (condicion y veredicto de cada rama; la etiqueta no afirma nada)."""
+        scen = obj.get("scenarios") if isinstance(obj.get("scenarios"), list) else []
+        return " ".join(f"{s.get('condition') or ''} {s.get('verdict') or ''}" for s in scen if isinstance(s, dict)).strip()
 
     @staticmethod
     def claim_fields():
