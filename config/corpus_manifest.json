@@ -1,11 +1,11 @@
 {
-  "schema_version": "1.0",
-  "description": "Manifiesto multifuente del corpus IJF: documentos oficiales, huella SHA-256 y jerarquia de autoridad. La huella se verifica al iniciar (src/corpus_manifest.py). Nivel 1 = norma primaria vigente; 2 = guia interpretativa oficial; 3 = reglamento complementario.",
+  "schema_version": "1.1",
+  "description": "Manifiesto multifuente del corpus IJF: documentos oficiales, huella SHA-256 y jerarquia de autoridad. La huella se verifica al iniciar (src/corpus_manifest.py). Nivel 1 = norma primaria vigente; 2 = guia interpretativa oficial; 3 = reglamento complementario. authority_levels es la tabla unica de roles (M10b); catalog_id y mirror_catalog_ids enlazan cada documento con el catalogo docs/registro_documental_multifuente_ijf.csv (las copias espejo quedan sustituidas por el PDF oficial).",
   "hash_algorithm": "sha256",
   "authority_levels": {
-    "1": "normative_primary",
-    "2": "official_interpretation",
-    "3": "complementary_regulation"
+    "1": {"label": "normative_primary", "role": "NORMA_PRIMARIA", "catalog_authority": "TIER_1_NORMATIVE_PRIMARY", "evidence_role": "NORMA_PRIMARIA", "decisive": true, "citable": true},
+    "2": {"label": "official_interpretation", "role": "DOCTRINA_INTERPRETATIVA", "catalog_authority": "TIER_3_REFEREEING_INTERPRETATION", "evidence_role": "COMPLEMENTO_INTERPRETATIVO", "decisive": false, "citable": false},
+    "3": {"label": "complementary_regulation", "role": "REGLAMENTO_COMPLEMENTARIO", "catalog_authority": "TIER_2_OFFICIAL_AMENDMENT", "evidence_role": "COMPLEMENTO_INTERPRETATIVO", "decisive": false, "citable": false}
   },
   "documents": [
     {
@@ -15,13 +15,16 @@
       "edition": "14 August 2026",
       "language": "en",
       "authority_level": 1,
+      "role": "NORMA_PRIMARIA",
       "path": "data/raw/sor_2026_08_rebuild/IJF_Sport_and_Organisation_Rules_2026_08_14.pdf",
       "sha256": "9426b10d11c21a4cb9eb23150c2c4fc95bfcd463511e66ba451d2cff005ae620",
       "size_bytes": 29664780,
       "pages": 298,
       "segmentation": "headings",
       "aliases": ["Sport and Organisation Rules", "SOR"],
-      "badge": {"label": "SOR", "tone": "primary"}
+      "badge": {"label": "SOR", "tone": "primary"},
+      "catalog_id": "DOC-SOR-2026-08",
+      "mirror_catalog_ids": []
     },
     {
       "doc_id": "EXPLANATORY_GUIDE",
@@ -30,13 +33,16 @@
       "edition": "25 March 2023",
       "language": "en",
       "authority_level": 2,
+      "role": "DOCTRINA_INTERPRETATIVA",
       "path": "data/raw/complementary/IJF_Explanatory_Guide_Judo_Referee.pdf",
       "sha256": "b1a612a6c05981278ec967a0653e4f6d1aca76aca9fd6f95ecc3e5534567031c",
       "size_bytes": 10774650,
       "pages": 86,
       "segmentation": "page",
       "aliases": ["Rules Explanation", "Explanatory Guide"],
-      "badge": {"label": "GUIA", "tone": "interpretive"}
+      "badge": {"label": "GUIA", "tone": "interpretive"},
+      "catalog_id": "DOC-EXG-2023",
+      "mirror_catalog_ids": []
     },
     {
       "doc_id": "ATHLETE_ELIGIBILITY",
@@ -45,13 +51,16 @@
       "edition": "1.2 (18 November 2026)",
       "language": "en",
       "authority_level": 3,
+      "role": "REGLAMENTO_COMPLEMENTARIO",
       "path": "data/raw/complementary/IJF_Athlete_Eligibility_Regulation.pdf",
       "sha256": "d828ce2f0fefe994a73fdf3d86a20e441aa7be9d5215ef7cdf4aa4c461e05617",
       "size_bytes": 504365,
       "pages": 13,
       "segmentation": "headings",
       "aliases": ["Athlete Eligibility Regulations", "Athlete Eligibility Regulation"],
-      "badge": {"label": "ELEG", "tone": "complementary"}
+      "badge": {"label": "ELEG", "tone": "complementary"},
+      "catalog_id": "DOC-AEL-2026",
+      "mirror_catalog_ids": []
     },
     {
       "doc_id": "CODE_OF_ETHICS_2023_02_27",
@@ -60,13 +69,16 @@
       "edition": "27 February 2023",
       "language": "en",
       "authority_level": 3,
+      "role": "REGLAMENTO_COMPLEMENTARIO",
       "path": "data/raw/complementary/IJF_Code_of_Ethics_2023_02_27.pdf",
       "sha256": "1cf006c12b03aae5dd6f40281a437317cf9a467ea47455327c2129bad08cc0b4",
       "size_bytes": 334572,
       "pages": 5,
       "segmentation": "headings",
       "aliases": ["Code of Ethics"],
-      "badge": {"label": "ETICA", "tone": "complementary"}
+      "badge": {"label": "ETICA", "tone": "complementary"},
+      "catalog_id": "DOC-ETH-2023",
+      "mirror_catalog_ids": ["KUN-ETH-001"]
     },
     {
       "doc_id": "DISCIPLINARY_CODE_2023_05_04",
@@ -75,13 +87,16 @@
       "edition": "4 May 2023",
       "language": "en",
       "authority_level": 3,
+      "role": "REGLAMENTO_COMPLEMENTARIO",
       "path": "data/raw/complementary/IJF_Disciplinary_Code_2023_05_04.pdf",
       "sha256": "20981725bbc6d9c4ff95d72da14ae5a512324a76996514e4f06933b63919fb48",
       "size_bytes": 394739,
       "pages": 27,
       "segmentation": "headings",
       "aliases": ["Disciplinary Code"],
-      "badge": {"label": "DISC", "tone": "complementary"}
+      "badge": {"label": "DISC", "tone": "complementary"},
+      "catalog_id": "DOC-DIS-2023",
+      "mirror_catalog_ids": ["KUN-DIS-001"]
     },
     {
       "doc_id": "GOVERNANCE_POLICIES",
@@ -90,13 +105,16 @@
       "edition": "1.0 (16 January 2024)",
       "language": "en",
       "authority_level": 3,
+      "role": "REGLAMENTO_COMPLEMENTARIO",
       "path": "data/raw/complementary/IJF_Governance_Policies.pdf",
       "sha256": "b04f8d253ba569f502f4b96d9458fb2850318db624a2c86e83a550ff66eaa940",
       "size_bytes": 582333,
       "pages": 22,
       "segmentation": "headings",
       "aliases": ["Governance Policies"],
-      "badge": {"label": "GOB", "tone": "complementary"}
+      "badge": {"label": "GOB", "tone": "complementary"},
+      "catalog_id": "DOC-GOV-2024",
+      "mirror_catalog_ids": []
     },
     {
       "doc_id": "LA28_QUALIFICATION_FAQ_2026_06_12",
@@ -105,13 +123,16 @@
       "edition": "12 June 2026",
       "language": "en",
       "authority_level": 3,
+      "role": "REGLAMENTO_COMPLEMENTARIO",
       "path": "data/raw/complementary/IJF_LA28_Olympic_Qualification_FAQ_2026_06_12.pdf",
       "sha256": "9499bc8c5a60baf9d081fd13a11cd84b464b494c757f4f99fddca1b260b7bbdc",
       "size_bytes": 253997,
       "pages": 5,
       "segmentation": "headings",
       "aliases": ["Qualification System FAQ"],
-      "badge": {"label": "LA28 FAQ", "tone": "complementary"}
+      "badge": {"label": "LA28 FAQ", "tone": "complementary"},
+      "catalog_id": null,
+      "mirror_catalog_ids": []
     },
     {
       "doc_id": "LA28_QUALIFICATION_SYSTEM_2026_05_12",
@@ -120,13 +141,16 @@
       "edition": "12 May 2026",
       "language": "en",
       "authority_level": 3,
+      "role": "REGLAMENTO_COMPLEMENTARIO",
       "path": "data/raw/complementary/IJF_LA28_Olympic_Qualification_System_2026_05_12.pdf",
       "sha256": "23a1f1449b11cf293eb6d87da0c0f88dbe3593d481b6ddccee1db8134765509a",
       "size_bytes": 1638981,
       "pages": 7,
       "segmentation": "headings",
       "aliases": ["Qualification System"],
-      "badge": {"label": "LA28", "tone": "complementary"}
+      "badge": {"label": "LA28", "tone": "complementary"},
+      "catalog_id": "DOC-QSY-2026",
+      "mirror_catalog_ids": ["KUN-QSY-001"]
     }
   ]
 }

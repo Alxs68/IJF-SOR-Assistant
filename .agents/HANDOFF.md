@@ -277,3 +277,20 @@
   - la validación N1 va en forma estructural (regla 17): AUD-01 (`test_audit_critical_cases`) prohíbe conclusiones por consulta en la política del prompt, y el Art. 15 literal define como yuko «Side landing (90 degrees) or more to the front landing», que choca con «yuko < 90°». Queda para el PO;
   - el divisor heurístico multievento sin M1 sigue en 5 subconsultas (con 7 se pierde el Art. 8 en el test dorado de la narración «run-on»); M1 usa 7.
 - **Tests:** `tests/test_m9c_arbitral_reasoning.py` (29, offline).
+
+## 2026-12-07: M10b, gobierno de roles documentales (rama `refactor/m10b-gobierno-roles`, sin llamadas reales)
+
+- **Orden aprobado:** M10b → M10a → M10c → M10d (UI, Antigravity).
+- **`config/corpus_manifest.json` (esquema 1.1):**
+  - `authority_levels` es la tabla única de roles: 1 NORMA_PRIMARIA (TIER_1, decisorio y citable), 2 DOCTRINA_INTERPRETATIVA (TIER_3), 3 REGLAMENTO_COMPLEMENTARIO (TIER_2);
+  - cada documento declara `role`, `catalog_id` y `mirror_catalog_ids`.
+- **`src/corpus_manifest.py`:** `role_table()`, `level_role()` y `catalog_links()` (OFFICIAL/MIRROR). Para el esquema 1.1 se validan la tabla (solo el nivel 1 es decisorio), el rol por nivel y la unicidad de los ids del catálogo.
+- **`src/document_validator.py`:**
+  - `apply_manifest_governance()`: alinea la autoridad de las filas oficiales con la tabla;
+  - `superseded_mirrors`: las copias KUN-DIS/ETH/QSY-001 quedan NO_ELEGIBLE en `validate_document_eligibility` y en `build_certified_bundle`, así que no llegan al prompt; SHADOW no cambia;
+  - además: `role_for()` y `governance_report`.
+- **Avisos:** el hash de DOC-SOR-2026-08 en el CSV no coincide con el manifiesto; LA28 FAQ no tiene `catalog_id`. No se toca el CSV sin orden.
+- **Precisiones del PO para lo siguiente:**
+  - M10a consume `role_table()` y añade variantes conceptuales en inglés a la consulta densa;
+  - M10c: una rama sin respaldo dice expresamente que no hay regulación expresa, con el resumen neutral, sin omitir la rama ni forzar citas.
+- **Tests:** `tests/test_m10b_document_roles.py` (offline).

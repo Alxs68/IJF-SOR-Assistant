@@ -7,6 +7,9 @@ Provides validation logic for:
 2. Normative conflict detection between SOR 2026 and supplementary evidence.
 3. Verification of citations, page numbers, and audiovisual timestamp formats.
 4. Construction and certification of EvidenceBundle instances.
+5. Gobierno de roles (M10b): la tabla unica de roles de config/corpus_manifest.json manda sobre el catalogo CSV.
+   Las filas OFICIALES enlazadas a un documento del manifiesto toman su autoridad de esa tabla, y las copias
+   espejo (mirror_catalog_ids) quedan NO_ELEGIBLE: el PDF oficial las sustituye y no duplican evidencia.
 """
 
 import os
@@ -49,6 +52,11 @@ except ImportError:
         VideoTimestamp
     )
 
+try:
+    from src import corpus_manifest
+except ImportError:
+    import corpus_manifest
+
 
 class DocumentValidationError(Exception):
     """Custom exception raised when document governance or evidence contracts are violated."""
@@ -60,13 +68,65 @@ class DocumentValidator:
     Validates document catalog entries and enforces normative precedence rules on evidence.
     """
 
-    def __init__(self, registry_csv_path: Optional[str] = None):
+    def __init__(self, registry_csv_path: Optional[str] = None, manifest: Optional[Dict[str, Any]] = None):
         base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         if registry_csv_path is None:
             registry_csv_path = os.path.join(base_dir, "docs", "registro_documental_multifuente_ijf.csv")
         self.registry_csv_path = registry_csv_path
         self.catalog: Dict[str, DocumentMetadata] = {}
+        self.catalog_roles: Dict[str, Dict[str, Any]] = {}
+        self.superseded_mirrors: Dict[str, str] = {}
+        self.governance_report: Dict[str, Any] = {"normalized": [], "mirrors_superseded": [], "warnings": []}
         self.load_catalog()
+        self.apply_manifest_governance(manifest)
+
+    def apply_manifest_governance(self, manifest: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Aplica la tabla unica de roles del manifiesto al catalogo (M10b). Fail-soft: sin manifiesto
+        valido el catalogo queda como esta y el motivo se anota en governance_report['warnings']."""
+        report: Dict[str, Any] = {"normalized": [], "mirrors_superseded": [], "warnings": []}
+        self.catalog_roles, self.superseded_mirrors = {}, {}
+        try:
+            manifest = manifest if manifest is not None else corpus_manifest.load_manifest()
+            errors = corpus_manifest.validate_manifest(manifest)
+            if errors:
+                raise corpus_manifest.CorpusIntegrityError("; ".join(errors))
+            links = corpus_manifest.catalog_links(manifest)
+        except (OSError, ValueError, corpus_manifest.CorpusIntegrityError) as exc:
+            report["warnings"].append(f"manifiesto no aplicado: {exc}")
+            self.governance_report = report
+            return report
+
+        linked_docs = set()
+        for catalog_id, link in sorted(links.items()):
+            linked_docs.add(link["doc_id"])
+            self.catalog_roles[catalog_id] = link
+            if link["link"] == "MIRROR":
+                self.superseded_mirrors[catalog_id] = link["doc_id"]
+                report["mirrors_superseded"].append(catalog_id)
+                continue
+            doc = self.catalog.get(catalog_id)
+            if doc is None:
+                report["warnings"].append(f"{catalog_id} ({link['doc_id']}): sin fila en el catalogo")
+                continue
+            authority = getattr(DocumentAuthority, link.get("catalog_authority") or "", None)
+            if authority is not None and doc.authority != authority:
+                report["normalized"].append(f"{catalog_id}: {doc.authority.name} -> {authority.name}")
+                doc.authority = authority
+            if doc.integrity_hash and doc.integrity_hash.lower() != link["sha256"]:
+                report["warnings"].append(f"{catalog_id}: hash del catalogo distinto del manifiesto ({link['doc_id']})")
+        for doc in manifest["documents"]:
+            if doc["doc_id"] not in linked_docs:
+                report["warnings"].append(f"{doc['doc_id']}: sin catalog_id en el manifiesto")
+        self.governance_report = report
+        return report
+
+    def role_for(self, document_id: str) -> Optional[Dict[str, Any]]:
+        """Rol documental de la tabla unica para un id del catalogo (oficial o espejo) o un doc_id del
+        manifiesto. None si el documento no esta gobernado por el manifiesto."""
+        link = self.catalog_roles.get(document_id)
+        if link is None:
+            link = next((l for l in self.catalog_roles.values() if l["doc_id"] == document_id), None)
+        return dict(link) if link else None
 
     def load_catalog(self) -> None:
         """
@@ -148,7 +208,7 @@ class DocumentValidator:
         Evaluates eligibility for a given document in the catalog.
         """
         doc = self.get_document(document_id)
-        if not doc:
+        if not doc or document_id in self.superseded_mirrors:
             return EligibilityStatus.NO_ELEGIBLE
         return doc.determine_eligibility()
 
@@ -278,8 +338,8 @@ class DocumentValidator:
                 item.eligibility = EligibilityStatus.NO_ELEGIBLE
                 continue
             
-            # Re-evaluate eligibility dynamically
-            item.eligibility = doc.determine_eligibility()
+            # Re-evaluate eligibility dynamically (copias espejo sustituidas por el PDF oficial: NO_ELEGIBLE)
+            item.eligibility = self.validate_document_eligibility(item.document_id)
             if item.eligibility == EligibilityStatus.NO_ELEGIBLE:
                 continue
 
