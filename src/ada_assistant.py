@@ -709,6 +709,8 @@ class ArbitrationDecisionAssistant:
 
         q_clean = query.strip()
         q_lower = q_clean.lower()
+        # Consulta en UNA linea (vinetas como «contexto • vineta • vineta»): el modelo no la parte en lineas.
+        q_prompt = " ".join(_qd.flatten_bullets(q_clean).split())
 
         # Check for Spanish markers (accented chars, ñ, universal Spanish stopwords, or judo keywords)
         has_spanish_chars = bool(re.search(r"[áéíóúüñ¿¡]", q_lower))
@@ -765,7 +767,7 @@ class ArbitrationDecisionAssistant:
                "and nothing else. Do not replace a specific element by generic words such as 'regulations' or 'rules'.\n"
                if os.environ.get("ADA_TRANSLATE_FAITHFUL", "").strip() == "1" else "")
             + "\n"
-            f"Query to translate: {q_clean}\n"
+            f"Query to translate: {q_prompt}\n"
             "English translation:"
         )
 
@@ -787,8 +789,12 @@ class ArbitrationDecisionAssistant:
             if raw_text and isinstance(raw_text, str):
                 cleaned = raw_text.strip().strip('"\'`')
                 lines = [l.strip() for l in cleaned.splitlines() if l.strip()]
+                if len(lines) > 1 and lines[0].lower().startswith(("here is", "translation:")):
+                    lines = lines[1:]   # preambulo en su propia linea
                 if lines:
-                    candidate = lines[0]
+                    # Una traduccion repartida en varias lineas (p. ej. una por vineta) se conserva entera; antes solo
+                    # quedaba la primera y se perdian las preguntas (caso en vivo «apoyar vs. clavarse»).
+                    candidate = " • ".join(lines) if len(lines) > 1 and "•" in q_prompt else lines[0]
                     if not candidate.lower().startswith(("here is", "translation:", "i cannot", "lo siento")):
                         if len(candidate) >= 3:
                             return candidate

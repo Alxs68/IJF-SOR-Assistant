@@ -7,6 +7,11 @@
    Las pruebas que simulan la red con patch/mock siguen funcionando (sustituyen temporalmente esta proteccion).
 3. Las pruebas marcadas @pytest.mark.live se omiten salvo con --run-live. Solo con --run-live se conservan las claves
    del entorno y se quita la proteccion de red; sin esa opcion la suite es 100 % offline.
+4. Flags de produccion neutros: la suite prueba los valores por defecto del codigo, sea cual sea el .env local.
+   - IJF_PRODUCTION_FLAGS=0: importar app.py no aplica al proceso los flags de docker-compose.yml.
+   - Cada flag booleano de docker-compose.yml ("0"/"1") se fija VACIO: llm_provider no lo rellena desde el .env, y
+     vacio equivale a ausente tanto en los flags "== '1'" (apagado) como en los "!= '0'" (encendido). Cada prueba
+     fija con monkeypatch los que necesita.
 """
 import os
 import sys
@@ -22,6 +27,15 @@ PROVIDER_HOSTS = ("generativelanguage.googleapis.com", "api.groq.com")
 if not RUN_LIVE:
     for _k in PROVIDER_KEYS:
         os.environ[_k] = ""
+os.environ["IJF_PRODUCTION_FLAGS"] = "0"
+try:
+    import re as _re
+    with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docker-compose.yml"),
+              encoding="utf-8") as _fh:
+        for _k, _v in _re.findall(r'(?m)^\s+([A-Z][A-Z0-9_]+):\s*"([01])"', _fh.read()):
+            os.environ[_k] = ""
+except OSError:
+    pass
 
 
 class RealProviderCallBlocked(RuntimeError):

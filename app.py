@@ -15,6 +15,28 @@ from dotenv import load_dotenv
 if os.path.exists('.env'):
     load_dotenv()
 
+
+def _apply_production_flags(compose_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "docker-compose.yml")):
+    """Flags de produccion en local: los declara UNA vez 'docker-compose.yml' (bloque environment). Se aplican por
+    defecto antes de importar los modulos que los leen al cargarse; el entorno real y '.env' tienen prioridad.
+    Las claves de API no estan ahi (van solo en .env). En el contenedor compose ya los define: no cambia nada."""
+    try:
+        with open(compose_path, encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        return {}
+    applied = {}
+    for key, value in re.findall(r'(?m)^\s+([A-Z][A-Z0-9_]+):\s*"([^"]*)"', text):
+        default = re.fullmatch(r"\$\{[A-Z0-9_]+:-(.*)\}", value)
+        value = default.group(1) if default else value
+        if "${" not in value and key not in os.environ:
+            os.environ[key] = applied[key] = value
+    return applied
+
+
+if os.environ.get("IJF_PRODUCTION_FLAGS", "1").strip() != "0":   # la suite de pruebas lo pone a 0 (tests/conftest.py)
+    _apply_production_flags()
+
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src'))
 
 from rag_engine import RagEngine

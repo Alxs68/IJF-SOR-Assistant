@@ -583,15 +583,21 @@ class DecisionIntegrityGate:
         check("DIG-01_SUFICIENCIA_DECLARADA", ans == "RESPALDADA" and not conflicts,
               f"answerability={ans or 'AUSENTE'} conflicts={len(conflicts) if isinstance(conflicts, list) else conflicts}")
         quotes = obj.get("evidence_quotes") if isinstance(obj.get("evidence_quotes"), list) else []
+        # M10c: una cita de un pasaje SOR colocada por error en 'doctrine_quotes' cuenta como cita SOR (DIG-02); se
+        # valida literalmente como las demas (DIG-03).
+        quotes = quotes + [q for q in obj.get("doctrine_quotes") or [] if isinstance(q, dict)
+                           and SOR_ID.fullmatch(str(q.get("passage_id") or "")) and q.get("passage_id") in delivered
+                           and q not in quotes]
         cited = set(SOR_ID.findall(json.dumps({k: obj.get(k) for k in ("summary", "normative_basis", "citations")}, ensure_ascii=False)))
         cited &= set(delivered)
         q_ids = {q.get("passage_id") for q in quotes if isinstance(q, dict)}
         cited_visible = set(cited)
         if FIX_ALL_VISIBLE_FIELDS:
             # Todo pasaje mencionado en cualquier campo visible debe tener cita literal (DIG-05 no cambia: usa 'cited').
-            # M10: tambien los escenarios (condicion, veredicto y citas de cada rama) son campo visible.
+            # Los escenarios (M10c) no entran: V4 deja sin respaldo la RAMA que cita un pasaje sin cita literal, en
+            # lugar de abstener toda la respuesta.
             cited_visible |= set(SOR_ID.findall(json.dumps({k: obj.get(k) for k in (*EXTRA_CLAIM_FIELDS, LIMITATION_FIELD,
-                                                                                  "conditions_and_exceptions", "scenarios")},
+                                                                                  "conditions_and_exceptions")},
                                                            ensure_ascii=False))) & set(delivered)
         check("DIG-02_CITAS_CON_CITA_LITERAL", bool(cited) and cited_visible <= q_ids,
               f"citados={sorted(cited_visible)} sin_cita_literal={sorted(cited_visible - q_ids)}")

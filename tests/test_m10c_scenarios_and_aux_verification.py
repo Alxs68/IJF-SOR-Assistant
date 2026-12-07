@@ -310,13 +310,13 @@ def test_dig06_checks_scenario_figures_but_not_their_labels(gate, monkeypatch):
     assert "7" in _check(res_bad, "DIG-06_CIFRAS_RESPALDADAS")["detail"]
 
 
-def test_dig02_requires_a_literal_quote_for_sor_ids_cited_in_scenarios(gate, monkeypatch):
+def test_dig02_does_not_abstain_for_a_scenario_citing_an_unquoted_passage(gate, monkeypatch):
+    """La rama que cita un pasaje sin cita literal la deja sin respaldo V4; el DIG no abstiene toda la respuesta."""
     monkeypatch.setattr(D, "FIX_ALL_VISIBLE_FIELDS", True)
     scen = [_scen("Escenario 1", f"Se aplica el área de competición [{PB}].", [PB])]
     res = gate.evaluate(answer(NUM_SUMMARY, scen, doctrine=((GUIDE_NUM_QUOTE, "AUX-1"),)), QUERY, "",
                         PASSAGES[:1], PASSAGES[1:], support_passages=SUPPORT_NUM)
-    assert PB in _check(res, "DIG-02_CITAS_CON_CITA_LITERAL")["detail"]
-    assert not _check(res, "DIG-02_CITAS_CON_CITA_LITERAL")["passed"]
+    assert _check(res, "DIG-02_CITAS_CON_CITA_LITERAL")["passed"]
 
 
 def test_scenarios_with_aux_marks_and_guide_figures_pass_dig06_and_dig10(gate, monkeypatch):
@@ -394,3 +394,67 @@ def test_dig05_is_not_relaxed_by_auxiliary_context():
     ans = answer(f"Se decide en 5 segundos [AUX-1].", doctrine=((GUIDE_NUM_QUOTE, "AUX-1"),), quotes=(), citations=())
     res = gate.evaluate(ans, QUERY, "", PASSAGES[:1], PASSAGES[1:], support_passages=SUPPORT_NUM)
     assert not _check(res, "DIG-05_PERTINENCIA_MINIMA")["passed"]
+
+
+# --------------------------------------------- prueba en vivo 2: DIG clasico en local (flags de compose ausentes)
+def test_sor_quote_misplaced_in_doctrine_quotes_counts_for_dig02_and_is_validated():
+    gate = D.DecisionIntegrityGate(PASSAGES)
+    good = json.loads(answer(f"Se anuncia osaekomi [{PA}].", quotes=()))
+    good["doctrine_quotes"] = [{"passage_id": PA, "quote": QA, "supports": "x"}]
+    res = gate.evaluate(json.dumps(good), QUERY, "", PASSAGES[:1], PASSAGES[1:])
+    assert _check(res, "DIG-02_CITAS_CON_CITA_LITERAL")["passed"] and _check(res, "DIG-03_CITA_LITERAL")["passed"]
+    bad = dict(good, doctrine_quotes=[{"passage_id": PA, "quote": "the referee invents a rule that is not written",
+                                       "supports": "x"}])
+    res_bad = gate.evaluate(json.dumps(bad), QUERY, "", PASSAGES[:1], PASSAGES[1:])
+    assert not _check(res_bad, "DIG-03_CITA_LITERAL")["passed"]
+
+
+def _production_flags_loader():
+    import ast
+    src = open(os.path.join(ROOT, "app.py"), encoding="utf-8").read()
+    node = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "_apply_production_flags")
+    scope = {"os": os, "re": __import__("re"), "__file__": os.path.join(ROOT, "app.py")}
+    exec(compile(ast.Module(body=[node], type_ignores=[]), "app.py", "exec"), scope)
+    return scope["_apply_production_flags"], src
+
+
+def test_local_run_applies_the_production_flags_of_docker_compose(tmp_path, monkeypatch):
+    loader, src = _production_flags_loader()
+    compose = tmp_path / "docker-compose.yml"
+    compose.write_text('    environment:\n      ADA_VERIFICATION_V4: "1"   # V4\n      ADA_UNIFIED_ANSWER: "1"\n'
+                       '      GROQ_MODEL: "${GROQ_MODEL:-openai/gpt-oss-120b}"\n      KEEP_ME: "0"\n', encoding="utf-8")
+    for k in ("ADA_VERIFICATION_V4", "ADA_UNIFIED_ANSWER", "GROQ_MODEL"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("KEEP_ME", "1")                       # .env / entorno real: prioridad
+    applied = loader(str(compose))
+    assert os.environ["ADA_VERIFICATION_V4"] == "1" and os.environ["ADA_UNIFIED_ANSWER"] == "1"
+    assert os.environ["GROQ_MODEL"] == "openai/gpt-oss-120b" and os.environ["KEEP_ME"] == "1"
+    assert "KEEP_ME" not in applied
+    # se aplica antes de importar los modulos que leen los flags al cargarse
+    assert src.index("    _apply_production_flags()") < src.index("from rag_engine import RagEngine")
+
+
+def test_real_compose_declares_what_v4_and_bullets_need(monkeypatch):
+    loader, _src = _production_flags_loader()
+    names = ("ADA_VERIFICATION_V4", "ADA_UNIFIED_ANSWER", "ADA_QUERY_DECOMPOSITION", "ADA_TARGETED_REASSEMBLY",
+             "ADA_SEMANTIC_CACHE", "LLM_JSON_SCHEMA")
+    for k in names:
+        monkeypatch.delenv(k, raising=False)
+    applied = loader(os.path.join(ROOT, "docker-compose.yml"))
+    assert all(applied.get(k) == "1" for k in names), applied
+    assert not any("KEY" in k for k in applied)               # las claves de API solo van en .env
+
+
+def test_translation_keeps_every_line_of_a_bulleted_query():
+    ada = A.ArbitrationDecisionAssistant.__new__(A.ArbitrationDecisionAssistant)
+    seen = []
+
+    def model(prompt):   # el modelo devuelve una linea por vineta
+        seen.append(prompt.split("Query to translate: ", 1)[1].split("\n", 1)[0])
+        return ("Tori throws uke onto the back but uke lands head first\n• Is the score valid?\n"
+                "• Which penalty applies to the head action?\n• Can the athlete continue in the tournament?"), {}
+    ada._call_llm = model
+    out = ada._translate_to_technical_english(LIVE_BULLETS)
+    assert "\n" not in seen[0] and seen[0].count("•") == 3
+    for q in ("Is the score valid?", "Which penalty applies", "continue in the tournament"):
+        assert q in out
