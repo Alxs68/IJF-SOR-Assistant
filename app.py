@@ -2561,7 +2561,7 @@ with st.sidebar:
             (t(f"sidebar_howto_{k}_title", lang), t(f"sidebar_howto_{k}_content", lang))
             for k in ("ask", "read", "abstain", "history", "notice")]), unsafe_allow_html=True)
 
-    # 4. Acerca del asistente, con la descarga de la guia de uso v1.5.0 (docs/guides, rehecha el 2026-11-21).
+    # 4. Acerca del asistente, con la descarga de la guia de uso v1.6.0 (docs/guides, rehecha el 2026-11-21).
     _edition = t("sidebar_rules_edition", lang)
     _sha256_upper = engine.config["source_sha256"].upper()
     _version_html = (
