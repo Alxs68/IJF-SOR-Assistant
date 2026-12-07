@@ -62,6 +62,7 @@ from answer_presentation import evidence_used_enabled as _evidence_used_enabled,
 import evidence_attribution as _attr
 import evidence_reassembly as _reasm
 import answer_verification as _v4
+import semantic_cache as _semcache
 from src.data_context import DataContext
 try:
     from domain_lexicon import ADA_SYNONYM_EXPANSIONS, SPANISH_TO_ENGLISH_SYNONYMS, JAPANESE_TERMS, SANCTION_TERMS
@@ -373,7 +374,8 @@ SUB_SUMMARY_TEXT = ('  "summary": "VEREDICTO UNIFICADO: en 1 a 3 frases, la reso
                     'PROHIBIDO iniciar con introducciones, saludos o frases meta.",\n')
 SUB_ANSWERS_KEY_TEXT = ('  "sub_answers": [{"id": "Q1", "verdict": "SI | NO | CONDICIONAL | SIN_RESPALDO", '
                         '"answer": "respuesta directa a esa subconsulta aplicada al caso, con el identificador '
-                        '[SOR-...] del pasaje que la respalda"}],\n')
+                        '[SOR-...] del pasaje que la respalda. Una condición o excepción (p. ej. por categoría) que '
+                        'ya integras en una answer NO se repite en conditions_and_exceptions"}],\n')
 # Respuesta unica y validacion integral (ADA_UNIFIED_ANSWER=1). Reglas que la poda de frases accesorias puede
 # resolver: solo cifras o terminos sin respaldo literal; cualquier otro fallo del DIG mantiene la abstencion.
 PRUNABLE_CHECKS = {"DIG-06_CIFRAS_RESPALDADAS", "DIG-07_TERMINOS_RESPALDADOS"}
@@ -826,7 +828,15 @@ class ArbitrationDecisionAssistant:
 
     def analyze_situation(self, situation_query: str, top_k: int = 5, language: Optional[str] = None):
         """Ciclo ADA completo; anade 'response_origin' (origen real de la respuesta: LLM, LOCAL, ACLARACION o
-        SIN_RESPUESTA) derivado del flujo ejecutado."""
+        SIN_RESPUESTA) derivado del flujo ejecutado. M11d: una consulta casi identica a otra ya certificada
+        reutiliza su respuesta (semantic_cache, ADA_SEMANTIC_CACHE=1) sin llamar al modelo."""
+        cache = self._semantic_cache()
+        if cache is not None:
+            hit, info = cache.lookup(situation_query, language=language, top_k=top_k)
+            if hit is not None:
+                hit.update(query=situation_query, semantic_cache=info,
+                           token_usage={"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0})
+                return hit
         self._last_search_query_en = None
         decomposition_state: Dict[str, Any] = {}   # M1: descomposicion de ESTA consulta (se reutiliza al re-ensamblar)
         res = self._analyze_situation_core(situation_query, top_k=top_k, language=language,
@@ -855,17 +865,54 @@ class ArbitrationDecisionAssistant:
             res["response_origin"] = response_origin(res)
             if decomposition_state.get("value") is not None:
                 res["query_decomposition"] = decomposition_state["value"]
+        if cache is not None:
+            cache.store(situation_query, res, language=language, top_k=top_k)
         return res
+
+    def _semantic_cache(self):
+        """Cache semantica del asistente (M11d) sobre el modelo denso del RRE; None si esta apagada o sin modelo."""
+        if not _semcache.enabled():
+            return None
+        cache = getattr(self, "_semcache", None)
+        if cache is None:
+            model = getattr(getattr(self, "rre", None), "dense_model", None)
+            if model is None:
+                return None
+            cache = _semcache.SemanticCache(lambda text: model.encode(text, normalize_embeddings=True),
+                                            corpus_version=str((getattr(self, "config", None) or {}).get("version_label", "")))
+            self._semcache = cache
+        return cache
 
     def _call_decomposition_llm(self, prompt: str) -> Tuple[Optional[str], Dict[str, Any]]:
         """Llamada de descomposicion (M1): modelo economico de la tarea, JSON con su esquema propio."""
         return self._invoke_llm(prompt, task=_TASK_DECOMPOSITION, json_mode=True, json_schema=_QUERY_DECOMPOSITION_SCHEMA)
+
+    def _bullet_decomposition(self, query: str, max_n: int) -> Optional[Dict[str, Any]]:
+        """M11d: con 2 o mas vinetas explicitas, descomposicion determinista sin el modelo descomponedor. Solo se
+        traduce la consulta (prompt corto); si la traduccion conserva las vinetas, cada subconsulta recibe su
+        formulacion inglesa, y si no, se recupera con el texto original (como el respaldo estructural)."""
+        if not _qd.explicit_bullets(query):
+            return None
+        self._last_translation_usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+        search_en = self._translate_to_technical_english(query)
+        decomposition = _qd.bullet_decomposition(query, search_en, max_n)
+        if decomposition is None:
+            return None
+        english = _qd.bullet_decomposition(search_en, search_en, max_n) if search_en and search_en != query else None
+        if english and len(english["sub_queries"]) == len(decomposition["sub_queries"]):
+            for sub, en in zip(decomposition["sub_queries"], english["sub_queries"]):
+                sub["technical_en"] = en["question_es"]
+        decomposition["model"] = None
+        return decomposition
 
     def _decompose_query(self, query: str) -> Dict[str, Any]:
         """Subconsultas atomicas + consulta completa en ingles tecnico en UNA llamada (sustituye a la traduccion).
         Si el modelo falla, la traduccion local y la division por interrogantes; si su salida no es valida, la
         traduccion habitual y la misma division. Nunca lanza excepcion."""
         max_n = _qd.max_subqueries()
+        bullets = self._bullet_decomposition(query, max_n)
+        if bullets is not None:
+            return bullets
         text, meta = None, {}
         try:
             res = self._call_decomposition_llm(_qd.build_prompt(query, max_n))
@@ -2485,17 +2532,6 @@ class ArbitrationDecisionAssistant:
             return False
 
         return True
-
-    def _build_deterministic_arbitration_brief(self, query: str, evidence: list, related: list) -> str:
-        """Constructs legacy string brief for compatibility if called directly."""
-        structured = build_deterministic_structured_answer(
-            query=query,
-            evidence=evidence,
-            related=related,
-            version_label=self.config["version_label"]
-        )
-        header = f"📋 **Resumen de Evidencias Normativas — Modo Local Desconectado ({self.config['version_label']})**"
-        return structured.to_legacy_text(header=header)
 
     @staticmethod
     def extract_exact_quote(passage: dict, query: Optional[str] = None) -> tuple[str, str]:

@@ -241,14 +241,54 @@ def structural_fallback(query: str, search_query_en: str, max_n: Optional[int] =
     """Respaldo sin modelo: una subconsulta por interrogante explicito. Cada una lleva el contexto narrativo de la
     consulta (lo que no es pregunta), para que pueda buscarse sola. Sin formulacion inglesa (technical_en vacio):
     la recuperacion usa entonces el texto original de cada subconsulta."""
-    n_max = max_n or max_subqueries()
     q = (query or "").strip()
-    questions = split_questions(q)
+    subs = _subs_from_items(q, split_questions(q), max_n)
+    if len(subs) < 2:
+        subs = [{"id": "Q1", "kind": "explicit", "depends_on": "", "source_span": q, "question_es": q,
+                 "technical_en": (search_query_en or "").strip()}]
+    return {"source": "structural", "search_query_en": (search_query_en or q).strip(),
+            "is_compound": len(subs) > 1, "sub_queries": subs, "dropped": []}
+
+
+# M11d: vinetas explicitas (una por linea, o separadas por «•» en la misma linea). Si la consulta trae 2 o mas,
+# la descomposicion es determinista (sin llamar al modelo descomponedor): una subconsulta por vineta con el contexto
+# narrativo de la consulta (lo que no es vineta).
+_BULLET_LINE = re.compile(r"^\s*(?:[•·▪◦‣*\-–—]|\d{1,2}[.)]|[a-z][)])\s+(?P<item>\S.*)$", re.IGNORECASE)
+_BULLET_MARKER_ONLY = re.compile(r"(?m)^\s*(?:[•·▪◦‣*\-–—]|\d{1,2}[.)]|[a-z][)])\s*$", re.IGNORECASE)
+
+
+def explicit_bullets(query: str) -> List[str]:
+    """Vinetas explicitas de la consulta (texto de cada una), o [] si hay menos de 2."""
+    text = str(query or "")
+    items = [m.group("item").strip() for m in map(_BULLET_LINE.match, text.splitlines()) if m]
+    if len(items) < 2 and text.count("•") >= 2:
+        items = [part.strip() for part in text.split("•")[1:]]
+    items = [it for it in items if len(_SUBSTANTIVE_WORD_RE.findall(it)) >= 1]
+    return items if len(items) >= 2 else []
+
+
+def bullet_decomposition(query: str, search_query_en: str, max_n: Optional[int] = None) -> Optional[Dict[str, Any]]:
+    """Descomposicion determinista por vinetas (M11d), o None si la consulta no trae 2 o mas vinetas."""
+    q = (query or "").strip()
+    items = explicit_bullets(q)
+    subs = _subs_from_items(q, items, max_n, strip_markers=True) if items else []
+    if len(subs) < 2:
+        return None
+    return {"source": "bullets", "search_query_en": (search_query_en or q).strip(), "is_compound": True,
+            "sub_queries": subs, "dropped": []}
+
+
+def _subs_from_items(q: str, questions: List[str], max_n: Optional[int] = None,
+                     strip_markers: bool = False) -> List[Dict[str, str]]:
+    """Una subconsulta por elemento, con el contexto narrativo de la consulta (lo que no es ningun elemento)."""
+    n_max = max_n or max_subqueries()
     subs: List[Dict[str, str]] = []
     if len(questions) >= 2:
         context = q
         for qq in questions:
             context = context.replace(qq, " ")
+        if strip_markers:   # vinetas: quedan sus marcadores sueltos al retirar el texto de cada una
+            context = _BULLET_MARKER_ONLY.sub(" ", context).replace("•", " ")
         context = " ".join(context.split()).strip(" ,;:.")
         ctx_words = context.split()
         if len(ctx_words) > 40:
@@ -267,15 +307,10 @@ def structural_fallback(query: str, search_query_en: str, max_n: Optional[int] =
             head.append(dict(tail[0], question_es=" ".join(s["question_es"] for s in tail),
                              source_span=" ".join(s["source_span"] for s in tail)))
             subs = head
-    if len(subs) < 2:
-        subs = [{"id": "Q1", "kind": "explicit", "depends_on": "", "source_span": q, "question_es": q,
-                 "technical_en": (search_query_en or "").strip()}]
-    return {"source": "structural", "search_query_en": (search_query_en or q).strip(),
-            "is_compound": len(subs) > 1, "sub_queries": subs, "dropped": []}
+    return subs
 
 
 # ---------------------------------------------------------------------------- M10c: forma de la consulta
-SHAPES = ("SIMPLE", "CONTRAST", "CONDITIONAL")
 _BRANCH_MAX_WORDS = 14
 _END = r"(?=\s*(?:[?.!;]|$))"
 # (tipo, conector, patron sobre el texto en minusculas y sin tildes). Grupos a y b: las dos ramas.

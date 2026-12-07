@@ -52,7 +52,7 @@ def test_scenarios_view_supported_and_unsupported_branches_bilingual():
             },
         ],
     }
-    assert AP.has_scenarios(struct)
+    assert AP.scenarios_view(struct)
     rows = AP.scenarios_view(struct, lang="es")
     assert len(rows) == 2
     assert rows[0]["label"] == "Supuesto A"

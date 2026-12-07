@@ -38,9 +38,11 @@ import numpy as np
 
 try:
     from src import corpus_manifest, domain_lexicon
+    from src.decision_integrity import EXCEPTION_MARKER, sentence_spans
 except ImportError:
     import corpus_manifest
     import domain_lexicon
+    from decision_integrity import EXCEPTION_MARKER, sentence_spans
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PARENT_CHILD_DIR = os.path.join(PROJECT_ROOT, "data", "derived", "parent_child_v1")
@@ -55,6 +57,12 @@ PC_REF_DEPTH = 1            # saltos de remision (2 en consultas multievento amp
 PC_DENSE_MIN = 0.15
 PC_AUX_TOP = 3              # padres de nivel 2-3 devueltos como contexto auxiliar
 PC_AUX_MAX_CHARS = 2400     # recorte del texto auxiliar (el padre completo sigue en parents.jsonl)
+# M11b: ventana de un padre auxiliar largo (> PC_WINDOW_MIN_WORDS palabras, o mas largo que PC_AUX_MAX_CHARS): en lugar
+# del principio del padre se entrega el encabezado, el hijo que lo admitio, las oraciones de excepcion del resto del
+# padre y, si caben, los hijos contiguos; todo en orden del documento y dentro de PC_WINDOW_MAX_CHARS.
+PC_WINDOW_MIN_WORDS = int(os.environ.get("PC_WINDOW_MIN_WORDS", "600"))
+PC_WINDOW_MAX_CHARS = int(os.environ.get("PC_WINDOW_MAX_CHARS", "1200"))
+PC_WINDOW_GAP = "[…]"
 
 # M10a: estratos y admision de complementarios (calibrado offline en DEV, ver .agents/HANDOFF.md)
 STRATUM_PRIMARY = "PRIMARIA"
@@ -336,6 +344,46 @@ class ParentChildIndex:
             ctx["text_truncated"] = len(text) > PC_AUX_MAX_CHARS
         return ctx
 
+    def window_text(self, parent_id: str, child_id: str, max_chars: int = None) -> Optional[str]:
+        """Ventana del padre centrada en 'child_id' (M11b). None si el padre es corto o el hijo no le pertenece."""
+        p = self.parents.get(parent_id) or {}
+        text = p.get("text") or ""
+        if len(text.split()) <= PC_WINDOW_MIN_WORDS and len(text) <= PC_AUX_MAX_CHARS:
+            return None
+        ids = [c for c in p.get("child_ids") or [] if c in self.children]
+        if child_id not in ids:
+            return None
+        budget = PC_WINDOW_MAX_CHARS if max_chars is None else max_chars
+        k = ids.index(child_id)
+        texts = [(self.children[c].get("text") or "").strip() for c in ids]
+        heading = (p.get("heading") or "").strip()
+        # (posicion en el documento, prioridad, texto); el encabezado va primero y el hijo admitido siempre entra.
+        cands = [(k, 1, texts[k])]
+        if heading and heading.lower() not in texts[k].lower():
+            cands.append((-1, 0, heading))
+        for j, t in enumerate(texts):
+            if j != k:
+                cands += [(j + i / 1000.0, 2, t[a:b].strip()) for i, (a, b) in enumerate(sentence_spans(t))
+                          if EXCEPTION_MARKER.search(t[a:b])]
+        cands += [(j, 3, texts[j]) for j in (k - 1, k + 1) if 0 <= j < len(ids)]
+        chosen, used = {}, 0
+        for pos, _prio, t in sorted(cands, key=lambda c: (c[1], abs(c[0] - k))):
+            if not t or any(t in s for s in chosen.values()):
+                continue
+            if chosen and used + len(t) > budget:
+                continue
+            chosen[pos], used = t, used + len(t) + 1
+        parts, prev = [], None
+        for pos in sorted(chosen):
+            if prev is not None and int(pos) - int(prev) > 1:
+                parts.append(PC_WINDOW_GAP)
+            parts.append(chosen[pos])
+            prev = pos
+        if int(prev) < len(ids) - 1:
+            parts.append(PC_WINDOW_GAP)
+        out = "\n".join(parts)
+        return out if len(out) < len(text) else None
+
 
 class ParentChildChannel:
     """Canal ligado a un corpus de pasajes SOR: proyeccion padre -> pasajes y busqueda."""
@@ -442,6 +490,9 @@ class ParentChildChannel:
             if similarity < threshold:
                 continue
             ctx = idx.parent_context(pid, score, reasons.get(pid, ()))
+            window = idx.window_text(pid, idx.child_order[row])
+            if window:
+                ctx.update(text=window, text_truncated=True, text_window=idx.child_order[row])
             ctx.update(stratum=STRATUM_COMPLEMENTARY, role=idx.parent_role.get(pid),
                        matched_variants=self._matched_variants(row, sims, threshold, variants, dense_names),
                        admission={"basis": basis, "similarity": round(similarity, 4),

@@ -91,6 +91,11 @@ _NEGATION = re.compile(r"\b(?:no|nunca|jam[aá]s|ni|prohibid[oa]s?|not|never|can
 _ABSOLUTE_YES = re.compile(r"(?:^|[\s¿¡(«\"])(?:sí|siempre|est[aá]\s+permitid[oa]|se\s+permite|es\s+v[aá]lid[oa]|"
                            r"yes|always|is\s+(?:allowed|permitted|valid))\b", re.IGNORECASE)
 MAX_EXCEPTIONS = 6
+# M11a: el verificador LLM recibe de cada pasaje citado solo la ventana de sus citas literales (la oracion citada y
+# VERIFIER_WINDOW oraciones a cada lado, mas la primera oracion: el encabezado del articulo), no el pasaje completo.
+# Las excepciones candidatas van aparte (EXCEPTIONS). ADA_VERIFIER_WINDOW=0 envia el pasaje completo.
+VERIFIER_WINDOW = int(os.environ.get("ADA_VERIFIER_WINDOW", "2").strip() or 0)
+WINDOW_GAP = "[…]"
 SCEN_PREFIX = "scenarios."           # campo virtual del veredicto de cada escenario durante la verificacion
 AUX_MARK = re.compile(r"\bAUX-(\d+)\b")
 NO_EXPRESS_REGULATION = {
@@ -463,6 +468,33 @@ def _ptext(p):
     return p.get("text_original") or p.get("text") or ""
 
 
+def quote_window_text(passage, quotes, gate, window=None):
+    """Texto del pasaje reducido a las ventanas de sus citas (M11a). Conservador: si alguna cita no se localiza
+    literalmente, o la ventana no acorta el texto, devuelve el pasaje completo."""
+    text = _ptext(passage)
+    window = VERIFIER_WINDOW if window is None else window
+    spans = D.sentence_spans(text) if window > 0 and quotes else []
+    if len(spans) < 2:
+        return text
+    keep = {0}
+    for quote in quotes:
+        loc = gate._locate(D.norm(quote), passage)
+        hit = [i for i, (a, b) in enumerate(spans) if loc and a < loc["raw_end"] and b > loc["raw_start"]]
+        if not hit:
+            return text
+        keep.update(range(max(0, hit[0] - window), min(len(spans), hit[-1] + window + 1)))
+    parts, prev = [], None
+    for i in sorted(keep):
+        if prev is not None and i != prev + 1:
+            parts.append(WINDOW_GAP)
+        parts.append(text[spans[i][0]:spans[i][1]].strip())
+        prev = i
+    if prev < len(spans) - 1:
+        parts.append(WINDOW_GAP)
+    out = "\n".join(parts)
+    return out if len(out) < len(text) else text
+
+
 def expand_short_quote(quote, passage, gate):
     """Cita literal corta -> su renglon completo del pasaje. Devuelve (cita, ampliada?)."""
     qn = D.norm(quote)
@@ -791,7 +823,14 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
     passages.update({pid: support[pid] for pid in dict.fromkeys(q["passage_id"] for q in support_quotes)})
     verdict = None
     if llm_call is not None and sentences:
-        prompt = build_prompt(query, passages, quotes, exceptions, sentences)
+        quotes_by_pid = {}
+        for q in [*quotes, *support_quotes]:
+            quotes_by_pid.setdefault(q["passage_id"], []).append(q["quote"])
+        sent = {pid: dict(p, text_original=quote_window_text(p, quotes_by_pid.get(pid), gate))
+                for pid, p in passages.items()}
+        rec["verifier_context"] = {"chars_full": sum(len(_ptext(p)) for p in passages.values()),
+                                   "chars_sent": sum(len(_ptext(p)) for p in sent.values())}
+        prompt = build_prompt(query, sent, quotes, exceptions, sentences)
         t0 = time.time()
         try:
             text, usage, model = llm_call(prompt)

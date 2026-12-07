@@ -5,6 +5,8 @@ conditions_and_exceptions, extended_analysis, limitations). No genera contenido:
 marcadores vacios ("No aplica", "Ninguna"). Sin dependencias de Streamlit para poder probarse.
 """
 import os
+import re
+import unicodedata
 
 UNIFIED_FIELDS = ("summary", "normative_basis", "conditions_and_exceptions", "extended_analysis", "limitations")
 PLACEHOLDERS = {"", "no aplica", "not applicable", "n/a", "ninguna", "none", "non applicable", "aucune", "nenhuma",
@@ -135,15 +137,47 @@ def scenarios_view(struct, lang="es"):
     return out
 
 
-def has_scenarios(struct):
-    return bool(scenarios_view(struct))
-
-
 def compound_sections(struct, lang="es"):
     """(visibles, trazabilidad): reparte unified_sections entre la vista principal (veredicto, condiciones,
-    limites) y el desplegable de trazabilidad (regla aplicable y aplicacion al caso). No genera contenido."""
+    limites) y el desplegable de trazabilidad (regla aplicable y aplicacion al caso). No genera contenido.
+    M11c: el bloque de condiciones omite las frases que el desglose por subconsulta ya dice."""
     sections = unified_sections(struct, lang)
+    answers = [sa["answer"] for sa in sub_answers_view(struct, lang) if sa.get("answer")]
+    if answers:
+        sections = [(f, title, drop_repeated_sentences(text, answers) if f == "conditions_and_exceptions" else text)
+                    for f, title, text in sections]
+        sections = [s for s in sections if s[2]]
     return ([s for s in sections if s[0] not in TRACE_FIELDS], [s for s in sections if s[0] in TRACE_FIELDS])
+
+
+# M11c: una frase se considera repetida si al menos REPEAT_COVERAGE de sus palabras de contenido (4+ letras, sin
+# acentos ni identificadores SOR) figuran en una misma frase de otro bloque y no cita un pasaje que esa frase no cite.
+REPEAT_COVERAGE = 0.8
+_CONTENT_WORD = re.compile(r"[a-z0-9][a-z0-9\-]{3,}")
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?;])\s+(?=[A-ZÁÉÍÓÚÑ¿¡(\[])")
+
+
+def _content_tokens(text):
+    folded = "".join(c for c in unicodedata.normalize("NFD", _SOR_ID.sub(" ", text or "").lower())
+                     if unicodedata.category(c) != "Mn")
+    return set(_CONTENT_WORD.findall(folded))
+
+
+def _sentences(text):
+    return [s.strip() for s in _SENTENCE_SPLIT.split(str(text or "")) if s.strip()]
+
+
+def drop_repeated_sentences(text, others):
+    """Texto sin las frases que ya dicen los textos de 'others' (M11c). No reescribe ni genera contenido."""
+    ref = [(_content_tokens(s), set(_SOR_ID.findall(s))) for o in others for s in _sentences(o)]
+    kept = []
+    for s in _sentences(text):
+        toks, ids = _content_tokens(s), set(_SOR_ID.findall(s))
+        repeated = bool(toks) and any(len(toks & rt) >= REPEAT_COVERAGE * len(toks) and ids <= rids
+                                      for rt, rids in ref)
+        if not repeated:
+            kept.append(s)
+    return " ".join(kept)
 
 
 ORIGIN_LABELS = {

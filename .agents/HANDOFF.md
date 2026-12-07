@@ -352,3 +352,32 @@
   - `scenarios_view` decide si la rama tiene respaldo por `status` de V4 (`RESPALDADO` / `SIN_REGULACION_EXPRESA`), no por la frase del veredicto; sin `status`, una rama sin veredicto o sin citas cuenta como sin respaldo;
   - `citation_render.role_display_label` resuelve nivel → rol con `corpus_manifest.level_role()` (tabla única M10b); se elimina `_LEVEL_ROLE_FALLBACK`;
   - 2 tests nuevos en `tests/test_m10d_ui_scenarios_and_aux.py`.
+
+## M11 + cierre de higiene M10 (2026-12-07, rama `refactor/m11-eficiencia-tokens`, Claude)
+
+- **Fase 1:**
+  - `docker-compose.yml` declara `ADA_VERIFICATION_V4=1`, `ADA_TARGETED_REASSEMBLY=1` y `ADA_SEMANTIC_CACHE=1`;
+  - `.env.example` no se tocó (no se leen archivos `.env*`): el PO debe añadir esas variables a mano en su `.env` local;
+  - versión v1.6.0 (2026-12-07): `src/app_version.py`, cabecera de `CHANGELOG.md`, `README.md`, `docs/deployment/RELEASE_v1.6.0_2026-12-07.md` y la guía de uso (metadatos de versión en `docs/guides/fuente/`, PDF regenerado con `generar_pdf.py`; el contenido de la guía no se revisó para M9-M11);
+  - código muerto retirado: `_build_deterministic_arbitration_brief` (ADA, sin referencias), `answer_presentation.has_scenarios` (solo lo usaba un test) y `query_decomposition.SHAPES` (sin uso).
+- **M11a** (`answer_verification.py`):
+  - el verificador LLM recibe de cada pasaje citado solo la ventana de sus citas: oración citada ±`ADA_VERIFIER_WINDOW`=2 oraciones y la primera oración (encabezado), con `[…]`;
+  - si una cita no se localiza literalmente, se envía el pasaje completo; las excepciones candidatas siguen en su bloque;
+  - medido sobre los pasajes SOR reales, citando la oración central: −65 % de caracteres en los 240 pasajes de 8 o más oraciones y −57 % en todos;
+  - los ids inexistentes ya se retiraban en Python antes del verificador (capa 1b); queda cubierto por un test;
+  - `verification.verifier_context` registra los caracteres enviados frente al total.
+- **M11b** (`parent_child_retriever.py`):
+  - un padre auxiliar largo (más de 600 palabras o más de `PC_AUX_MAX_CHARS`) se entrega como ventana: encabezado + hijo admitido + oraciones de excepción del padre + hijos contiguos, hasta 1200 caracteres;
+  - en los 169 casos reales (18 padres largos), el hijo admitido está presente en 163 (antes 65, por el corte del principio);
+  - media de 911 caracteres frente a 1200 (−24 %).
+- **M11c** (`answer_presentation.py`, `ada_assistant.py`):
+  - el bloque de condiciones omite las frases ya dichas en el desglose por subconsulta (≥80 % de palabras de contenido y sin citar otro pasaje);
+  - el contrato de `sub_answers` prohíbe repetir en `conditions_and_exceptions` lo integrado en una respuesta.
+- **M11d** (`query_decomposition.py`, `ada_assistant.py`, nuevo `semantic_cache.py`):
+  - **Viñetas:** con 2 o más viñetas explícitas (•, -, 1., a)…), descomposición determinista sin la llamada M1 (2,7k caracteres de prompt más su salida JSON); solo se traduce la consulta, y si la traducción conserva las viñetas cada subconsulta lleva su inglés técnico.
+  - **Caché semántica:**
+    - reutiliza respuestas certificadas (SUCCESS + PERMITIR) con coseno ≥ 0,94 (all-MiniLM del RRE);
+    - exige mismo idioma, mismo `top_k`, mismas cifras y mismas negaciones;
+    - LRU de 256 entradas en memoria, ligada a la edición del corpus.
+- **Tests:** `tests/test_m11_token_efficiency.py` (26, incluido R@5 DEV ≥ 0,790).
+- **No verificado:** el ahorro de tokens por consulta en vivo. Offline solo se mide el texto de entrada; el objetivo de ~70 % sigue pendiente de una medición autorizada con API.

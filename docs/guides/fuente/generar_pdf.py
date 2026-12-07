@@ -14,7 +14,7 @@ OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent / "IJF_SOR
 FOOTER = (
     '<div style="width:100%;font-family:Segoe UI,Arial,sans-serif;font-size:8px;color:#64748b;'
     'padding:0 16mm;display:flex;justify-content:space-between">'
-    '<span>IJF SOR Assistant 2026 · Guía de uso · v1.5.0</span>'
+    '<span>IJF SOR Assistant 2026 · Guía de uso · v1.6.0</span>'
     '<span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>'
 )
 
