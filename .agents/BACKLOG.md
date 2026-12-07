@@ -44,7 +44,12 @@ Orden aprobado por el Product Owner (2026-12-04): M1 → M2 → M3 → M4 → M0
   - `corpus_manifest.py`: `role_table()`, `level_role()` y `catalog_links()`, más la validación del esquema 1.1; el 1.0 sigue siendo válido.
   - `DocumentValidator` aplica la tabla al catálogo: alinea la autoridad de las filas oficiales, marca NO_ELEGIBLE las copias espejo KUN-DIS-001, KUN-ETH-001 y KUN-QSY-001, `role_for()` y `governance_report`. Si falta el manifiesto, el catálogo queda como estaba (fail-soft).
   - Avisos abiertos para el PO: el `hash_integridad` de DOC-SOR-2026-08 en el CSV no coincide con el manifiesto; LA28 FAQ no tiene fila en el catálogo.
-- [ ] **M10a: recuperación estratificada bilingüe.** Consume `role_table()` sin lógica temporal. La consulta del canal denso (all-MiniLM-L6-v2, solo inglés) incluye variantes conceptuales en inglés, no solo la traducción literal, para el español coloquial.
+- [x] **M10a (2026-12-07): recuperación estratificada bilingüe** (rama `refactor/m10a-recuperacion-estratificada`).
+  - Estratos por rol (`level_role()`): PRIMARIA (decisorio) y COMPLEMENTARIA. Los hijos se puntúan una sola vez; el top por canal y la RRF se calculan dentro de cada estrato.
+  - Admisión de complementarios: similitud ≥ max(0.70 × mejor SOR, 0.50), con un máximo de 3 (5 en consultas amplias); si ninguno pasa, la lista queda vacía.
+  - BM25 sobre la unión de la consulta técnica EN, la original ES y la proyección `domain_lexicon`. El canal denso recibe variantes conceptuales EN (lemas canónicos del dominio). La original ES y las conceptuales solo ordenan el estrato complementario; el SOR conserva la técnica EN más la proyección.
+  - `parent_child.auxiliary` lleva `stratum`, `role`, `matched_variants`, `admission` y `aux_ref` (AUX-n, renumerado en multievento).
+  - R@5 DEV 0.790 (sin cambio). 34 de 62 consultas respondibles reciben complementario.
 - [ ] **M10c: forma de la consulta y escenarios.** En CONTRAST/CONDITIONAL con `branches: [A, B]`, una rama sin respaldo en ningún estrato dice expresamente que los documentos oficiales no contienen regulación expresa para ese caso. El resumen queda neutral, la rama no se omite y no se fuerza ninguna cita.
 - [ ] **M10d (Antigravity).** Presentación de escenarios y roles en la UI.
 - [x] **H5 (2026-12-05).** Limpieza de conectores colgantes tras la poda y coherencia del resumen con los veredictos NO/SIN_RESPALDO (`answer_verification.py`).

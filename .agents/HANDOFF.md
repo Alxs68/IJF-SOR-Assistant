@@ -294,3 +294,23 @@
   - M10a consume `role_table()` y añade variantes conceptuales en inglés a la consulta densa;
   - M10c: una rama sin respaldo dice expresamente que no hay regulación expresa, con el resumen neutral, sin omitir la rama ni forzar citas.
 - **Tests:** `tests/test_m10b_document_roles.py` (offline).
+
+## 2026-12-07: M10a, recuperación estratificada y bilingüe (rama `refactor/m10a-recuperacion-estratificada`, 0 llamadas a API)
+
+- **`src/parent_child_retriever.py`:**
+  - el estrato de cada padre sale de `corpus_manifest.level_role()`: un rol decisorio es PRIMARIA y los demás COMPLEMENTARIA;
+  - `score_children()` puntúa todos los hijos una vez (BM25 y la matriz hijos × variantes); `rank_strata()` toma el top 30 por canal y aplica la RRF dentro de cada estrato. No hay índices nuevos;
+  - admisión: la similitud del mejor hijo debe ser ≥ max(`PC_COMP_ALPHA`·mejor SOR, `PC_COMP_MIN_SIM`), con un máximo de `aux_top`. Sin vectores se usa BM25 relativo (`PC_COMP_MIN_BM25`);
+  - `query_variants()`: `technical_en` (léxica y densa), `original_es` (léxica, sin palabras funcionales, solo estrato complementario), `lexicon_en` (proyección ES↔EN con `domain_lexicon`, ambos estratos) y `concept_en:<dominio>` (consulta más lemas canónicos, densa, solo estrato complementario);
+  - BM25 por término una sola vez (`bm25_term_scores`); cada estrato suma sus términos;
+  - se eliminan `rank_children` y `_dense_ranking`, que dejaron de usarse.
+- **`src/rre_engine.py`:**
+  - `_parent_child_variants()` codifica las variantes densas y reutiliza el vector técnico;
+  - `retrieve(..., pc_aux_top)`: las consultas amplias piden 5;
+  - el payload añade `admission` y `variants`;
+  - en multievento, `aux_ref` se renumera AUX-1..n.
+- **Calibración en DEV** (scratchpad `m10a_calib.py`; solo `dev.jsonl` y `diag_retrieval_dev.json`):
+  - con las cuatro variantes en el estrato SOR se perdía B2-MUL-004/DICT (0.774), y la original ES desplazaba el Art. 14.2 (P167) en `test_head_actions_reasoning_regression::test_06`. La original ES y las conceptuales pasan a ordenar solo el estrato complementario: R@5 vuelve a 0.790 y test_06 pasa;
+  - α = 0.70 y mínimo 0.50 dan 34 de 62 consultas respondibles con complementario; en fuera de dominio queda 1 de 50 candidatos (heel hook IBJJF, 0.504), y «VAR no futebol» queda en 0.
+- **Siguiente:** M10c (forma de consulta y ramas sin respaldo con aviso expreso). ADA aún no muestra `aux_ref` en el prompt.
+- **Tests:** `tests/test_m10a_stratified_retrieval.py` (17, incluido R@5 DEV ≥ 0.790).
