@@ -63,9 +63,149 @@ import evidence_reassembly as _reasm
 import answer_verification as _v4
 from src.data_context import DataContext
 try:
-    from domain_lexicon import ADA_SYNONYM_EXPANSIONS, SPANISH_TO_ENGLISH_SYNONYMS
+    from domain_lexicon import ADA_SYNONYM_EXPANSIONS, SPANISH_TO_ENGLISH_SYNONYMS, JAPANESE_TERMS, SANCTION_TERMS
 except ImportError:  # ejecucion como paquete src
-    from src.domain_lexicon import ADA_SYNONYM_EXPANSIONS, SPANISH_TO_ENGLISH_SYNONYMS
+    from src.domain_lexicon import ADA_SYNONYM_EXPANSIONS, SPANISH_TO_ENGLISH_SYNONYMS, JAPANESE_TERMS, SANCTION_TERMS
+try:
+    from corpus_manifest import documents_by_id as _manifest_documents
+except ImportError:  # ejecucion como paquete src
+    from src.corpus_manifest import documents_by_id as _manifest_documents
+
+# ---- M9c: contexto auxiliar Padre-Hijo (niveles 2-3 del manifiesto) y directrices de sintesis arbitral ------------
+# El RRE (M9b) entrega en retrieval_res['parent_child']['auxiliary'] los padres de la Guia Explicativa (nivel 2) y de
+# los reglamentos complementarios (nivel 3). El SOR (nivel 1) sigue siendo la unica fuente decisoria y citable.
+AUX_AUTHORITY_LEVELS = (2, 3)
+AUX_MAX_ITEMS = 5
+AUX_MAX_CHARS = 1200
+AUX_AUTHORITY_LABEL = {
+    2: "DOCTRINA INTERPRETATIVA OFICIAL, nivel 2",
+    3: "REGLAMENTO COMPLEMENTARIO IJF, nivel 3",
+}
+DOCTRINE_QUOTES_KEY_TEXT = (
+    '  "doctrine_quotes": [{"chunk_id": "identificador del bloque de nivel 2-3, ej: EXPLANATORY_GUIDE::P0012", '
+    '"quote": "fragmento LITERAL copiado de ese bloque (mínimo 6 palabras)", "supports": "interpretación respaldada"}],\n'
+)
+
+
+def _lexicon_terms(japanese_keys=(), sanction_keys=(), english_markers=()):
+    """Terminos (minusculas, sin tildes) de domain_lexicon: claves japonesas con sus variantes y traducciones,
+    variantes de sanciones y entradas ES->EN cuya traduccion contiene alguno de 'english_markers'."""
+    terms = set()
+    for key in japanese_keys:
+        entry = JAPANESE_TERMS.get(key) or {}
+        terms |= {key, *entry.get("variants", ()), *entry.get("en", ()), *entry.get("es", ())}
+    for key in sanction_keys:
+        terms |= set(SANCTION_TERMS.get(key) or ())
+    for es, en in SPANISH_TO_ENGLISH_SYNONYMS.items():
+        if any(m in str(en).lower() for m in english_markers):
+            terms |= {es, *str(en).lower().split()}
+    return {_fold(t) for t in terms if t and len(t) >= 3}
+
+
+def _fold(text):
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFKD", str(text or "").lower()) if not unicodedata.combining(c))
+
+
+_SCORING_TERMS = _lexicon_terms(("ippon", "waza-ari", "waza-ari-awasete-ippon", "yuko"), (), ("scor",))
+_PENALTY_TERMS = _lexicon_terms(("shido", "hansoku-make"), ("shido", "hansoku-make"), ("penalt", "infring"))
+
+
+def _mentions(text, terms):
+    folded = _fold(text)
+    return any(re.search(r"(?<![a-z0-9])" + re.escape(t) + r"(?![a-z0-9])", folded) for t in terms)
+
+
+def query_topics(*texts):
+    """Temas estructurales de la consulta (puntuacion, sancion), derivados del lexico del dominio."""
+    joined = " ".join(str(t or "") for t in texts)
+    return {"scoring": _mentions(joined, _SCORING_TERMS), "penalty": _mentions(joined, _PENALTY_TERMS)}
+
+
+_MANIFEST_TITLES: Optional[Dict[str, str]] = None
+
+
+def _document_titles() -> Dict[str, str]:
+    global _MANIFEST_TITLES
+    if _MANIFEST_TITLES is None:
+        try:
+            _MANIFEST_TITLES = {d: (m.get("short_title") or m.get("title") or d)
+                                for d, m in _manifest_documents().items()}
+        except Exception:  # noqa: BLE001 - sin manifiesto el identificador del documento sirve de titulo
+            _MANIFEST_TITLES = {}
+    return _MANIFEST_TITLES
+
+
+def auxiliary_context(retrieval_res, limit=AUX_MAX_ITEMS):
+    """Padres auxiliares Padre-Hijo de nivel 2-3 como pasajes de apoyo (passage_id = chunk_id, text_original):
+    primero el nivel 2 (doctrina interpretativa), despues el 3, cada uno en el orden de puntuacion del RRE."""
+    if not isinstance(retrieval_res, dict) or retrieval_res.get("status") == "ABSTAIN":
+        return []
+    titles = _document_titles()
+    out = []
+    for ctx in (retrieval_res.get("parent_child") or {}).get("auxiliary") or []:
+        if not isinstance(ctx, dict):
+            continue
+        try:
+            level = int(ctx.get("authority_level") or 0)
+        except (TypeError, ValueError):
+            continue
+        text = str(ctx.get("text") or "").strip()
+        if level not in AUX_AUTHORITY_LEVELS or not text or not ctx.get("chunk_id"):
+            continue
+        if len(text) > AUX_MAX_CHARS:
+            text = text[:AUX_MAX_CHARS].rsplit("\n", 1)[0] or text[:AUX_MAX_CHARS]
+        doc_id = ctx.get("doc_id") or ""
+        out.append({"passage_id": ctx["chunk_id"], "doc_id": doc_id, "authority_level": level,
+                    "document_title": titles.get(doc_id, doc_id), "heading": ctx.get("heading") or "",
+                    "pages": list(ctx.get("pages") or []), "has_diagram": bool(ctx.get("has_diagram")),
+                    "text_original": text})
+    out.sort(key=lambda a: a["authority_level"])   # estable: conserva el orden del RRE dentro de cada nivel
+    return out[:limit]
+
+
+def auxiliary_prompt_block(items):
+    """Bloque del prompt con el contexto auxiliar, etiquetado por nivel de autoridad."""
+    blocks = []
+    for a in items:
+        pages = ", ".join(str(p) for p in a.get("pages") or []) or "?"
+        blocks.append(f"[{a['passage_id']}] {a['document_title']} — {a['heading']} (pág. {pages}; "
+                      f"{AUX_AUTHORITY_LABEL[a['authority_level']]}):\n{a['text_original']}")
+    return "\n\n· · ·\n\n".join(blocks)
+
+
+def arbitral_guidelines(topics, has_auxiliary):
+    """Directrices estructurales de sintesis arbitral (M9c). Cada una se activa solo si la consulta trata su tema;
+    ninguna sustituye a la evidencia: las cifras y condiciones se citan literalmente de los pasajes entregados."""
+    rules = []
+    if has_auxiliary:
+        rules.append(
+            "15. Jerarquía Normativa Multifuente: el SOR 2026-08 (nivel 1) es la norma base y la ÚNICA fuente decisoria "
+            "y citable en 'citations'. Los bloques de DOCTRINA INTERPRETATIVA OFICIAL (nivel 2, Guía Explicativa de la "
+            "Comisión de Arbitraje IJF) aclaran cómo se aplica el SOR en el tatami: úsalos como interpretación oficial, "
+            "menciónalos como «Guía Explicativa IJF, pág. N» y respalda cada interpretación con su cita literal en "
+            "'doctrine_quotes'. Los REGLAMENTOS COMPLEMENTARIOS (nivel 3) solo rigen en su ámbito propio. Ningún nivel "
+            "inferior crea, amplía ni contradice una regla del SOR: si discrepan, prevalece el SOR y lo indicas en "
+            "'limitations'. No escribas identificadores de nivel 2-3 entre corchetes en el texto ni en 'citations'.\n")
+    if topics.get("scoring") and topics.get("penalty"):
+        rules.append(
+            "16. Principio de Ventaja Unilateral (falta leve previa y acción que continúa): dejar correr la acción tras "
+            "una falta leve protege ÚNICAMENTE el ataque del atleta no infractor. Si el no infractor puntúa, se le "
+            "otorga la puntuación y el infractor recibe la sanción que corresponda. Si el no infractor no puntúa, el "
+            "infractor no puede obtener puntuación válida de una secuencia viciada por su propia infracción previa: se "
+            "retrotrae a 'Mate!' y se aplica la sanción. Aplícalo citando los pasajes entregados (SOR o Guía) que lo "
+            "respaldan; si no lo respaldan, decláralo en 'limitations'.\n")
+    if topics.get("scoring"):
+        # Validacion N1 del PO (2026-12-07) en forma estructural: AUD-01 prohibe conclusiones por consulta en la
+        # politica del prompt, y la redaccion exacta de los criterios de caida debe salir del texto certificado.
+        rules.append(
+            "17. Integridad del Sistema de Puntuación: si los pasajes entregados definen varias puntuaciones, sus "
+            "equivalencias o su acumulación (dos puntuaciones que equivalen a una superior), exponlas TODAS con su cita "
+            "literal, sin omitir ninguna regla de acumulación vigente. Para distinguir puntuaciones por la forma de caída, "
+            "usa los criterios geométricos exactos del texto certificado (eje de los hombros, ángulo, parte del cuerpo "
+            "que toca el tatami) citándolos literalmente, sin redondearlos ni sustituirlos por criterios propios.\n")
+    return "".join(rules)
+
 
 # Contrato JSON de la llamada de analisis (claves y tipos). Lo usa la validacion de LLM_JSON_SCHEMA=1.
 CONTRACT_STR_KEYS = ("summary", "normative_basis", "conditions_and_exceptions", "extended_analysis",
@@ -781,6 +921,9 @@ class ArbitrationDecisionAssistant:
             )
             multi_event_active = bool((retrieval_res.get("multi_event") or {}).get("enabled"))
         elif multi_event_info.get("is_multi_event"):
+            # Divisor heuristico por clausulas (sin descomposicion M1): se queda en 5. M9c probo el limite comun (7):
+            # los fragmentos pierden contexto y la evidencia del Art. 8 desaparece (test_runon_llm_english_...).
+            # El limite de 7 rige en la descomposicion M1 (query_decomposition.max_subqueries).
             target_max_subs = 5 if multi_event_info.get("word_count", 0) >= 75 else 4
             orig_sub_queries = self._decompose_multi_event_query(situation_query, max_subqueries=target_max_subs)
             en_sub_queries = (
@@ -1093,6 +1236,12 @@ class ArbitrationDecisionAssistant:
             })
         supp_context = "\n\n---\n\n".join(supp_blocks)
 
+        # M9c: contexto auxiliar Padre-Hijo (Guia Explicativa, nivel 2; reglamentos complementarios, nivel 3).
+        # Va en un bloque propio, etiquetado por autoridad; V4 lo acepta como respaldo literal no decisorio.
+        aux_items = auxiliary_context(retrieval_res)
+        aux_context = auxiliary_prompt_block(aux_items)
+        synthesis_topics = query_topics(situation_query, search_query_en)
+
         full_context = "\n\n---\n\n".join(context_blocks)
 
         import decision_integrity as _dig_mod
@@ -1119,6 +1268,11 @@ class ArbitrationDecisionAssistant:
                 "CONTEXTO DOCUMENTAL COMPLEMENTARIO — INFORMATIVO Y NO DECISORIO (no es norma; no citable):\n"
                 f"{supp_context}\n\n" if supp_context else ""
             )
+            + (
+                "CONTEXTO DOCUMENTAL OFICIAL AUXILIAR — DOCTRINA INTERPRETATIVA (nivel 2) Y REGLAMENTOS COMPLEMENTARIOS "
+                "(nivel 3); aclara o complementa el SOR, no decide ni se incluye en 'citations':\n"
+                f"{aux_context}\n\n" if aux_context else ""
+            )
             +
             f"{T['title']}"
             "Debes responder estructuradamente devolviendo EXCLUSIVAMENTE un objeto JSON válido (sin texto antes ni después) con las siguientes claves:\n"
@@ -1132,6 +1286,7 @@ class ArbitrationDecisionAssistant:
             f"{T['limitations']}"
             f"{T['answerability']}"
             '  "evidence_quotes": [{"passage_id": "SOR-2026-08-Pxxx-Sxxx", "quote": "fragmento LITERAL copiado del pasaje SOR certificado que respalda una afirmación (mínimo 6 palabras)", "supports": "afirmación respaldada"}],\n'
+            f"{DOCTRINE_QUOTES_KEY_TEXT if aux_context else ''}"
             '  "evidence_conflicts": ["Contradicciones detectadas entre pasajes certificados; lista vacía si no hay"]\n'
             "}\n\n"
             "POLÍTICA TRANSVERSAL DE RAZONAMIENTO REGLAMENTARIO:\n"
@@ -1155,6 +1310,7 @@ class ArbitrationDecisionAssistant:
             "11. Contexto Complementario No Decisorio: Los bloques [COMPLEMENTO-n] solo pueden aclarar terminología o contexto de aplicación. No son norma: no fundamentan la conclusión, no se incluyen en 'citations' ni en 'normative_basis' y no se presentan como fuente de una regla. Toda conclusión debe apoyarse en pasajes SOR primarios citados por su identificador. Si un complemento contradice o excede el texto SOR, prevalece el SOR.\n"
             f"{T['rule13']}"
             f"{self._rigor_rule()}"
+            f"{arbitral_guidelines(synthesis_topics, bool(aux_context))}"
             + (self._multi_event_methodology_prompt() if multi_event_active else "")
             + (sub_answers_prompt(answer_sub_queries) if answer_sub_queries else "")
             + "12. Language Policy: Detect the language of the user query and requested output language. "
@@ -1219,7 +1375,16 @@ class ArbitrationDecisionAssistant:
                 "certified_bundle": certified_bundle.model_dump(), "llm_meta": llm_meta,
                 "token_usage": query_token_usage, "supplementary_context": supplementary_context,
                 "decision_integrity": dig, "multi_event": multi_event_meta,
+                "auxiliary_context": _auxiliary_payload(dig),
             }
+
+        def _auxiliary_payload(dig):
+            # M9c: contexto auxiliar entregado al modelo (sin texto) y, con V4, si quedo respaldado por cita literal.
+            verified = {q.get("passage_id") for q in ((dig or {}).get("verification") or {}).get("doctrine_quotes") or []
+                        if isinstance(q, dict)}
+            return [dict({k: a[k] for k in ("passage_id", "doc_id", "authority_level", "document_title", "heading",
+                                             "pages", "has_diagram")}, quoted=a["passage_id"] in verified)
+                    for a in aux_items]
 
         def _unified_abstention(reason_text, dig):
             msg = (f"⚠️ **Abstención Normativa Oficial ({self.config['version_label']})**\n\n{reason_text}\n\n"
@@ -1316,7 +1481,7 @@ class ArbitrationDecisionAssistant:
                 llm_answer, decision_integrity = _v4.verify(
                     llm_answer, situation_query, search_query_en, evidence, related, self._decision_integrity_gate(),
                     llm_call=self._call_verifier, supplementary_texts=supp_texts, instruction_text=extra.get("instruction_text", ""),
-                    sub_queries=answer_sub_queries or None)
+                    sub_queries=answer_sub_queries or None, support_passages=aux_items)
                 _vrec = decision_integrity["verification"]
                 _add_usage(query_token_usage, "verification_tokens", (_vrec.get("verifier") or {}).get("usage"),
                            (_vrec.get("verifier") or {}).get("model"))
@@ -1434,6 +1599,7 @@ class ArbitrationDecisionAssistant:
                 "supplementary_context": supplementary_context,
                 "decision_integrity": decision_integrity,
                 "multi_event": multi_event_meta,
+                "auxiliary_context": _auxiliary_payload(decision_integrity),
             }
 
         # Citation validation checks identifiers, articles and codes against the certified
@@ -1598,6 +1764,7 @@ class ArbitrationDecisionAssistant:
             "supplementary_context": supplementary_context,
             "decision_integrity": decision_integrity,
             "multi_event": multi_event_meta,
+            "auxiliary_context": _auxiliary_payload(decision_integrity),
             **({"subquery_coverage": subquery_coverage} if subquery_coverage is not None else {}),
         }
 

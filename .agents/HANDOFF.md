@@ -263,3 +263,17 @@
 - **Medidas:** R@5 DEV 0.758 → 0.790 (B2-MUL-004 gana en las dos filas). Los `xfail` de M6 siguen abiertos.
 - **Pendiente para M9c:** que ADA use `parent_child.parents` (texto completo) y `parent_child.auxiliary` (nivel 2-3) en el prompt, con la jerarquía de autoridad.
 
+## 2026-12-07: M9c, razonamiento arbitral multifuente (rama `refactor/m9c-razonamiento-arbitral`, sin llamadas reales)
+
+- **`src/ada_assistant.py`:**
+  - `auxiliary_context()` toma de `parent_child.auxiliary` los padres de nivel 2 (Guía Explicativa) y 3 (complementarios), nivel 2 primero, hasta 5 y 1.200 caracteres cada uno; van en un bloque propio del prompt, etiquetado por autoridad;
+  - el contrato añade `doctrine_quotes` solo si hay bloque auxiliar; V4 recibe esos pasajes (`support_passages`);
+  - directrices por tema (`query_topics`, términos de `domain_lexicon`): 15 jerarquía (si hay bloque auxiliar), 16 ventaja unilateral / secuencia viciada (puntuación + sanción), 17 integridad del sistema de puntuación (puntuación);
+  - el resultado añade `auxiliary_context` (sin texto; `quoted` si V4 validó una cita literal).
+- **`src/answer_verification.py`:**
+  - `support_passages`: citas literales de nivel 2-3 validadas como las del SOR, pasadas al verificador con cabecera de autoridad; su texto deja de contar como huella SHADOW en DIG-08. Sin cita SOR pertinente sigue la abstención;
+  - `tidy_punctuation()` al final de la verificación: `,,.` → `.`, «regido por y.» → «regido.».
+- **Decisiones:**
+  - la validación N1 va en forma estructural (regla 17): AUD-01 (`test_audit_critical_cases`) prohíbe conclusiones por consulta en la política del prompt, y el Art. 15 literal define como yuko «Side landing (90 degrees) or more to the front landing», que choca con «yuko < 90°». Queda para el PO;
+  - el divisor heurístico multievento sin M1 sigue en 5 subconsultas (con 7 se pierde el Art. 8 en el test dorado de la narración «run-on»); M1 usa 7.
+- **Tests:** `tests/test_m9c_arbitral_reasoning.py` (29, offline).
