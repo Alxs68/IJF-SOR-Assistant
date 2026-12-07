@@ -277,3 +277,107 @@
   - la validación N1 va en forma estructural (regla 17): AUD-01 (`test_audit_critical_cases`) prohíbe conclusiones por consulta en la política del prompt, y el Art. 15 literal define como yuko «Side landing (90 degrees) or more to the front landing», que choca con «yuko < 90°». Queda para el PO;
   - el divisor heurístico multievento sin M1 sigue en 5 subconsultas (con 7 se pierde el Art. 8 en el test dorado de la narración «run-on»); M1 usa 7.
 - **Tests:** `tests/test_m9c_arbitral_reasoning.py` (29, offline).
+
+## 2026-12-07: M10b, gobierno de roles documentales (rama `refactor/m10b-gobierno-roles`, sin llamadas reales)
+
+- **Orden aprobado:** M10b → M10a → M10c → M10d (UI, Antigravity).
+- **`config/corpus_manifest.json` (esquema 1.1):**
+  - `authority_levels` es la tabla única de roles: 1 NORMA_PRIMARIA (TIER_1, decisorio y citable), 2 DOCTRINA_INTERPRETATIVA (TIER_3), 3 REGLAMENTO_COMPLEMENTARIO (TIER_2);
+  - cada documento declara `role`, `catalog_id` y `mirror_catalog_ids`.
+- **`src/corpus_manifest.py`:** `role_table()`, `level_role()` y `catalog_links()` (OFFICIAL/MIRROR). Para el esquema 1.1 se validan la tabla (solo el nivel 1 es decisorio), el rol por nivel y la unicidad de los ids del catálogo.
+- **`src/document_validator.py`:**
+  - `apply_manifest_governance()`: alinea la autoridad de las filas oficiales con la tabla;
+  - `superseded_mirrors`: las copias KUN-DIS/ETH/QSY-001 quedan NO_ELEGIBLE en `validate_document_eligibility` y en `build_certified_bundle`, así que no llegan al prompt; SHADOW no cambia;
+  - además: `role_for()` y `governance_report`.
+- **Avisos:** el hash de DOC-SOR-2026-08 en el CSV no coincide con el manifiesto; LA28 FAQ no tiene `catalog_id`. No se toca el CSV sin orden.
+- **Precisiones del PO para lo siguiente:**
+  - M10a consume `role_table()` y añade variantes conceptuales en inglés a la consulta densa;
+  - M10c: una rama sin respaldo dice expresamente que no hay regulación expresa, con el resumen neutral, sin omitir la rama ni forzar citas.
+- **Tests:** `tests/test_m10b_document_roles.py` (offline).
+
+## 2026-12-07: M10a, recuperación estratificada y bilingüe (rama `refactor/m10a-recuperacion-estratificada`, 0 llamadas a API)
+
+- **`src/parent_child_retriever.py`:**
+  - el estrato de cada padre sale de `corpus_manifest.level_role()`: un rol decisorio es PRIMARIA y los demás COMPLEMENTARIA;
+  - `score_children()` puntúa todos los hijos una vez (BM25 y la matriz hijos × variantes); `rank_strata()` toma el top 30 por canal y aplica la RRF dentro de cada estrato. No hay índices nuevos;
+  - admisión: la similitud del mejor hijo debe ser ≥ max(`PC_COMP_ALPHA`·mejor SOR, `PC_COMP_MIN_SIM`), con un máximo de `aux_top`. Sin vectores se usa BM25 relativo (`PC_COMP_MIN_BM25`);
+  - `query_variants()`: `technical_en` (léxica y densa), `original_es` (léxica, sin palabras funcionales, solo estrato complementario), `lexicon_en` (proyección ES↔EN con `domain_lexicon`, ambos estratos) y `concept_en:<dominio>` (consulta más lemas canónicos, densa, solo estrato complementario);
+  - BM25 por término una sola vez (`bm25_term_scores`); cada estrato suma sus términos;
+  - se eliminan `rank_children` y `_dense_ranking`, que dejaron de usarse.
+- **`src/rre_engine.py`:**
+  - `_parent_child_variants()` codifica las variantes densas y reutiliza el vector técnico;
+  - `retrieve(..., pc_aux_top)`: las consultas amplias piden 5;
+  - el payload añade `admission` y `variants`;
+  - en multievento, `aux_ref` se renumera AUX-1..n.
+- **Calibración en DEV** (scratchpad `m10a_calib.py`; solo `dev.jsonl` y `diag_retrieval_dev.json`):
+  - con las cuatro variantes en el estrato SOR se perdía B2-MUL-004/DICT (0.774), y la original ES desplazaba el Art. 14.2 (P167) en `test_head_actions_reasoning_regression::test_06`. La original ES y las conceptuales pasan a ordenar solo el estrato complementario: R@5 vuelve a 0.790 y test_06 pasa;
+  - α = 0.70 y mínimo 0.50 dan 34 de 62 consultas respondibles con complementario; en fuera de dominio queda 1 de 50 candidatos (heel hook IBJJF, 0.504), y «VAR no futebol» queda en 0.
+- **Siguiente:** M10c (forma de consulta y ramas sin respaldo con aviso expreso). ADA aún no muestra `aux_ref` en el prompt.
+- **Tests:** `tests/test_m10a_stratified_retrieval.py` (17, incluido R@5 DEV ≥ 0.790).
+
+## 2026-12-07: M10c, escenarios por rama y V4 con marcas `[AUX-n]` (rama `refactor/m10c-escenarios-aux`, 0 llamadas a API)
+
+- **`src/query_decomposition.py`:** `query_shape(query)` devuelve `{type, branches, connector}`. Es determinista, solo con conectores lingüísticos ES/EN; las ramas son fragmentos literales («si X … si no» genera la rama «no (X)»).
+- **`src/ada_assistant.py`:**
+  - `auxiliary_context` asigna `aux_ref` AUX-1..n en el orden entregado y `role` (del RRE M10a; de respaldo, según el nivel);
+  - `auxiliary_prompt_block` muestra `[AUX-n] ROL — título — encabezado (pág.; nivel; fuente chunk_id)`;
+  - `complementary_sources_rule()` es la nueva regla 11 (COMPLEMENTO-n informativo, AUX-n citable en el texto solo con cita literal en `doctrine_quotes.aux_ref`, prevalencia del SOR). `arbitral_guidelines(topics)` ya no lleva la 15;
+  - `scenarios_prompt(shape)` (regla 18) y `SCENARIOS_KEY_TEXT` solo con V4 y forma no SIMPLE;
+  - `analysis_schema()` añade al esquema de Gemini `doctrine_quotes` y `scenarios` (obligatorio);
+  - el resultado expone `structured_answer.scenarios` (si V4 los verificó) y `query_shape`.
+- **`src/answer_verification.py`:**
+  - `aux_refs()`; `_support_quotes` acepta `aux_ref`;
+  - `_validate_aux_marks` retira las marcas sin cita y las frases que solo se apoyaban en ellas, y deja `citations` solo con SOR;
+  - `_sentence_line` añade «(cites: …)» y `SOURCE_NOTE`; la cabecera de cada pasaje de apoyo lleva su marca AUX;
+  - `verify(..., query_shape)`: veredictos de escenario como campos virtuales (`scenarios.i`); `_finalize_scenarios` (NO_EXPRESS_REGULATION, ramas añadidas); `_scenario_summary_coherence`, con un umbral de nombrado de rama del 0.6 sobre palabras de contenido sin tildes;
+  - registro: `scenario_coverage`, `summary_neutral_lead`.
+- **Tests:**
+  - nuevo `tests/test_m10c_scenarios_and_aux_verification.py` (32);
+  - `tests/test_m9c_arbitral_reasoning.py` se ajusta al nuevo contrato (marca `[AUX-n]`, regla 11 unificada).
+- **Pendiente:**
+  - la UI (M10d, Antigravity) debe pintar `scenarios` y las marcas `[AUX-n]` (`auxiliary_context[].aux_ref`);
+  - DEV real con LLM no medido (0 tokens).
+
+## 2026-12-07: M10d, presentación de escenarios y marcas `[AUX-n]` por rol (rama `refactor/m10d-ui-escenarios`, 0 llamadas a API)
+
+- **`app.py`:**
+  - eliminado el monkey-patch `_capture_ada_aux` sobre `engine.ada.analyze_situation`: lee `res.get("auxiliary_context") or []` directamente desde `RagEngine.query()`;
+  - `_citation_context` incluye `trazabilidad` como respaldo de `build_targets` y añade `auxiliary` (`_cr.build_auxiliary_targets(...)`); `_rich_html` pasa `auxiliary=ctx.get("auxiliary")` (y limpia marcas `[AUX-n]` con `_cr.strip_aux_marks` cuando `ADA_CITATION_UI=0`);
+  - `_render_scenarios_block` y `_scenario_card_html` renderizan las tarjetas `CONTRAST`/`CONDITIONAL` (`.scenario-card`, `.scenario-supported`, `.scenario-unsupported`) inmediatamente después del resumen neutral, con su condición (si aporta detalle distinto al título), veredicto enriquecido y distintivos de citas (`SOR` y `AUX-n`);
+  - `_render_citation_pills` incluye citas de `sub_answers` y `scenarios` en `cited_text` para generar sus píldoras auxiliares.
+- **`src/answer_presentation.py`:** `SCENARIO_LABELS`, `scenario_label()`, `scenarios_view()` y `has_scenarios()` (sin dependencias de Streamlit ni vocabulario de dominio).
+- **`src/citation_render.py`:** `ROLE_LABELS`, `role_display_label()`, `strip_aux_marks()`, `build_auxiliary_targets()` y resolución de `[AUX-n]` en `render_rich_text()` como distintivo `📘 <Rol> · Pág. N` (`.ijf-cite-aux`), limpiando marcas sin respaldo; `build_auxiliary_pills()` muestra la etiqueta de `role` y admite respaldo por `aux_ref` en texto/escenarios manteniendo compatibilidad con M9d.
+- **Tests nuevos:** `tests/test_m10d_ui_scenarios_and_aux.py` (offline, 0 llamadas a API).
+- **Revisión (Claude, 2026-12-07):**
+  - `scenarios_view` decide si la rama tiene respaldo por `status` de V4 (`RESPALDADO` / `SIN_REGULACION_EXPRESA`), no por la frase del veredicto; sin `status`, una rama sin veredicto o sin citas cuenta como sin respaldo;
+  - `citation_render.role_display_label` resuelve nivel → rol con `corpus_manifest.level_role()` (tabla única M10b); se elimina `_LEVEL_ROLE_FALLBACK`;
+  - 2 tests nuevos en `tests/test_m10d_ui_scenarios_and_aux.py`.
+
+## M11 + cierre de higiene M10 (2026-12-07, rama `refactor/m11-eficiencia-tokens`, Claude)
+
+- **Fase 1:**
+  - `docker-compose.yml` declara `ADA_VERIFICATION_V4=1`, `ADA_TARGETED_REASSEMBLY=1` y `ADA_SEMANTIC_CACHE=1`;
+  - `.env.example` no se tocó (no se leen archivos `.env*`): el PO debe añadir esas variables a mano en su `.env` local;
+  - versión v1.6.0 (2026-12-07): `src/app_version.py`, cabecera de `CHANGELOG.md`, `README.md`, `docs/deployment/RELEASE_v1.6.0_2026-12-07.md` y la guía de uso (metadatos de versión en `docs/guides/fuente/`, PDF regenerado con `generar_pdf.py`; el contenido de la guía no se revisó para M9-M11);
+  - código muerto retirado: `_build_deterministic_arbitration_brief` (ADA, sin referencias), `answer_presentation.has_scenarios` (solo lo usaba un test) y `query_decomposition.SHAPES` (sin uso).
+- **M11a** (`answer_verification.py`):
+  - el verificador LLM recibe de cada pasaje citado solo la ventana de sus citas: oración citada ±`ADA_VERIFIER_WINDOW`=2 oraciones y la primera oración (encabezado), con `[…]`;
+  - si una cita no se localiza literalmente, se envía el pasaje completo; las excepciones candidatas siguen en su bloque;
+  - medido sobre los pasajes SOR reales, citando la oración central: −65 % de caracteres en los 240 pasajes de 8 o más oraciones y −57 % en todos;
+  - los ids inexistentes ya se retiraban en Python antes del verificador (capa 1b); queda cubierto por un test;
+  - `verification.verifier_context` registra los caracteres enviados frente al total.
+- **M11b** (`parent_child_retriever.py`):
+  - un padre auxiliar largo (más de 600 palabras o más de `PC_AUX_MAX_CHARS`) se entrega como ventana: encabezado + hijo admitido + oraciones de excepción del padre + hijos contiguos, hasta 1200 caracteres;
+  - en los 169 casos reales (18 padres largos), el hijo admitido está presente en 163 (antes 65, por el corte del principio);
+  - media de 911 caracteres frente a 1200 (−24 %).
+- **M11c** (`answer_presentation.py`, `ada_assistant.py`):
+  - el bloque de condiciones omite las frases ya dichas en el desglose por subconsulta (≥80 % de palabras de contenido y sin citar otro pasaje);
+  - el contrato de `sub_answers` prohíbe repetir en `conditions_and_exceptions` lo integrado en una respuesta.
+- **M11d** (`query_decomposition.py`, `ada_assistant.py`, nuevo `semantic_cache.py`):
+  - **Viñetas:** con 2 o más viñetas explícitas (•, -, 1., a)…), descomposición determinista sin la llamada M1 (2,7k caracteres de prompt más su salida JSON); solo se traduce la consulta, y si la traducción conserva las viñetas cada subconsulta lleva su inglés técnico.
+  - **Caché semántica:**
+    - reutiliza respuestas certificadas (SUCCESS + PERMITIR) con coseno ≥ 0,94 (all-MiniLM del RRE);
+    - exige mismo idioma, mismo `top_k`, mismas cifras y mismas negaciones;
+    - LRU de 256 entradas en memoria, ligada a la edición del corpus.
+- **Tests:** `tests/test_m11_token_efficiency.py` (26, incluido R@5 DEV ≥ 0,790).
+- **No verificado:** el ahorro de tokens por consulta en vivo. Offline solo se mide el texto de entrada; el objetivo de ~70 % sigue pendiente de una medición autorizada con API.

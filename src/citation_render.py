@@ -25,6 +25,18 @@ import urllib.parse
 from response_structurer import clean_presentation_text, sanitize_presentation_html
 
 PRIMARY_DOC_ID = "SOR_2026_08_14"
+ROLE_LABELS = {
+    "es": {
+        "DOCTRINA_INTERPRETATIVA": "Doctrina Interpretativa",
+        "REGLAMENTO_COMPLEMENTARIO": "Reglamento Complementario",
+        "NORMA_PRIMARIA": "Norma Primaria",
+    },
+    "en": {
+        "DOCTRINA_INTERPRETATIVA": "Interpretive Doctrine",
+        "REGLAMENTO_COMPLEMENTARIO": "Complementary Regulation",
+        "NORMA_PRIMARIA": "Primary Rule",
+    },
+}
 _AUX_SHORT_NAMES = {
     "EXPLANATORY_GUIDE": {"es": "Guía Arbitral IJF", "en": "IJF Referee Guide"},
     "ATHLETE_ELIGIBILITY": {"es": "Elegibilidad IJF", "en": "IJF Athlete Eligibility"},
@@ -42,6 +54,7 @@ SOR_PDF_HOSTS = frozenset({"78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b44439
 COMPLEMENTARY_HOSTS = frozenset({"www.ijf.org", "ijf.org", "rules.ijf.org", "referee.ijf.org"}) | SOR_PDF_HOSTS
 SOR_ID = re.compile(r"^SOR-2026-08-P\d{3}-S\d{3}$")
 COMP_ID = re.compile(r"^(?:KUN|CHK)-[A-Za-z0-9_-]+$")
+AUX_ID = re.compile(r"^AUX-\d+$")
 OK_VERDICTS = ("OK", "OK_REF_CRUZADA", "OK_ARTICULO_CLAUSULA")
 
 # Marcadores internos (caracteres de uso privado: no los altera ni el limpiador ni el escapado HTML).
@@ -50,6 +63,8 @@ _PRIVATE = re.compile("[--]")
 _TOKEN = re.compile("([])([-]+)([])")
 _RUN = re.compile("[-]+(?:[ \t]*[-]+)*")
 _ANY_ID = re.compile(r"(?<![\w-])SOR-2026-08-P\d{3}-S\d{3}(?![\w-])")
+_ANY_AUX = re.compile(r"(?<![\w-])AUX-\d+(?![\w-])")
+_AUX_BRACKET = re.compile(r"\s*\[(AUX-\d+)\](?:\([^)]+\))?")
 _GROUP_ONLY_TOKENS = re.compile(
     r"\[\s*[-]+(?:(?:\s*[,;/]\s*|\s+(?:y|and|e|et)\s+|\s+)[-]+)*"
     r"\s*[,;/]?\s*\]")
@@ -57,7 +72,7 @@ _GROUP_ONLY_TOKENS = re.compile(
 # titulo ("t", 't' o (t)). Se sustituyen por su texto; los de codigos de recuperacion los trata link_token.
 _MD_LINK = re.compile(r"(!?)\[([^\[\]\n]*)\]\(\s*(?:<[^<>\n]*>|(?:[^()\s]|\([^()\s]*\))*)"
                       r"(?:\s+(?:\"[^\"\n]*\"|'[^'\n]*'|\([^()\n]*\)))?\s*\)")
-_CODE_ID = re.compile(r"^\s*(?:SOR-2026-08-P\d{3}-S\d{3}|KUN-[A-Za-z0-9_-]+|CHK-[A-Za-z0-9_-]+)\s*$")
+_CODE_ID = re.compile(r"^\s*(?:SOR-2026-08-P\d{3}-S\d{3}|KUN-[A-Za-z0-9_-]+|CHK-[A-Za-z0-9_-]+|AUX-\d+)\s*$")
 _BARE_URL = re.compile(r"\b(https?|ftp|www)(:|\.)(?=\S)", re.IGNORECASE)
 _SENT_END = re.compile(r"(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡(«\"“])|\n+")
 _PAGE_NEAR = r"(?:p[áa]g(?:ina)?\.?|page|p\.)\s*{n}\b"
@@ -241,12 +256,14 @@ def display_mention(mention, lang="es"):
     return _EN_ARTICLE.sub(lambda m: "Artículos" if m.group(0).lower().endswith("s") else "Artículo", mention)
 
 
-def render_rich_text(raw_text, targets, complementary=None, lang="es", reference_check=default_reference_check):
+def render_rich_text(raw_text, targets, complementary=None, lang="es", reference_check=default_reference_check,
+                     auxiliary=None):
     """HTML seguro de un campo de la respuesta con referencias resaltadas y enlaces verificados."""
     if not raw_text or not isinstance(raw_text, str):
         return ""
     L = _lab(lang)
     complementary = complementary or {}
+    auxiliary = auxiliary or {}
     text = _PRIVATE.sub("", raw_text)
     items = []
 
@@ -255,6 +272,8 @@ def render_rich_text(raw_text, targets, complementary=None, lang="es", reference
             items.append(("cite", ident))
         elif ident in complementary:
             items.append(("comp", ident))
+        elif ident in auxiliary:
+            items.append(("aux", ident))
         else:
             return None
         return f"{_C_OPEN}{_enc(len(items) - 1)}{_C_CLOSE}"
@@ -263,9 +282,17 @@ def render_rich_text(raw_text, targets, complementary=None, lang="es", reference
     # paso de puntuacion pegaria el "!" de las imagenes). Los de codigos de recuperacion siguen intactos para link_token.
     text = _MD_LINK.sub(lambda m: m.group(0) if _CODE_ID.match(m.group(2)) else m.group(2), text)
     # Identificadores fuera de un corchete propio ("[SOR-A, SOR-B]", "[SOR-A, pág. 12]", "(SOR-A)"): se aíslan como
-    # "[SOR-A]" para que reciban el mismo tratamiento (distintivo verificado o eliminación) y no queden visibles.
+    # "[SOR-A]" o "[AUX-n]" para que reciban el mismo tratamiento (distintivo verificado o eliminación) y no queden visibles.
     text = _ANY_ID.sub(lambda m: m.group(0) if (m.string[m.start() - 1:m.start()] == "[" and
                                                 m.string[m.end():m.end() + 1] == "]") else f"[{m.group(0)}]", text)
+    text = _ANY_AUX.sub(lambda m: m.group(0) if (m.string[m.start() - 1:m.start()] == "[" and
+                                                 m.string[m.end():m.end() + 1] == "]") else f"[{m.group(0)}]", text)
+
+    def _replace_aux(m):
+        mark = link_token(m.group(1), None)
+        return f" {mark}" if mark else ""
+
+    text = _AUX_BRACKET.sub(_replace_aux, text)
     cleaned = clean_presentation_text(text, link_token=link_token)
     # Restos de agrupaciones de codigos: "[ T, T]" -> "T T"; "[, ]" -> ""; "( T)" / "[ T, pág. 12]" sin espacio inicial.
     cleaned = re.sub(r"([(\[])\s+(?=)", r"\1", cleaned)
@@ -319,7 +346,12 @@ def render_rich_text(raw_text, targets, complementary=None, lang="es", reference
         seen, keep = set(), []
         for t in _TOKEN.finditer(m.group(0)):
             kind, ident = items[_dec(t.group(2))]
-            key = targets[ident]["url"] if kind == "cite" else ("comp", ident)
+            if kind == "cite":
+                key = targets[ident]["url"]
+            elif kind == "aux":
+                key = ("aux", auxiliary[ident]["doc_id"], auxiliary[ident]["page"])
+            else:
+                key = ("comp", ident)
             if key not in seen:
                 seen.add(key)
                 keep.append(t.group(0))
@@ -352,6 +384,10 @@ def render_rich_text(raw_text, targets, complementary=None, lang="es", reference
             title = L["open"].format(doc=SOR_DOC_LABEL, n=tg["page"])
             return (f'<a class="ijf-cite-badge" href="{html.escape(tg["url"], quote=True)}" target="_blank" '
                     f'rel="noopener noreferrer" title="{html.escape(title, quote=True)}">📄 {html.escape(shown)}</a>')
+        if it[0] == "aux":
+            au = auxiliary[it[1]]
+            return (f'<span class="ijf-cite-badge ijf-cite-aux" '
+                    f'title="{html.escape(au["title"], quote=True)}">📘 {html.escape(au["label"])}</span>')
         comp = complementary[it[1]]
         if comp["url"]:
             return (f'<a class="ijf-cite-badge ijf-cite-comp" href="{html.escape(comp["url"], quote=True)}" '
@@ -428,11 +464,50 @@ def resolve_document_entry(doc_id=None, root=None):
     }
 
 
+def role_display_label(role=None, authority_level=None, lang="es"):
+    """Etiqueta legible del rol documental oficial del manifiesto (M10b/M10c/M10d)."""
+    lang_key = "en" if lang == "en" else "es"
+    code = str(role or "").strip().upper()
+    if not code and authority_level is not None:
+        code = _level_role_code(authority_level)
+    return ROLE_LABELS[lang_key].get(code, "")
+
+
+def _level_role_code(level):
+    """Rol de un nivel de autoridad segun la tabla unica del manifiesto (corpus_manifest.level_role, M10b)."""
+    try:
+        import corpus_manifest as _cm
+    except ImportError:
+        try:
+            from src import corpus_manifest as _cm
+        except ImportError:
+            return ""
+    try:
+        return str((_cm.level_role(level) or {}).get("role") or "")
+    except Exception:  # noqa: BLE001 - sin manifiesto valido no hay etiqueta de rol
+        return ""
+
+
+def strip_aux_marks(text):
+    """Retira marcas crudas [AUX-n] residuales cuando el renderizado enriquecido no aplica (ADA_CITATION_UI=0)."""
+    if not text or not isinstance(text, str):
+        return ""
+    cleaned = _AUX_BRACKET.sub("", text)
+    cleaned = re.sub(r"\s*\[[\s,;/]*(?:(?:y|and|e|et)[\s,;/]*)?\]", "", cleaned)
+    return cleaned.strip()
+
+
 def _aux_doc_short_label(doc_id, fallback_title, lang="es"):
     lang_key = "en" if lang == "en" else "es"
     if doc_id in _AUX_SHORT_NAMES:
         return _AUX_SHORT_NAMES[doc_id][lang_key]
     return (fallback_title or doc_id or "Doc").strip()[:28]
+
+
+def _aux_ref_cited_in_text(text, aux_ref):
+    if not text or not aux_ref:
+        return False
+    return bool(re.search(rf"(?<![\w-]){re.escape(str(aux_ref).strip())}(?![\w-])", text))
 
 
 def _page_cited_in_text(text, page, doc_title):
@@ -448,6 +523,45 @@ def _page_cited_in_text(text, page, doc_title):
         return bool(re.search(rf"(?:gu[ií]a|guide|doctrina|comisi[oó]n)[^.\n]{{0,60}}{p_re}", low))
     title_tok = (doc_title or "").lower().split("(")[0].strip()
     return bool(title_tok and title_tok in low)
+
+
+def build_auxiliary_targets(auxiliary_context, lang="es", root=None):
+    """Mapa aux_ref ('AUX-1'...) -> metadatos para convertir marcas [AUX-n] del texto en distintivos limpios."""
+    if not auxiliary_context:
+        return {}
+    L = _lab(lang)
+    docs = _corpus_documents(root)
+    out = {}
+    for aux in auxiliary_context:
+        if not isinstance(aux, dict):
+            continue
+        ref = str(aux.get("aux_ref") or "").strip()
+        if not AUX_ID.match(ref) or ref in out:
+            continue
+        doc_id = str(aux.get("doc_id") or "").strip()
+        doc_meta = docs.get(doc_id) or {}
+        doc_title = doc_meta.get("title") or aux.get("document_title") or doc_id
+        short_label = _aux_doc_short_label(doc_id, doc_title, lang=lang)
+        role_lbl = role_display_label(aux.get("role"), aux.get("authority_level"), lang=lang)
+        origin = role_lbl or short_label
+        pages = [valid_page(p) for p in (aux.get("pages") or [])]
+        pages = [p for p in pages if p is not None]
+        first_page = pages[0] if pages else None
+        badge_label = f"{origin} · {L['page']} {first_page}" if first_page else origin
+        heading = str(aux.get("heading") or "").strip()
+        title_attr = f"{doc_title} ({origin})" + (f" — {heading[:140]}" if heading else "")
+        out[ref] = {
+            "aux_ref": ref,
+            "doc_id": doc_id,
+            "role": str(aux.get("role") or ""),
+            "role_label": role_lbl,
+            "short_label": short_label,
+            "label": badge_label,
+            "page": first_page,
+            "title": title_attr,
+            "doc": doc_title,
+        }
+    return out
 
 
 def resolve_citation_pills(citations_list, trazabilidad=None, evidence_entries=None, lang="es"):
@@ -525,7 +639,7 @@ def resolve_citation_pills(citations_list, trazabilidad=None, evidence_entries=N
 
 
 def build_auxiliary_pills(auxiliary_context, lang="es", root=None, cited_text=""):
-    """Pildoras diferenciadas para pasajes auxiliares respaldados (p. ej. Guia Arbitral IJF u otros del manifiesto)."""
+    """Pildoras diferenciadas para pasajes auxiliares respaldados por role/aux_ref o documento del manifiesto."""
     if not auxiliary_context:
         return []
     L = _lab(lang)
@@ -535,9 +649,12 @@ def build_auxiliary_pills(auxiliary_context, lang="es", root=None, cited_text=""
     if not candidates and cited_text:
         candidates = [
             a for a in auxiliary_context
-            if isinstance(a, dict) and any(
-                _page_cited_in_text(cited_text, valid_page(p), a.get("document_title", ""))
-                for p in (a.get("pages") or [])
+            if isinstance(a, dict) and (
+                _aux_ref_cited_in_text(cited_text, a.get("aux_ref"))
+                or any(
+                    _page_cited_in_text(cited_text, valid_page(p), a.get("document_title", ""))
+                    for p in (a.get("pages") or [])
+                )
             )
         ]
 
@@ -550,7 +667,11 @@ def build_auxiliary_pills(auxiliary_context, lang="es", root=None, cited_text=""
         doc_meta = docs.get(doc_id) or {}
         doc_title = doc_meta.get("title") or aux.get("document_title") or doc_id
         short_label = _aux_doc_short_label(doc_id, doc_title, lang=lang)
+        role_code = str(aux.get("role") or "").strip()
+        role_lbl = role_display_label(role_code, lang=lang) if role_code else ""
+        origin_label = role_lbl or short_label
         heading = str(aux.get("heading") or "").strip()
+        aux_ref = str(aux.get("aux_ref") or "").strip()
         pages = [valid_page(p) for p in (aux.get("pages") or [])]
         pages = [p for p in pages if p is not None] or [None]
         for page in pages:
@@ -558,19 +679,22 @@ def build_auxiliary_pills(auxiliary_context, lang="es", root=None, cited_text=""
             if key in seen:
                 continue
             seen.add(key)
-            text = f"📘 {short_label} · {L['page']} {page}" if page else f"📘 {short_label}"
-            help_txt = f"{L['doc']}: {doc_title}" + (f" — {heading[:160]}" if heading else "")
+            text = f"📘 {origin_label} · {L['page']} {page}" if page else f"📘 {origin_label}"
+            ref_tag = f" [{aux_ref}]" if aux_ref else ""
+            help_txt = f"{L['doc']}: {doc_title}{ref_tag}" + (f" — {heading[:160]}" if heading else "")
             out.append({
                 "passage_id": str(aux.get("passage_id") or doc_id),
+                "aux_ref": aux_ref,
+                "role": role_code,
                 "doc_id": doc_id,
-                "label": short_label,
+                "label": origin_label,
                 "page": page,
                 "text": text,
                 "help": help_txt,
                 "quote": "",
                 "doc": doc_title,
                 "doc_path": doc_meta.get("abs_path") or "",
-                "badge": doc_meta.get("badge") or short_label,
+                "badge": doc_meta.get("badge") or origin_label,
                 "url": "",
                 "authority_level": int(aux.get("authority_level") or 2),
                 "is_auxiliary": True,
@@ -656,6 +780,12 @@ CSS = """
         vertical-align: 1px;
     }
     a.ijf-cite-badge:hover { background: var(--ijf-ref-hover-bg); }
+    .ijf-cite-aux {
+        border-color: var(--ijf-ref-aux-border) !important;
+        color: var(--ijf-ref-aux-color) !important;
+        background: var(--ijf-ref-aux-bg) !important;
+        cursor: help;
+    }
     .ijf-cite-nolink { cursor: help; border-style: dashed; }
     div[class*="st-key-ijf_cit_pills"] div[data-testid="stButton"] button {
         border: 1px solid var(--ijf-ref-border) !important;

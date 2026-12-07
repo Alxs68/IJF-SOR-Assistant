@@ -38,6 +38,45 @@ Orden aprobado por el Product Owner (2026-12-04): M1 → M2 → M3 → M4 → M0
   - Limpieza de puntuación residual (`,,.`, «regido por y.») en V4.
   - Pendiente PO: la regla 17 no fija «yuko < 90°» (AUD-01 y Art. 15 literal: «Side landing (90 degrees) or more to the front landing» es yuko). Decidir si se fija el criterio literal.
   - El divisor heurístico multievento (sin M1) se queda en 5 subconsultas: con 7 se pierde el Art. 8 en `test_runon_llm_english_translation_also_subdivides_adaptively`. M1 usa 7.
-- [ ] **M9d (Antigravity).** Píldoras por documento en `app.py` con `badge` del manifiesto e indicador `has_diagram` de la página citada.
+- [x] **M9d (Antigravity).** Píldoras por documento en `app.py` con `badge` del manifiesto e indicador `has_diagram` de la página citada.
+- [x] **M10b (2026-12-07): gobierno de roles documentales** (rama `refactor/m10b-gobierno-roles`).
+  - `config/corpus_manifest.json` 1.1: `authority_levels` es la tabla única de roles (NORMA_PRIMARIA / DOCTRINA_INTERPRETATIVA / REGLAMENTO_COMPLEMENTARIO, autoridad del catálogo, rol de evidencia, decisorio, citable). Cada documento declara `role`, `catalog_id` y `mirror_catalog_ids`.
+  - `corpus_manifest.py`: `role_table()`, `level_role()` y `catalog_links()`, más la validación del esquema 1.1; el 1.0 sigue siendo válido.
+  - `DocumentValidator` aplica la tabla al catálogo: alinea la autoridad de las filas oficiales, marca NO_ELEGIBLE las copias espejo KUN-DIS-001, KUN-ETH-001 y KUN-QSY-001, `role_for()` y `governance_report`. Si falta el manifiesto, el catálogo queda como estaba (fail-soft).
+  - Avisos abiertos para el PO: el `hash_integridad` de DOC-SOR-2026-08 en el CSV no coincide con el manifiesto; LA28 FAQ no tiene fila en el catálogo.
+- [x] **M10a (2026-12-07): recuperación estratificada bilingüe** (rama `refactor/m10a-recuperacion-estratificada`).
+  - Estratos por rol (`level_role()`): PRIMARIA (decisorio) y COMPLEMENTARIA. Los hijos se puntúan una sola vez; el top por canal y la RRF se calculan dentro de cada estrato.
+  - Admisión de complementarios: similitud ≥ max(0.70 × mejor SOR, 0.50), con un máximo de 3 (5 en consultas amplias); si ninguno pasa, la lista queda vacía.
+  - BM25 sobre la unión de la consulta técnica EN, la original ES y la proyección `domain_lexicon`. El canal denso recibe variantes conceptuales EN (lemas canónicos del dominio). La original ES y las conceptuales solo ordenan el estrato complementario; el SOR conserva la técnica EN más la proyección.
+  - `parent_child.auxiliary` lleva `stratum`, `role`, `matched_variants`, `admission` y `aux_ref` (AUX-n, renumerado en multievento).
+  - R@5 DEV 0.790 (sin cambio). 34 de 62 consultas respondibles reciben complementario.
+- [x] **M10c (2026-12-07): forma de la consulta, escenarios y V4 con `aux_ref`** (rama `refactor/m10c-escenarios-aux`).
+  - `query_decomposition.query_shape()` detecta SIMPLE, CONTRAST y CONDITIONAL con conectores ES/EN universales (diferenciar X de Y, diferencia entre, comparar, vs, whether…or, ¿X o Y?, cuándo…y cuándo, si…si no, si X y si Y), sin vocabulario de judo.
+  - ADA:
+    - bloques auxiliares `[AUX-n]` con su rol (DOCTRINA_INTERPRETATIVA / REGLAMENTO_COMPLEMENTARIO);
+    - regla 11 unificada (COMPLEMENTO + AUX + jerarquía), que absorbe la antigua 15;
+    - `doctrine_quotes` por `aux_ref`;
+    - regla 18 y `scenarios` obligatorio en CONTRAST/CONDITIONAL con V4;
+    - esquema JSON ampliado (`analysis_schema`).
+  - V4:
+    - las marcas `[AUX-n]` sin cita literal se retiran, igual que los ids SOR;
+    - `citations` solo admite SOR;
+    - el verificador recibe las fuentes que cita cada frase;
+    - escenarios verificados uno a uno; una rama sin respaldo o sin escenario queda como «no contienen una regulación expresa»;
+    - el resumen no puede afirmar una sola rama (antepone una entrada neutral);
+    - se mantiene `sin_cita_pertinente`.
+  - Corrige un hueco de M9c: con `LLM_JSON_SCHEMA=1` (producción), Gemini descartaba `doctrine_quotes` porque no estaba en el esquema.
+- [x] **M10d (2026-12-07).** Presentación de escenarios (`scenarios`), marcas `[AUX-n]` por rol y retirada del monkey-patch de concurrencia en `app.py`, `src/answer_presentation.py` y `src/citation_render.py`. Rama `refactor/m10d-ui-escenarios`.
+- [x] **M11. Eficiencia operativa y reducción de consumo de tokens (~70 %)** (2026-12-07, rama `refactor/m11-eficiencia-tokens`; resultados en HANDOFF).
+  - Objetivo: reducir el consumo promedio por consulta (~18k tokens en consultas complejas) a ~5k tokens manteniendo intactos el `Recall@5`, la precisión normativa y el escudo de integridad V4.
+  - **M11a — Auditoría V4 quirúrgica:** enviar al verificador LLM únicamente los fragmentos exactos citados por el generador (en lugar de todo el contexto recuperado) y rechazar en Python (0 tokens) cualquier ID inexistente.
+  - **M11b — Recorte de ventana en padres largos:** cuando un padre supere el umbral de longitud, inyectar solo el hijo coincidente + párrafos adyacentes + encabezado/excepciones del artículo.
+  - **M11c — Eliminación de redundancia en salida:** evitar repetir la misma regla en resumen, desglose y bloque de condiciones cuando el desglose ya integra la excepción por categoría.
+  - **M11d — Parser determinista + caché semántica:** detectar subconsultas con viñetas explícitas en Python sin llamar al LLM descomponedor y reutilizar respuestas certificadas ante similitud coseno ≥ 0.94.
+  - Pendientes técnicos menores detectados en M10:
+    - [x] alinear `APP_VERSION` en `src/app_version.py` (`test_app_version`): v1.6.0 del 2026-12-07;
+    - [ ] actualizar el hash de `DOC-SOR-2026-08` en el catálogo CSV (dato del catálogo: decide el PO);
+    - [ ] agregar la fila faltante de `LA28 FAQ` (dato del catálogo: decide el PO).
+  - [ ] Medir en vivo (con autorización de API) el consumo real por consulta antes/después de M11; offline solo se mide el texto de entrada.
 - [x] **H5 (2026-12-05).** Limpieza de conectores colgantes tras la poda y coherencia del resumen con los veredictos NO/SIN_RESPALDO (`answer_verification.py`).
 - [ ] **Deuda pendiente.** Tabla fija de figuras `f1.3.x` → pasajes `P038` en `rre_engine.py` (~l.1570). Lista de palabras clave en español para detectar el idioma en `_translate_to_technical_english`.

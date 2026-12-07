@@ -26,6 +26,13 @@ Validacion (sin listas de temas ni diccionarios):
     las magnitudes tecnicas (segundos, metros, grados, kilos...) SI se admiten aunque la consulta no las tenga;
   - implicit sin depends_on valido -> se descarta;
   - tope ADA_DECOMP_MAX_SUBQUERIES (7 por defecto; 2..8): primero las explicitas.
+
+Forma de la consulta (M10c, query_shape; sin modelo y sin vocabulario del dominio): conectores linguisticos
+universales ES/EN.
+  - CONTRAST: «diferenciar/distinguir X de Y», «diferencia entre X y Y», «comparar X con Y», «X vs Y»,
+    «whether X or Y», pregunta alternativa «¿X o Y?»;
+  - CONDITIONAL: «cuando X y cuando Y», «si X ... si no / de lo contrario», «si X y si Y», «if X ... otherwise»;
+  - SIMPLE: ninguno de los anteriores. branches: las ramas literales (2) que la sintesis trata como escenarios.
 """
 
 from __future__ import annotations
@@ -234,14 +241,68 @@ def structural_fallback(query: str, search_query_en: str, max_n: Optional[int] =
     """Respaldo sin modelo: una subconsulta por interrogante explicito. Cada una lleva el contexto narrativo de la
     consulta (lo que no es pregunta), para que pueda buscarse sola. Sin formulacion inglesa (technical_en vacio):
     la recuperacion usa entonces el texto original de cada subconsulta."""
-    n_max = max_n or max_subqueries()
     q = (query or "").strip()
-    questions = split_questions(q)
+    subs = _subs_from_items(q, split_questions(q), max_n)
+    if len(subs) < 2:
+        subs = [{"id": "Q1", "kind": "explicit", "depends_on": "", "source_span": q, "question_es": q,
+                 "technical_en": (search_query_en or "").strip()}]
+    return {"source": "structural", "search_query_en": (search_query_en or q).strip(),
+            "is_compound": len(subs) > 1, "sub_queries": subs, "dropped": []}
+
+
+# M11d: vinetas explicitas (una por linea, o separadas por «•» en la misma linea). Si la consulta trae 2 o mas,
+# la descomposicion es determinista (sin llamar al modelo descomponedor): una subconsulta por vineta con el contexto
+# narrativo de la consulta (lo que no es vineta).
+_BULLET_LINE = re.compile(r"^\s*(?:[•·▪◦‣*\-–—]|\d{1,2}[.)]|[a-z][)])\s+(?P<item>\S.*)$", re.IGNORECASE)
+_BULLET_MARKER_ONLY = re.compile(r"(?m)^\s*(?:[•·▪◦‣*\-–—]|\d{1,2}[.)]|[a-z][)])\s*$", re.IGNORECASE)
+
+
+def explicit_bullets(query: str) -> List[str]:
+    """Vinetas explicitas de la consulta (texto de cada una), o [] si hay menos de 2."""
+    text = str(query or "")
+    items = [m.group("item").strip() for m in map(_BULLET_LINE.match, text.splitlines()) if m]
+    if len(items) < 2 and text.count("•") >= 2:
+        items = [part.strip() for part in text.split("•")[1:]]
+    items = [it for it in items if len(_SUBSTANTIVE_WORD_RE.findall(it)) >= 1]
+    return items if len(items) >= 2 else []
+
+
+def flatten_bullets(query: str) -> str:
+    """Consulta con vinetas en UNA linea: «contexto • vineta 1 • vineta 2». La traduccion se queda con la primera
+    linea de la salida del modelo; con la consulta en una linea conserva todas las preguntas (M11d)."""
+    text = str(query or "").strip()
+    items = explicit_bullets(text)
+    if not items:
+        return text
+    context = text
+    for it in items:
+        context = context.replace(it, " ")
+    context = " ".join(_BULLET_MARKER_ONLY.sub(" ", context).replace("•", " ").split()).strip(" ,;:.")
+    return " • ".join([context, *items] if context else items)
+
+
+def bullet_decomposition(query: str, search_query_en: str, max_n: Optional[int] = None) -> Optional[Dict[str, Any]]:
+    """Descomposicion determinista por vinetas (M11d), o None si la consulta no trae 2 o mas vinetas."""
+    q = (query or "").strip()
+    items = explicit_bullets(q)
+    subs = _subs_from_items(q, items, max_n, strip_markers=True) if items else []
+    if len(subs) < 2:
+        return None
+    return {"source": "bullets", "search_query_en": (search_query_en or q).strip(), "is_compound": True,
+            "sub_queries": subs, "dropped": []}
+
+
+def _subs_from_items(q: str, questions: List[str], max_n: Optional[int] = None,
+                     strip_markers: bool = False) -> List[Dict[str, str]]:
+    """Una subconsulta por elemento, con el contexto narrativo de la consulta (lo que no es ningun elemento)."""
+    n_max = max_n or max_subqueries()
     subs: List[Dict[str, str]] = []
     if len(questions) >= 2:
         context = q
         for qq in questions:
             context = context.replace(qq, " ")
+        if strip_markers:   # vinetas: quedan sus marcadores sueltos al retirar el texto de cada una
+            context = _BULLET_MARKER_ONLY.sub(" ", context).replace("•", " ")
         context = " ".join(context.split()).strip(" ,;:.")
         ctx_words = context.split()
         if len(ctx_words) > 40:
@@ -260,11 +321,83 @@ def structural_fallback(query: str, search_query_en: str, max_n: Optional[int] =
             head.append(dict(tail[0], question_es=" ".join(s["question_es"] for s in tail),
                              source_span=" ".join(s["source_span"] for s in tail)))
             subs = head
-    if len(subs) < 2:
-        subs = [{"id": "Q1", "kind": "explicit", "depends_on": "", "source_span": q, "question_es": q,
-                 "technical_en": (search_query_en or "").strip()}]
-    return {"source": "structural", "search_query_en": (search_query_en or q).strip(),
-            "is_compound": len(subs) > 1, "sub_queries": subs, "dropped": []}
+    return subs
+
+
+# ---------------------------------------------------------------------------- M10c: forma de la consulta
+_BRANCH_MAX_WORDS = 14
+_END = r"(?=\s*(?:[?.!;]|$))"
+# (tipo, conector, patron sobre el texto en minusculas y sin tildes). Grupos a y b: las dos ramas.
+_SHAPE_PATTERNS = [
+    ("CONTRAST", "diferencia entre", re.compile(
+        r"\b(?:diferencias?|distincion|differences?|distinction)\s+(?:hay\s+|existe\s+|is\s+there\s+)?"
+        r"(?:entre|between)\s+(?P<a>.+?)\s+(?:y|e|and)\s+(?P<b>.+?)" + _END)),
+    ("CONTRAST", "distinguir entre", re.compile(
+        r"\b(?:diferenciar|distinguir|differentiate|distinguish)\s+(?:entre|between)\s+(?P<a>.+?)\s+(?:y|e|and)\s+"
+        r"(?P<b>.+?)" + _END)),
+    ("CONTRAST", "diferenciar X de Y", re.compile(
+        r"\b(?:diferenciar|distinguir|differentiate|distinguish|se\s+diferencia|se\s+distingue)\s+"
+        r"(?P<a>.+?)\s+(?:de|del|from)\s+(?P<b>.+?)" + _END)),
+    ("CONTRAST", "comparar", re.compile(
+        r"\b(?:comparar|compara|compare)\s+(?P<a>.+?)\s+(?:y|e|con|and|with|to)\s+(?P<b>.+?)" + _END)),
+    ("CONTRAST", "vs", re.compile(r"(?P<a>[^?.!;:,¿]+?)\s+(?:vs\.?|versus)\s+(?P<b>.+?)" + _END)),
+    ("CONTRAST", "whether X or Y", re.compile(r"\bwhether\s+(?P<a>.+?)\s+or\s+(?!not\b)(?P<b>.+?)" + _END)),
+    ("CONDITIONAL", "cuando X y cuando Y", re.compile(
+        r"\b(?:cuando|when)\s+(?P<a>.+?)\s*,?\s+(?:y|o|e|and|or)\s+(?:cuando|when)\s+(?P<b>.+?)" + _END)),
+    ("CONDITIONAL", "si X y si Y", re.compile(
+        r"\b(?:si|if)\s+(?P<a>.+?)\s*,?\s+(?:y|o|e|and|or)\s+(?:si|if)\s+(?!no\b|not\b)(?P<b>.+?)" + _END)),
+    ("CONDITIONAL", "si X ... si no", re.compile(
+        r"\b(?:si|if)\s+(?P<a>[^,;?¿]+?)\s*[,;?].*?\b(?:si\s+no|de\s+lo\s+contrario|en\s+caso\s+contrario|if\s+not|"
+        r"otherwise|or\s+else)\b")),
+]
+# Pregunta alternativa «¿X o Y?» (no «o no»): la rama A son las ultimas palabras antes de «o», tantas como la rama B.
+_ALTERNATIVE_Q = re.compile(r"(?:^|[¿.!;]\s*)(?P<q>[^¿?.!;]+?)\s+(?:o|u|or)\s+(?!no\b|not\b)(?P<b>[^¿?.!;]+?)\s*\?")
+_NEGATION = {"es": "no", "en": "not"}
+_BRANCH_STRIP = " \t\r\n¿?¡!.,;:«»\"'"
+
+
+def _fold_same_length(text: str) -> str:
+    """Minusculas sin tildes conservando la longitud (las posiciones valen para el texto original)."""
+    out = []
+    for ch in str(text or ""):
+        base = "".join(c for c in unicodedata.normalize("NFKD", ch.lower()) if not unicodedata.combining(c))
+        out.append(base if len(base) == 1 else ch)
+    return "".join(out)
+
+
+def _branch(text: str) -> str:
+    return re.sub(r"\s+", " ", str(text or "")).strip(_BRANCH_STRIP)
+
+
+def _valid_branches(a: str, b: str) -> bool:
+    return (all(len(_SUBSTANTIVE_WORD_RE.findall(x)) >= 1 and len(x.split()) <= _BRANCH_MAX_WORDS for x in (a, b))
+            and _norm(a) != _norm(b))
+
+
+def query_shape(query: str) -> Dict[str, Any]:
+    """Forma de la consulta: {'type': SIMPLE|CONTRAST|CONDITIONAL, 'branches': [rama, ...], 'connector': ...}.
+    Solo conectores linguisticos (ver el docstring del modulo); las ramas son fragmentos literales de la consulta."""
+    original = re.sub(r"\s+", " ", str(query or "")).strip()
+    folded = _fold_same_length(original)
+    for shape, connector, pattern in _SHAPE_PATTERNS:
+        m = pattern.search(folded)
+        if not m:
+            continue
+        a = _branch(original[m.start("a"):m.end("a")])
+        if "b" in pattern.groupindex:
+            b = _branch(original[m.start("b"):m.end("b")])
+        else:   # «si X ... si no»: la segunda rama es la negacion de la primera
+            b = f"{_NEGATION['en' if folded[m.start():].startswith('if') else 'es']} ({a})"
+        if _valid_branches(a, b):
+            return {"type": shape, "branches": [a, b], "connector": connector}
+    m = _ALTERNATIVE_Q.search(folded)
+    if m:
+        b = _branch(original[m.start("b"):m.end("b")])
+        head = _branch(original[m.start("q"):m.end("q")]).split()
+        a = " ".join(head[-max(1, len(b.split())):])
+        if _valid_branches(a, b):
+            return {"type": "CONTRAST", "branches": [a, b], "connector": "X o Y"}
+    return {"type": "SIMPLE", "branches": [], "connector": ""}
 
 
 def retrieval_lists(decomposition: Optional[Dict[str, Any]]) -> tuple[list, list]:

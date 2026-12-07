@@ -29,10 +29,10 @@ def test_q1_verdict_separator_wiring_and_non_empty_guard():
     assert "</span>{_sa_sep}{_sa_body}</div>" in src
 
 
-def test_app_captures_auxiliary_context_without_modifying_backend():
+def test_app_consumes_auxiliary_context_directly():
     src = _app_src()
-    assert '"auxiliary_context": res.get("auxiliary_context") or _captured_aux' in src
-    assert "_capture_ada_aux" in src
+    assert '"auxiliary_context": res.get("auxiliary_context") or []' in src
+    assert "_capture_ada_aux" not in src
 
 
 def test_resolve_citation_pills_enriches_strings_and_falls_back_to_traceability():

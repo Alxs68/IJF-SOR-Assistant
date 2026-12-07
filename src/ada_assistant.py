@@ -33,6 +33,7 @@ from llm_provider import (MultiProviderLLMManager, is_truncated as _is_truncated
                           paid_fallback_max_passages as _paid_fallback_max_passages,
                           QUERY_DECOMPOSITION_SCHEMA as _QUERY_DECOMPOSITION_SCHEMA,
                           ANALYSIS_SUB_ANSWERS_SCHEMA as _ANALYSIS_SUB_ANSWERS_SCHEMA,
+                          ANALYSIS_RESPONSE_SCHEMA as _ANALYSIS_RESPONSE_SCHEMA,
                           SUB_ANSWER_VERDICTS as _SUB_ANSWER_VERDICTS)
 import query_decomposition as _qd
 # F4a: presupuesto y plazos PROPIOS del verificador V4 (su veredicto JSON juzga cada frase; un veredicto cortado deja
@@ -61,6 +62,7 @@ from answer_presentation import evidence_used_enabled as _evidence_used_enabled,
 import evidence_attribution as _attr
 import evidence_reassembly as _reasm
 import answer_verification as _v4
+import semantic_cache as _semcache
 from src.data_context import DataContext
 try:
     from domain_lexicon import ADA_SYNONYM_EXPANSIONS, SPANISH_TO_ENGLISH_SYNONYMS, JAPANESE_TERMS, SANCTION_TERMS
@@ -81,10 +83,47 @@ AUX_AUTHORITY_LABEL = {
     2: "DOCTRINA INTERPRETATIVA OFICIAL, nivel 2",
     3: "REGLAMENTO COMPLEMENTARIO IJF, nivel 3",
 }
+AUX_ROLE_FALLBACK = {2: "DOCTRINA_INTERPRETATIVA", 3: "REGLAMENTO_COMPLEMENTARIO"}
 DOCTRINE_QUOTES_KEY_TEXT = (
-    '  "doctrine_quotes": [{"chunk_id": "identificador del bloque de nivel 2-3, ej: EXPLANATORY_GUIDE::P0012", '
+    '  "doctrine_quotes": [{"aux_ref": "marca del bloque complementario citado, ej: AUX-1", '
     '"quote": "fragmento LITERAL copiado de ese bloque (mínimo 6 palabras)", "supports": "interpretación respaldada"}],\n'
 )
+# M10c: consultas CONTRAST/CONDITIONAL (query_decomposition.query_shape) -> un escenario por rama.
+SCENARIOS_KEY_TEXT = (
+    '  "scenarios": [{"label": "rama de la consulta", "condition": "supuesto de hecho que la define", '
+    '"verdict": "conclusión para esa rama, o la declaración de que no hay regulación expresa", '
+    '"citations": ["SOR-2026-08-Pxxx-Sxxx o AUX-n que la respaldan; lista vacía si no hay"]}],\n'
+)
+_DOCTRINE_QUOTE_ITEM = {"type": "OBJECT",
+                        "properties": {"aux_ref": {"type": "STRING"}, "quote": {"type": "STRING"},
+                                       "supports": {"type": "STRING"}},
+                        "required": ["aux_ref", "quote", "supports"],
+                        "propertyOrdering": ["aux_ref", "quote", "supports"]}
+_SCENARIO_ITEM = {"type": "OBJECT",
+                  "properties": {"label": {"type": "STRING"}, "condition": {"type": "STRING"},
+                                 "verdict": {"type": "STRING"},
+                                 "citations": {"type": "ARRAY", "items": {"type": "STRING"}}},
+                  "required": ["label", "condition", "verdict", "citations"],
+                  "propertyOrdering": ["label", "condition", "verdict", "citations"]}
+
+
+def analysis_schema(prompt, base):
+    """Esquema estructurado (LLM_JSON_SCHEMA=1) del analisis: el base del proveedor mas las claves que el prompt pide
+    (doctrine_quotes con bloques [AUX-n]; scenarios obligatorio en consultas CONTRAST/CONDITIONAL). Sin ellas, Gemini
+    descartaria esas claves de la respuesta."""
+    extra = {}
+    if DOCTRINE_QUOTES_KEY_TEXT in prompt:
+        extra["doctrine_quotes"] = {"type": "ARRAY", "items": _DOCTRINE_QUOTE_ITEM}
+    if SCENARIOS_KEY_TEXT in prompt:
+        extra["scenarios"] = {"type": "ARRAY", "items": _SCENARIO_ITEM}
+    if not extra:
+        return base
+    base = base if isinstance(base, dict) else _ANALYSIS_RESPONSE_SCHEMA
+    order = list(base.get("propertyOrdering") or [])
+    pos = order.index("evidence_quotes") + 1 if "evidence_quotes" in order else len(order)
+    return dict(base, properties=dict(base["properties"], **extra),
+                required=list(base.get("required") or []) + (["scenarios"] if "scenarios" in extra else []),
+                propertyOrdering=order[:pos] + list(extra) + order[pos:])
 
 
 def _lexicon_terms(japanese_keys=(), sanction_keys=(), english_markers=()):
@@ -157,36 +196,63 @@ def auxiliary_context(retrieval_res, limit=AUX_MAX_ITEMS):
             text = text[:AUX_MAX_CHARS].rsplit("\n", 1)[0] or text[:AUX_MAX_CHARS]
         doc_id = ctx.get("doc_id") or ""
         out.append({"passage_id": ctx["chunk_id"], "doc_id": doc_id, "authority_level": level,
+                    "role": ctx.get("role") or AUX_ROLE_FALLBACK[level],
                     "document_title": titles.get(doc_id, doc_id), "heading": ctx.get("heading") or "",
                     "pages": list(ctx.get("pages") or []), "has_diagram": bool(ctx.get("has_diagram")),
                     "text_original": text})
     out.sort(key=lambda a: a["authority_level"])   # estable: conserva el orden del RRE dentro de cada nivel
-    return out[:limit]
+    out = out[:limit]
+    for n, a in enumerate(out, 1):   # M10c: marca del bloque en el prompt y en V4, en el orden entregado
+        a["aux_ref"] = f"AUX-{n}"
+    return out
 
 
 def auxiliary_prompt_block(items):
-    """Bloque del prompt con el contexto auxiliar, etiquetado por nivel de autoridad."""
+    """Bloque del prompt con el contexto auxiliar: cada pasaje con su marca [AUX-n], su rol y su nivel."""
     blocks = []
     for a in items:
         pages = ", ".join(str(p) for p in a.get("pages") or []) or "?"
-        blocks.append(f"[{a['passage_id']}] {a['document_title']} — {a['heading']} (pág. {pages}; "
-                      f"{AUX_AUTHORITY_LABEL[a['authority_level']]}):\n{a['text_original']}")
+        blocks.append(f"[{a['aux_ref']}] {a['role']} — {a['document_title']} — {a['heading']} (pág. {pages}; "
+                      f"{AUX_AUTHORITY_LABEL[a['authority_level']]}; fuente {a['passage_id']}):\n{a['text_original']}")
     return "\n\n· · ·\n\n".join(blocks)
 
 
-def arbitral_guidelines(topics, has_auxiliary):
-    """Directrices estructurales de sintesis arbitral (M9c). Cada una se activa solo si la consulta trata su tema;
-    ninguna sustituye a la evidencia: las cifras y condiciones se citan literalmente de los pasajes entregados."""
-    rules = []
+def complementary_sources_rule(has_auxiliary):
+    """Regla 11 (M10c, unifica las antiguas 11 y 15): fuentes no decisorias por marca y rol."""
+    rule = ("11. Fuentes Complementarias No Decisorias (por marca y rol): el SOR 2026-08 (NORMA_PRIMARIA, nivel 1) es "
+            "la norma base y la ÚNICA fuente decisoria; solo sus identificadores van en 'citations' y en "
+            "'normative_basis'. (a) Los bloques [COMPLEMENTO-n] son material informativo: solo aclaran terminología o "
+            "contexto de aplicación, no se citan y no fundamentan ninguna conclusión. ")
     if has_auxiliary:
-        rules.append(
-            "15. Jerarquía Normativa Multifuente: el SOR 2026-08 (nivel 1) es la norma base y la ÚNICA fuente decisoria "
-            "y citable en 'citations'. Los bloques de DOCTRINA INTERPRETATIVA OFICIAL (nivel 2, Guía Explicativa de la "
-            "Comisión de Arbitraje IJF) aclaran cómo se aplica el SOR en el tatami: úsalos como interpretación oficial, "
-            "menciónalos como «Guía Explicativa IJF, pág. N» y respalda cada interpretación con su cita literal en "
-            "'doctrine_quotes'. Los REGLAMENTOS COMPLEMENTARIOS (nivel 3) solo rigen en su ámbito propio. Ningún nivel "
-            "inferior crea, amplía ni contradice una regla del SOR: si discrepan, prevalece el SOR y lo indicas en "
-            "'limitations'. No escribas identificadores de nivel 2-3 entre corchetes en el texto ni en 'citations'.\n")
+        rule += ("(b) Los bloques [AUX-n] son documentos oficiales IJF no decisorios: DOCTRINA_INTERPRETATIVA (nivel 2, "
+                 "Guía Explicativa) aclara cómo se aplica el SOR en el tatami; REGLAMENTO_COMPLEMENTARIO (nivel 3) solo "
+                 "rige en su ámbito propio. Puedes mencionar un bloque en el texto con su marca exacta ([AUX-1], "
+                 "[AUX-2]...) SOLO si copias su respaldo LITERAL en 'doctrine_quotes' con esa misma marca en 'aux_ref'; "
+                 "una marca sin cita literal se retira. ")
+    return rule + ("Ninguna fuente complementaria crea, amplía ni contradice una regla del SOR: si discrepan, prevalece "
+                   "el SOR y lo indicas en 'limitations'. Toda conclusión se apoya en pasajes SOR citados.\n")
+
+
+NO_EXPRESS_REGULATION = _v4.NO_EXPRESS_REGULATION   # una sola definicion: V4 la aplica a las ramas sin respaldo
+
+
+def scenarios_prompt(shape):
+    """Regla 18 (M10c): analisis por escenarios para consultas CONTRAST/CONDITIONAL (solo estructura, sin casos)."""
+    branches = " | ".join(f"«{b}»" for b in shape.get("branches") or [])
+    return ("18. Análisis por Escenarios (consulta " + shape["type"] + "; ramas: " + branches + "): devuelve "
+            "'scenarios' con UNA entrada por cada rama, en el mismo orden, sin omitir ninguna: 'label' (la rama), "
+            "'condition' (supuesto de hecho que la define), 'verdict' (conclusión para esa rama) y 'citations' (los "
+            "identificadores SOR o marcas [AUX-n] que la respaldan). El 'summary' empieza de forma NEUTRAL: nombra "
+            "todas las ramas y no favorece ninguna como conclusión única. Si una rama no tiene respaldo en ningún "
+            "pasaje entregado (SOR ni [AUX-n]), su 'verdict' declara expresamente: «" + NO_EXPRESS_REGULATION["es"] +
+            "» y su 'citations' queda vacía; no fuerces citas ni omitas la rama.\n")
+
+
+def arbitral_guidelines(topics):
+    """Directrices estructurales de sintesis arbitral (M9c). Cada una se activa solo si la consulta trata su tema;
+    ninguna sustituye a la evidencia: las cifras y condiciones se citan literalmente de los pasajes entregados. La
+    jerarquia multifuente (antigua 15) va unificada en la regla 11 (complementary_sources_rule, M10c)."""
+    rules = []
     if topics.get("scoring") and topics.get("penalty"):
         rules.append(
             "16. Principio de Ventaja Unilateral (falta leve previa y acción que continúa): dejar correr la acción tras "
@@ -308,7 +374,8 @@ SUB_SUMMARY_TEXT = ('  "summary": "VEREDICTO UNIFICADO: en 1 a 3 frases, la reso
                     'PROHIBIDO iniciar con introducciones, saludos o frases meta.",\n')
 SUB_ANSWERS_KEY_TEXT = ('  "sub_answers": [{"id": "Q1", "verdict": "SI | NO | CONDICIONAL | SIN_RESPALDO", '
                         '"answer": "respuesta directa a esa subconsulta aplicada al caso, con el identificador '
-                        '[SOR-...] del pasaje que la respalda"}],\n')
+                        '[SOR-...] del pasaje que la respalda. Una condición o excepción (p. ej. por categoría) que '
+                        'ya integras en una answer NO se repite en conditions_and_exceptions"}],\n')
 # Respuesta unica y validacion integral (ADA_UNIFIED_ANSWER=1). Reglas que la poda de frases accesorias puede
 # resolver: solo cifras o terminos sin respaldo literal; cualquier otro fallo del DIG mantiene la abstencion.
 PRUNABLE_CHECKS = {"DIG-06_CIFRAS_RESPALDADAS", "DIG-07_TERMINOS_RESPALDADOS"}
@@ -493,7 +560,7 @@ class ArbitrationDecisionAssistant:
             # evalua despues la respuesta igual que siempre; esto no relaja ningun control.
             # M3: con subconsultas en el prompt, esquema con 'sub_answers' obligatorio y contrato que exige el 100 %.
             sub_ids = expected_sub_ids(prompt)
-            schema = _ANALYSIS_SUB_ANSWERS_SCHEMA if sub_ids else True
+            schema = analysis_schema(prompt, _ANALYSIS_SUB_ANSWERS_SCHEMA if sub_ids else True)
             text, meta = self._invoke_llm(prompt, json_mode=True, json_schema=schema, **route)
             problems = contract_problems(text, sub_ids) if text else ["sin_texto"]
             attempts = [{"provider": (meta or {}).get("successful_provider"), "problems": problems,
@@ -642,6 +709,8 @@ class ArbitrationDecisionAssistant:
 
         q_clean = query.strip()
         q_lower = q_clean.lower()
+        # Consulta en UNA linea (vinetas como «contexto • vineta • vineta»): el modelo no la parte en lineas.
+        q_prompt = " ".join(_qd.flatten_bullets(q_clean).split())
 
         # Check for Spanish markers (accented chars, ñ, universal Spanish stopwords, or judo keywords)
         has_spanish_chars = bool(re.search(r"[áéíóúüñ¿¡]", q_lower))
@@ -698,7 +767,7 @@ class ArbitrationDecisionAssistant:
                "and nothing else. Do not replace a specific element by generic words such as 'regulations' or 'rules'.\n"
                if os.environ.get("ADA_TRANSLATE_FAITHFUL", "").strip() == "1" else "")
             + "\n"
-            f"Query to translate: {q_clean}\n"
+            f"Query to translate: {q_prompt}\n"
             "English translation:"
         )
 
@@ -720,8 +789,12 @@ class ArbitrationDecisionAssistant:
             if raw_text and isinstance(raw_text, str):
                 cleaned = raw_text.strip().strip('"\'`')
                 lines = [l.strip() for l in cleaned.splitlines() if l.strip()]
+                if len(lines) > 1 and lines[0].lower().startswith(("here is", "translation:")):
+                    lines = lines[1:]   # preambulo en su propia linea
                 if lines:
-                    candidate = lines[0]
+                    # Una traduccion repartida en varias lineas (p. ej. una por vineta) se conserva entera; antes solo
+                    # quedaba la primera y se perdian las preguntas (caso en vivo «apoyar vs. clavarse»).
+                    candidate = " • ".join(lines) if len(lines) > 1 and "•" in q_prompt else lines[0]
                     if not candidate.lower().startswith(("here is", "translation:", "i cannot", "lo siento")):
                         if len(candidate) >= 3:
                             return candidate
@@ -761,7 +834,15 @@ class ArbitrationDecisionAssistant:
 
     def analyze_situation(self, situation_query: str, top_k: int = 5, language: Optional[str] = None):
         """Ciclo ADA completo; anade 'response_origin' (origen real de la respuesta: LLM, LOCAL, ACLARACION o
-        SIN_RESPUESTA) derivado del flujo ejecutado."""
+        SIN_RESPUESTA) derivado del flujo ejecutado. M11d: una consulta casi identica a otra ya certificada
+        reutiliza su respuesta (semantic_cache, ADA_SEMANTIC_CACHE=1) sin llamar al modelo."""
+        cache = self._semantic_cache()
+        if cache is not None:
+            hit, info = cache.lookup(situation_query, language=language, top_k=top_k)
+            if hit is not None:
+                hit.update(query=situation_query, semantic_cache=info,
+                           token_usage={"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0})
+                return hit
         self._last_search_query_en = None
         decomposition_state: Dict[str, Any] = {}   # M1: descomposicion de ESTA consulta (se reutiliza al re-ensamblar)
         res = self._analyze_situation_core(situation_query, top_k=top_k, language=language,
@@ -790,17 +871,55 @@ class ArbitrationDecisionAssistant:
             res["response_origin"] = response_origin(res)
             if decomposition_state.get("value") is not None:
                 res["query_decomposition"] = decomposition_state["value"]
+        if cache is not None:
+            cache.store(situation_query, res, language=language, top_k=top_k)
         return res
+
+    def _semantic_cache(self):
+        """Cache semantica del asistente (M11d) sobre el modelo denso del RRE; None si esta apagada o sin modelo."""
+        if not _semcache.enabled():
+            return None
+        cache = getattr(self, "_semcache", None)
+        if cache is None:
+            model = getattr(getattr(self, "rre", None), "dense_model", None)
+            if model is None:
+                return None
+            cache = _semcache.SemanticCache(lambda text: model.encode(text, normalize_embeddings=True),
+                                            corpus_version=str((getattr(self, "config", None) or {}).get("version_label", "")))
+            self._semcache = cache
+        return cache
 
     def _call_decomposition_llm(self, prompt: str) -> Tuple[Optional[str], Dict[str, Any]]:
         """Llamada de descomposicion (M1): modelo economico de la tarea, JSON con su esquema propio."""
         return self._invoke_llm(prompt, task=_TASK_DECOMPOSITION, json_mode=True, json_schema=_QUERY_DECOMPOSITION_SCHEMA)
+
+    def _bullet_decomposition(self, query: str, max_n: int) -> Optional[Dict[str, Any]]:
+        """M11d: con 2 o mas vinetas explicitas, descomposicion determinista sin el modelo descomponedor. Solo se
+        traduce la consulta (prompt corto); si la traduccion conserva las vinetas, cada subconsulta recibe su
+        formulacion inglesa, y si no, se recupera con el texto original (como el respaldo estructural)."""
+        if not _qd.explicit_bullets(query):
+            return None
+        self._last_translation_usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+        # La traduccion conserva solo la primera linea de la salida: se traduce la consulta en una linea.
+        search_en = self._translate_to_technical_english(_qd.flatten_bullets(query))
+        decomposition = _qd.bullet_decomposition(query, search_en, max_n)
+        if decomposition is None:
+            return None
+        english = _qd.bullet_decomposition(search_en, search_en, max_n) if search_en and search_en != query else None
+        if english and len(english["sub_queries"]) == len(decomposition["sub_queries"]):
+            for sub, en in zip(decomposition["sub_queries"], english["sub_queries"]):
+                sub["technical_en"] = en["question_es"]
+        decomposition["model"] = None
+        return decomposition
 
     def _decompose_query(self, query: str) -> Dict[str, Any]:
         """Subconsultas atomicas + consulta completa en ingles tecnico en UNA llamada (sustituye a la traduccion).
         Si el modelo falla, la traduccion local y la division por interrogantes; si su salida no es valida, la
         traduccion habitual y la misma division. Nunca lanza excepcion."""
         max_n = _qd.max_subqueries()
+        bullets = self._bullet_decomposition(query, max_n)
+        if bullets is not None:
+            return bullets
         text, meta = None, {}
         try:
             res = self._call_decomposition_llm(_qd.build_prompt(query, max_n))
@@ -1241,6 +1360,7 @@ class ArbitrationDecisionAssistant:
         aux_items = auxiliary_context(retrieval_res)
         aux_context = auxiliary_prompt_block(aux_items)
         synthesis_topics = query_topics(situation_query, search_query_en)
+        shape = _qd.query_shape(situation_query)   # M10c: CONTRAST/CONDITIONAL -> un escenario por rama
 
         full_context = "\n\n---\n\n".join(context_blocks)
 
@@ -1258,6 +1378,8 @@ class ArbitrationDecisionAssistant:
         )
         if answer_sub_queries:
             T = dict(T, summary=SUB_SUMMARY_TEXT)
+        # M10c: escenarios por rama solo con V4 (que los verifica uno a uno y garantiza que ninguna rama se omite).
+        scenario_mode = shape["type"] != "SIMPLE" and unified and _v4.enabled()
         prompt = (
             "Eres el Asistente de Decisión Arbitral (ADA) oficial de la Federación Internacional de Judo (IJF).\n"
             f"Edición normativa aplicable: {self.config['version_label']} (14 de agosto de 2026).\n\n"
@@ -1287,6 +1409,7 @@ class ArbitrationDecisionAssistant:
             f"{T['answerability']}"
             '  "evidence_quotes": [{"passage_id": "SOR-2026-08-Pxxx-Sxxx", "quote": "fragmento LITERAL copiado del pasaje SOR certificado que respalda una afirmación (mínimo 6 palabras)", "supports": "afirmación respaldada"}],\n'
             f"{DOCTRINE_QUOTES_KEY_TEXT if aux_context else ''}"
+            f"{SCENARIOS_KEY_TEXT if scenario_mode else ''}"
             '  "evidence_conflicts": ["Contradicciones detectadas entre pasajes certificados; lista vacía si no hay"]\n'
             "}\n\n"
             "POLÍTICA TRANSVERSAL DE RAZONAMIENTO REGLAMENTARIO:\n"
@@ -1307,10 +1430,11 @@ class ArbitrationDecisionAssistant:
             "   - Reglas Generales y Reglas Especiales: Si los pasajes certificados contienen una regla general y otra especial (por categoría de edad, rol tori/uke u otra circunstancia), expón cada una con su propia cita y su ámbito de aplicación, sin equipararlas ni extender una al ámbito de la otra.\n"
             "   - Fidelidad Textual: No agregues condiciones geométricas, temporales, de observación ni consecuencias que el texto certificado no establezca. Si los pasajes no resuelven la consulta, aplica la política 9.\n"
             "   - Diagramas y Cuadros: Si la consulta refiere a una plantilla de diagrama/cuadro (págs. 213-230), explica las reglas sustantivas de sorteo aplicables e indica que la geometría espacial debe consultarse en el PDF oficial.\n"
-            "11. Contexto Complementario No Decisorio: Los bloques [COMPLEMENTO-n] solo pueden aclarar terminología o contexto de aplicación. No son norma: no fundamentan la conclusión, no se incluyen en 'citations' ni en 'normative_basis' y no se presentan como fuente de una regla. Toda conclusión debe apoyarse en pasajes SOR primarios citados por su identificador. Si un complemento contradice o excede el texto SOR, prevalece el SOR.\n"
+            f"{complementary_sources_rule(bool(aux_context))}"
             f"{T['rule13']}"
             f"{self._rigor_rule()}"
-            f"{arbitral_guidelines(synthesis_topics, bool(aux_context))}"
+            f"{arbitral_guidelines(synthesis_topics)}"
+            + (scenarios_prompt(shape) if scenario_mode else "")
             + (self._multi_event_methodology_prompt() if multi_event_active else "")
             + (sub_answers_prompt(answer_sub_queries) if answer_sub_queries else "")
             + "12. Language Policy: Detect the language of the user query and requested output language. "
@@ -1382,8 +1506,9 @@ class ArbitrationDecisionAssistant:
             # M9c: contexto auxiliar entregado al modelo (sin texto) y, con V4, si quedo respaldado por cita literal.
             verified = {q.get("passage_id") for q in ((dig or {}).get("verification") or {}).get("doctrine_quotes") or []
                         if isinstance(q, dict)}
-            return [dict({k: a[k] for k in ("passage_id", "doc_id", "authority_level", "document_title", "heading",
-                                             "pages", "has_diagram")}, quoted=a["passage_id"] in verified)
+            return [dict({k: a[k] for k in ("passage_id", "aux_ref", "role", "doc_id", "authority_level",
+                                             "document_title", "heading", "pages", "has_diagram")},
+                         quoted=a["passage_id"] in verified)
                     for a in aux_items]
 
         def _unified_abstention(reason_text, dig):
@@ -1462,7 +1587,7 @@ class ArbitrationDecisionAssistant:
             def _dig_eval(answer_text):
                 return self._decision_integrity_gate().evaluate(
                     answer_text, situation_query, search_query_en, evidence, related,
-                    supplementary_texts=supp_texts, **extra)
+                    supplementary_texts=supp_texts, support_passages=aux_items, **extra)
 
             # Completado de la atribucion literal (ADA_EVIDENCE_COMPLETION=1): anade como citas frases LITERALES de
             # pasajes que la propia respuesta cita y que contienen cifras/terminos usados sin cita. El DIG evalua
@@ -1481,7 +1606,8 @@ class ArbitrationDecisionAssistant:
                 llm_answer, decision_integrity = _v4.verify(
                     llm_answer, situation_query, search_query_en, evidence, related, self._decision_integrity_gate(),
                     llm_call=self._call_verifier, supplementary_texts=supp_texts, instruction_text=extra.get("instruction_text", ""),
-                    sub_queries=answer_sub_queries or None, support_passages=aux_items)
+                    sub_queries=answer_sub_queries or None, support_passages=aux_items,
+                    query_shape=shape if scenario_mode else None)
                 _vrec = decision_integrity["verification"]
                 _add_usage(query_token_usage, "verification_tokens", (_vrec.get("verifier") or {}).get("usage"),
                            (_vrec.get("verifier") or {}).get("model"))
@@ -1746,6 +1872,13 @@ class ArbitrationDecisionAssistant:
                 structured_dict["sub_answers"] = _final["sub_answers"]
                 if _final.get("response_kind"):
                     structured_dict["response_kind"] = _final["response_kind"]
+        if scenario_mode:
+            # M10c: escenarios por rama verificados por V4 (una entrada por rama; la rama sin respaldo lo declara).
+            _final = _parse_answer(llm_answer) or {}
+            if ((decision_integrity or {}).get("verification") or {}).get("scenario_coverage") is not None \
+                    and isinstance(_final.get("scenarios"), list):
+                structured_dict["scenarios"] = _final["scenarios"]
+        structured_dict["query_shape"] = shape
         return {
             "status": "SUCCESS",
             "query": situation_query,
@@ -2406,17 +2539,6 @@ class ArbitrationDecisionAssistant:
             return False
 
         return True
-
-    def _build_deterministic_arbitration_brief(self, query: str, evidence: list, related: list) -> str:
-        """Constructs legacy string brief for compatibility if called directly."""
-        structured = build_deterministic_structured_answer(
-            query=query,
-            evidence=evidence,
-            related=related,
-            version_label=self.config["version_label"]
-        )
-        header = f"📋 **Resumen de Evidencias Normativas — Modo Local Desconectado ({self.config['version_label']})**"
-        return structured.to_legacy_text(header=header)
 
     @staticmethod
     def extract_exact_quote(passage: dict, query: Optional[str] = None) -> tuple[str, str]:

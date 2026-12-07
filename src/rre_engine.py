@@ -23,7 +23,8 @@ import glob
 
 from src.data_context import DataContext
 from src.domain_lexicon import SPANISH_TO_ENGLISH_SYNONYMS
-from src.parent_child_retriever import PC_REF_DEPTH, build_channel, parent_child_enabled
+from src.parent_child_retriever import (PC_AUX_TOP, PC_REF_DEPTH, build_channel, parent_child_enabled, query_variants,
+                                         tokenize as pc_tokenize)
 from src.normative_ontology import NormativeOntology, NormativeDomain
 from src import normative_ontology as _onto
 from src.passage_stitcher import PassageStitcher
@@ -1118,6 +1119,22 @@ class ReasoningRetrievalEngine:
             embeddings.append(self.dense_model.encode(eng_query, normalize_embeddings=True))
         return embeddings
 
+    def _parent_child_variants(self, query, domain_query, q_embeddings):
+        """M10a: variantes de consulta del canal Padre-Hijo con su vector (las densas). La tecnica EN reutiliza el
+        vector ya calculado; sin modelo denso las variantes quedan solo lexicas. La original ES entra en BM25 sin
+        palabras funcionales (STOPWORDS bilingue del motor), que coinciden con las etiquetas ES de cualquier hijo."""
+        variants = query_variants(query, domain_query)
+        for v in variants:
+            if v["name"] == "original_es":
+                v["text"] = " ".join(t for t in pc_tokenize(v["text"]) if t not in STOPWORDS)
+            if not v["dense"] or self.dense_model is None:
+                continue
+            if v["name"] == "technical_en" and q_embeddings:
+                v["embedding"] = q_embeddings[0]
+            else:
+                v["embedding"] = self.dense_model.encode(v["text"], normalize_embeddings=True)
+        return variants
+
     def _query_requests_document_history(self, query: str) -> bool:
         """Allow the version-history appendix only when the user explicitly asks about revisions."""
         normalized = (
@@ -1230,7 +1247,8 @@ class ReasoningRetrievalEngine:
                 scores[pid] = inject + bonus
 
     def retrieve(self, query: str, top_k: int = 5, min_confidence: float = 0.015, expand_graph: bool = True,
-                 domain_query: Optional[str] = None, pc_ref_depth: Optional[int] = None):
+                 domain_query: Optional[str] = None, pc_ref_depth: Optional[int] = None,
+                 pc_aux_top: Optional[int] = None):
         """
         Executes Reasoning Retrieval with Reciprocal Rank Fusion (RRF) and Graph Expansion.
         """
@@ -1420,8 +1438,11 @@ class ReasoningRetrievalEngine:
         # sus pasajes del corpus y los de nivel 2-3 viajan aparte como contexto auxiliar.
         pc_result = None
         if self.parent_child is not None:
+            # M10a: estratos por rol, union bilingue BM25 y variantes conceptuales EN para el canal denso.
             pc_result = self.parent_child.search(
-                query, q_embeddings or (), ref_depth=PC_REF_DEPTH if pc_ref_depth is None else pc_ref_depth)
+                query, q_embeddings or (), ref_depth=PC_REF_DEPTH if pc_ref_depth is None else pc_ref_depth,
+                variants=self._parent_child_variants(query, domain_query, q_embeddings),
+                aux_top=PC_AUX_TOP if pc_aux_top is None else pc_aux_top)
             for pid, score in pc_result["passage_scores"].items():
                 if pid in self.passages_by_id and (requests_history or not self._is_version_history_passage(pid)):
                     rrf_scores[pid] = rrf_scores.get(pid, 0.0) + parent_child_weight() * score
@@ -1915,7 +1936,8 @@ class ReasoningRetrievalEngine:
                     added.add(target)
                     expansion.append({"passage_id": target, "source_passage_id": pid, "via_parent": via})
         return {"note": self.parent_child_note, "parents": parents, "cross_reference_expansion": expansion,
-                "auxiliary": (pc_result or {}).get("auxiliary", [])}
+                "auxiliary": (pc_result or {}).get("auxiliary", []), "admission": (pc_result or {}).get("admission"),
+                "variants": (pc_result or {}).get("variants", [])}
 
     def _is_eligible_channel_champion(self, passage_id: str) -> bool:
         """Verifica que un candidato a campeón supere el umbral mínimo de caracteres netos (>= CH_MIN_NET_CHARS)."""
@@ -2163,7 +2185,7 @@ class ReasoningRetrievalEngine:
         def _one(i):
             try:
                 return self.retrieve(subs[i], top_k=per_sub_k, expand_graph=expand_graph, domain_query=domains[i],
-                                     pc_ref_depth=pc_depth)
+                                     pc_ref_depth=pc_depth, pc_aux_top=PC_AUX_TOP_WIDE if wide else None)
             except Exception as exc:   # una subconsulta fallida no tumba las demas
                 return {"status": "ERROR", "evidence": [], "error": str(exc)[:200]}
 
@@ -2303,6 +2325,8 @@ class ReasoningRetrievalEngine:
                         aux[ctx["chunk_id"]] = ctx
             limit = PC_AUX_TOP_WIDE if wide else PC_AUX_TOP_MULTI
             parent_child["auxiliary"] = sorted(aux.values(), key=lambda c: (-c["score"], c["chunk_id"]))[:limit]
+            for n_ref, ctx in enumerate(parent_child["auxiliary"], 1):   # M10a: referencias AUX-n del paquete final
+                ctx["aux_ref"] = f"AUX-{n_ref}"
             parent_child["wide_query"] = wide
             parent_child["ref_depth"] = pc_depth or PC_REF_DEPTH
         result = {

@@ -104,7 +104,7 @@ def test_stale_or_missing_dense_matrix_falls_back_to_bm25(tmp_path):
     other.mkdir()
     _write_layer(other, with_dense=False)
     idx = pcr.ParentChildIndex(str(other))
-    assert idx.dense is None and idx._dense_ranking([np.ones(3)]) == []
+    assert idx.dense is None and idx.score_children("judogi", [np.ones(3)])[1] is None
 
 
 def test_misaligned_bm25_is_rejected(tmp_path):

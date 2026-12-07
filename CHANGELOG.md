@@ -7,11 +7,13 @@ Versionado semántico (SemVer):
 
 La versión de la aplicación está en `src/app_version.py`. La barra lateral la muestra y los reportes de usuario la registran. Es independiente de la edición del SOR (`corpus_config.version_label`, 14 de agosto de 2026).
 
-## - 07-12-2026
+## v1.6.0 — 2026-12-07
 
-### M9a asignada — 2026-12-07: cierre de M9a–M9d (corpus multifuente Padre-Hijo)
+Cierre de M9a–M9d (corpus multifuente Padre-Hijo).
 
-- **En `main` y desplegado en producción.** `APP_VERSION` sigue en 1.5.0: el número de versión y el tag Git los decide el Product Owner.
+- **Detalle:** [`docs/deployment/RELEASE_v1.6.0_2026-12-07.md`](docs/deployment/RELEASE_v1.6.0_2026-12-07.md).
+
+- **En `main` y desplegado en producción.** Versión 1.6.0 (`src/app_version.py`), decidida por el Product Owner; el tag Git sigue pendiente.
 - **Commits:** M9a `f443e48`, M9b `bddc13b`, M9c `28ef545` (merge `05ea010`); M9d `de46453` (merge `f65b131`); corrección posterior en la rama `fix/m9d-rag-bridge-and-shadow-hash`.
 
 **Añadido**

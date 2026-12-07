@@ -5,6 +5,8 @@ conditions_and_exceptions, extended_analysis, limitations). No genera contenido:
 marcadores vacios ("No aplica", "Ninguna"). Sin dependencias de Streamlit para poder probarse.
 """
 import os
+import re
+import unicodedata
 
 UNIFIED_FIELDS = ("summary", "normative_basis", "conditions_and_exceptions", "extended_analysis", "limitations")
 PLACEHOLDERS = {"", "no aplica", "not applicable", "n/a", "ninguna", "none", "non applicable", "aucune", "nenhuma",
@@ -75,11 +77,107 @@ def has_sub_answers(struct):
     return bool(sub_answers_view(struct))
 
 
+SCENARIO_LABELS = {
+    "es": {
+        "title": "Análisis por escenarios",
+        "condition": "Supuesto",
+        "cites": "Respaldo",
+        "unsupported": "Sin regulación expresa",
+    },
+    "en": {
+        "title": "Analysis by scenario",
+        "condition": "Condition",
+        "cites": "Support",
+        "unsupported": "No express regulation",
+    },
+}
+
+
+def scenario_label(key, lang="es"):
+    return SCENARIO_LABELS["en" if lang == "en" else "es"][key]
+
+
+def _is_unsupported_scenario(scenario, verdict, citations):
+    """V4 (M10c) marca cada escenario con 'status' (RESPALDADO / SIN_REGULACION_EXPRESA): manda ese estado. Sin el
+    (respuesta no verificada), una rama sin veredicto o sin citas cuenta como sin respaldo."""
+    status = str(scenario.get("status") or "").strip().upper()
+    if status:
+        return status != "RESPALDADO"
+    return not str(verdict or "").strip() or is_placeholder(verdict) or not citations
+
+
+def scenarios_view(struct, lang="es"):
+    """[{label, condition, verdict, citations, supported, icon, css}] para consultas CONTRAST/CONDITIONAL (M10c/M10d).
+    Ordena las ramas sin duplicar contenido ni inventar citas."""
+    items = (struct or {}).get("scenarios") if isinstance(struct, dict) else None
+    if not isinstance(items, list):
+        return []
+    out = []
+    for sc in items:
+        if not isinstance(sc, dict):
+            continue
+        label = str(sc.get("label") or "").strip()
+        condition = str(sc.get("condition") or "").strip()
+        verdict = str(sc.get("verdict") or "").strip()
+        cits = [str(c).strip() for c in (sc.get("citations") or []) if str(c or "").strip()]
+        if not label and not condition and not verdict:
+            continue
+        title = label or condition
+        show_condition = condition if (condition and condition.casefold() != title.casefold()) else ""
+        unsupported = _is_unsupported_scenario(sc, verdict, cits)
+        out.append({
+            "label": title,
+            "condition": show_condition,
+            "verdict": verdict or SCENARIO_LABELS["en" if lang == "en" else "es"]["unsupported"],
+            "citations": [] if unsupported else cits,
+            "supported": not unsupported,
+            "icon": "❔" if unsupported else "🔀",
+            "css": "scenario-unsupported" if unsupported else "scenario-supported",
+        })
+    return out
+
+
 def compound_sections(struct, lang="es"):
     """(visibles, trazabilidad): reparte unified_sections entre la vista principal (veredicto, condiciones,
-    limites) y el desplegable de trazabilidad (regla aplicable y aplicacion al caso). No genera contenido."""
+    limites) y el desplegable de trazabilidad (regla aplicable y aplicacion al caso). No genera contenido.
+    M11c: el bloque de condiciones omite las frases que el desglose por subconsulta ya dice."""
     sections = unified_sections(struct, lang)
+    answers = [sa["answer"] for sa in sub_answers_view(struct, lang) if sa.get("answer")]
+    if answers:
+        sections = [(f, title, drop_repeated_sentences(text, answers) if f == "conditions_and_exceptions" else text)
+                    for f, title, text in sections]
+        sections = [s for s in sections if s[2]]
     return ([s for s in sections if s[0] not in TRACE_FIELDS], [s for s in sections if s[0] in TRACE_FIELDS])
+
+
+# M11c: una frase se considera repetida si al menos REPEAT_COVERAGE de sus palabras de contenido (4+ letras, sin
+# acentos ni identificadores SOR) figuran en una misma frase de otro bloque y no cita un pasaje que esa frase no cite.
+REPEAT_COVERAGE = 0.8
+_CONTENT_WORD = re.compile(r"[a-z0-9][a-z0-9\-]{3,}")
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?;])\s+(?=[A-ZÁÉÍÓÚÑ¿¡(\[])")
+
+
+def _content_tokens(text):
+    folded = "".join(c for c in unicodedata.normalize("NFD", _SOR_ID.sub(" ", text or "").lower())
+                     if unicodedata.category(c) != "Mn")
+    return set(_CONTENT_WORD.findall(folded))
+
+
+def _sentences(text):
+    return [s.strip() for s in _SENTENCE_SPLIT.split(str(text or "")) if s.strip()]
+
+
+def drop_repeated_sentences(text, others):
+    """Texto sin las frases que ya dicen los textos de 'others' (M11c). No reescribe ni genera contenido."""
+    ref = [(_content_tokens(s), set(_SOR_ID.findall(s))) for o in others for s in _sentences(o)]
+    kept = []
+    for s in _sentences(text):
+        toks, ids = _content_tokens(s), set(_SOR_ID.findall(s))
+        repeated = bool(toks) and any(len(toks & rt) >= REPEAT_COVERAGE * len(toks) and ids <= rids
+                                      for rt, rids in ref)
+        if not repeated:
+            kept.append(s)
+    return " ".join(kept)
 
 
 ORIGIN_LABELS = {
