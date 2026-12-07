@@ -66,6 +66,6 @@ Orden aprobado por el Product Owner (2026-12-04): M1 → M2 → M3 → M4 → M0
     - el resumen no puede afirmar una sola rama (antepone una entrada neutral);
     - se mantiene `sin_cita_pertinente`.
   - Corrige un hueco de M9c: con `LLM_JSON_SCHEMA=1` (producción), Gemini descartaba `doctrine_quotes` porque no estaba en el esquema.
-- [ ] **M10d (Antigravity).** Presentación de escenarios y roles en la UI.
+- [x] **M10d (2026-12-07).** Presentación de escenarios (`scenarios`), marcas `[AUX-n]` por rol y retirada del monkey-patch de concurrencia en `app.py`, `src/answer_presentation.py` y `src/citation_render.py`. Rama `refactor/m10d-ui-escenarios`.
 - [x] **H5 (2026-12-05).** Limpieza de conectores colgantes tras la poda y coherencia del resumen con los veredictos NO/SIN_RESPALDO (`answer_verification.py`).
 - [ ] **Deuda pendiente.** Tabla fija de figuras `f1.3.x` → pasajes `P038` en `rre_engine.py` (~l.1570). Lista de palabras clave en español para detectar el idioma en `_translate_to_technical_english`.

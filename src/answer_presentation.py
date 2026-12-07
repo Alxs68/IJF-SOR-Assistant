@@ -75,6 +75,70 @@ def has_sub_answers(struct):
     return bool(sub_answers_view(struct))
 
 
+SCENARIO_LABELS = {
+    "es": {
+        "title": "Análisis por escenarios",
+        "condition": "Supuesto",
+        "cites": "Respaldo",
+        "unsupported": "Sin regulación expresa",
+    },
+    "en": {
+        "title": "Analysis by scenario",
+        "condition": "Condition",
+        "cites": "Support",
+        "unsupported": "No express regulation",
+    },
+}
+
+
+def scenario_label(key, lang="es"):
+    return SCENARIO_LABELS["en" if lang == "en" else "es"][key]
+
+
+def _is_unsupported_scenario(scenario, verdict, citations):
+    """V4 (M10c) marca cada escenario con 'status' (RESPALDADO / SIN_REGULACION_EXPRESA): manda ese estado. Sin el
+    (respuesta no verificada), una rama sin veredicto o sin citas cuenta como sin respaldo."""
+    status = str(scenario.get("status") or "").strip().upper()
+    if status:
+        return status != "RESPALDADO"
+    return not str(verdict or "").strip() or is_placeholder(verdict) or not citations
+
+
+def scenarios_view(struct, lang="es"):
+    """[{label, condition, verdict, citations, supported, icon, css}] para consultas CONTRAST/CONDITIONAL (M10c/M10d).
+    Ordena las ramas sin duplicar contenido ni inventar citas."""
+    items = (struct or {}).get("scenarios") if isinstance(struct, dict) else None
+    if not isinstance(items, list):
+        return []
+    out = []
+    for sc in items:
+        if not isinstance(sc, dict):
+            continue
+        label = str(sc.get("label") or "").strip()
+        condition = str(sc.get("condition") or "").strip()
+        verdict = str(sc.get("verdict") or "").strip()
+        cits = [str(c).strip() for c in (sc.get("citations") or []) if str(c or "").strip()]
+        if not label and not condition and not verdict:
+            continue
+        title = label or condition
+        show_condition = condition if (condition and condition.casefold() != title.casefold()) else ""
+        unsupported = _is_unsupported_scenario(sc, verdict, cits)
+        out.append({
+            "label": title,
+            "condition": show_condition,
+            "verdict": verdict or SCENARIO_LABELS["en" if lang == "en" else "es"]["unsupported"],
+            "citations": [] if unsupported else cits,
+            "supported": not unsupported,
+            "icon": "❔" if unsupported else "🔀",
+            "css": "scenario-unsupported" if unsupported else "scenario-supported",
+        })
+    return out
+
+
+def has_scenarios(struct):
+    return bool(scenarios_view(struct))
+
+
 def compound_sections(struct, lang="es"):
     """(visibles, trazabilidad): reparte unified_sections entre la vista principal (veredicto, condiciones,
     limites) y el desplegable de trazabilidad (regla aplicable y aplicacion al caso). No genera contenido."""

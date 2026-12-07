@@ -337,3 +337,18 @@
 - **Pendiente:**
   - la UI (M10d, Antigravity) debe pintar `scenarios` y las marcas `[AUX-n]` (`auxiliary_context[].aux_ref`);
   - DEV real con LLM no medido (0 tokens).
+
+## 2026-12-07: M10d, presentación de escenarios y marcas `[AUX-n]` por rol (rama `refactor/m10d-ui-escenarios`, 0 llamadas a API)
+
+- **`app.py`:**
+  - eliminado el monkey-patch `_capture_ada_aux` sobre `engine.ada.analyze_situation`: lee `res.get("auxiliary_context") or []` directamente desde `RagEngine.query()`;
+  - `_citation_context` incluye `trazabilidad` como respaldo de `build_targets` y añade `auxiliary` (`_cr.build_auxiliary_targets(...)`); `_rich_html` pasa `auxiliary=ctx.get("auxiliary")` (y limpia marcas `[AUX-n]` con `_cr.strip_aux_marks` cuando `ADA_CITATION_UI=0`);
+  - `_render_scenarios_block` y `_scenario_card_html` renderizan las tarjetas `CONTRAST`/`CONDITIONAL` (`.scenario-card`, `.scenario-supported`, `.scenario-unsupported`) inmediatamente después del resumen neutral, con su condición (si aporta detalle distinto al título), veredicto enriquecido y distintivos de citas (`SOR` y `AUX-n`);
+  - `_render_citation_pills` incluye citas de `sub_answers` y `scenarios` en `cited_text` para generar sus píldoras auxiliares.
+- **`src/answer_presentation.py`:** `SCENARIO_LABELS`, `scenario_label()`, `scenarios_view()` y `has_scenarios()` (sin dependencias de Streamlit ni vocabulario de dominio).
+- **`src/citation_render.py`:** `ROLE_LABELS`, `role_display_label()`, `strip_aux_marks()`, `build_auxiliary_targets()` y resolución de `[AUX-n]` en `render_rich_text()` como distintivo `📘 <Rol> · Pág. N` (`.ijf-cite-aux`), limpiando marcas sin respaldo; `build_auxiliary_pills()` muestra la etiqueta de `role` y admite respaldo por `aux_ref` en texto/escenarios manteniendo compatibilidad con M9d.
+- **Tests nuevos:** `tests/test_m10d_ui_scenarios_and_aux.py` (offline, 0 llamadas a API).
+- **Revisión (Claude, 2026-12-07):**
+  - `scenarios_view` decide si la rama tiene respaldo por `status` de V4 (`RESPALDADO` / `SIN_REGULACION_EXPRESA`), no por la frase del veredicto; sin `status`, una rama sin veredicto o sin citas cuenta como sin respaldo;
+  - `citation_render.role_display_label` resuelve nivel → rol con `corpus_manifest.level_role()` (tabla única M10b); se elimina `_LEVEL_ROLE_FALLBACK`;
+  - 2 tests nuevos en `tests/test_m10d_ui_scenarios_and_aux.py`.

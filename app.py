@@ -1231,6 +1231,18 @@ st.markdown("""
     .sub-answer.verdict-no { border-left-color: #EF4444; }
     .sub-answer.verdict-condicional { border-left-color: #F59E0B; }
     .sub-answer.verdict-sin-respaldo { border-left-color: #9CA3AF; }
+    .scenario-card {
+        border: 1px solid var(--status-off-border);
+        border-left-width: 4px;
+        border-radius: 6px;
+        padding: 0.55rem 0.85rem;
+        margin-bottom: 0.55rem;
+    }
+    .scenario-card.scenario-supported { border-left-color: #2563EB; }
+    .scenario-card.scenario-unsupported { border-left-color: #9CA3AF; }
+    .scenario-header { font-weight: 700; margin-bottom: 0.2rem; }
+    .scenario-condition { font-size: 0.83rem; opacity: 0.85; margin-bottom: 0.3rem; }
+    .scenario-citations { margin-top: 0.35rem; font-size: 0.82rem; }
     .local-fallback-banner {
         background-color: var(--status-off-bg);
         border: 1px solid var(--status-off-border);
@@ -2910,20 +2922,7 @@ if query_to_run:
         else:
             status.write(t("status_rre_degraded", lang, reason=getattr(engine.rre, 'degradation_reason', 'Model unavailable')))
 
-        _captured_aux = []
-        _orig_analyze = getattr(getattr(engine, "ada", None), "analyze_situation", None)
-        if callable(_orig_analyze):
-            def _capture_ada_aux(*args, **kwargs):
-                ada_res = _orig_analyze(*args, **kwargs)
-                if isinstance(ada_res, dict) and ada_res.get("auxiliary_context"):
-                    _captured_aux[:] = ada_res.get("auxiliary_context") or []
-                return ada_res
-            engine.ada.analyze_situation = _capture_ada_aux
-        try:
-            res = engine.query(query_to_run, language=lang)
-        finally:
-            if callable(_orig_analyze):
-                engine.ada.analyze_situation = _orig_analyze
+        res = engine.query(query_to_run, language=lang)
         retrieved_kuns = res.get('retrieved_kuns_data', [])
         if res.get("source_sha256_verified", False):
             status.write(t("status_sha_verified", lang))
@@ -2967,7 +2966,7 @@ if query_to_run:
             "rre_operating_mode": res.get("rre_operating_mode", getattr(engine.rre, "operating_mode", "UNKNOWN")),
             "degradation_reason": res.get("degradation_reason"),
             "source_sha256_verified": res.get("source_sha256_verified", False),
-            "auxiliary_context": res.get("auxiliary_context") or _captured_aux,
+            "auxiliary_context": res.get("auxiliary_context") or [],
             "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
             "query_id": len(st.session_state.history) + 1
         })
@@ -3169,14 +3168,31 @@ def _citation_context(item, struct):
         src = kun.get("fuente_origen")
         name = (RESOURCE_DETAILS.get(src) or {}).get("name") or kun.get("titulo") or kid
         comp.append({"id": kid, "name": name, "url": res_rrm.get("url"), "is_clickable": res_rrm.get("is_clickable", False)})
-    return {"targets": _cr.build_targets(cits or []), "complementary": _cr.build_complementary(comp)}
+    traz_targets = [
+        {
+            "passage_id": kun.get("id_conocimiento"),
+            "article_id": kun.get("article_id"),
+            "title": kun.get("titulo"),
+            "page": kun.get("pdf_page_index") if kun.get("pdf_page_index") is not None else kun.get("page"),
+            "exact_quote": kun.get("exact_quote") or "",
+            "source_url": kun.get("source_url"),
+        }
+        for kun in (item.get("trazabilidad") or [])
+        if isinstance(kun, dict) and kun.get("id_conocimiento")
+    ]
+    return {
+        "targets": _cr.build_targets(cits or [], traz_targets),
+        "complementary": _cr.build_complementary(comp),
+        "auxiliary": _cr.build_auxiliary_targets(item.get("auxiliary_context") or [], lang=lang),
+    }
 
 
 def _rich_html(text, ctx):
     """Texto de la respuesta como HTML seguro: con referencias interactivas si hay contexto, o como antes."""
     if ctx is None:
-        return sanitize_presentation_html(clean_presentation_text(text))
-    return _cr.render_rich_text(text, ctx["targets"], ctx["complementary"], lang=lang)
+        return sanitize_presentation_html(_cr.strip_aux_marks(clean_presentation_text(text)))
+    return _cr.render_rich_text(text, ctx["targets"], ctx["complementary"], lang=lang,
+                                auxiliary=ctx.get("auxiliary"))
 
 
 def _render_detail(text, ctx):
@@ -3205,12 +3221,21 @@ def _render_citation_pills(original_i, citations_list):
     hist = st.session_state.get("history") or []
     item = hist[original_i] if isinstance(original_i, int) and 0 <= original_i < len(hist) else {}
     struct = item.get("structured_answer") if isinstance(item, dict) else None
+    _sub_texts = [str((sa or {}).get("answer") or "") for sa in ((struct or {}).get("sub_answers") or [])
+                  if isinstance(sa, dict)]
+    _scen_texts = []
+    for _sc in ((struct or {}).get("scenarios") or []):
+        if isinstance(_sc, dict):
+            _scen_texts.append(str(_sc.get("verdict") or ""))
+            _scen_texts.extend(str(c) for c in (_sc.get("citations") or []) if c)
     cited_text = "\n".join(
         str(x or "") for x in (
             item.get("answer") if isinstance(item, dict) else "",
             (struct or {}).get("summary", "") if isinstance(struct, dict) else "",
             (struct or {}).get("normative_basis", "") if isinstance(struct, dict) else "",
             (struct or {}).get("extended_analysis", "") if isinstance(struct, dict) else "",
+            *_sub_texts,
+            *_scen_texts,
         ) if x
     )
     sor_pills = _cr.resolve_citation_pills(
@@ -3225,6 +3250,40 @@ def _render_citation_pills(original_i, citations_list):
     )
     _cr.render_pills(st, [*sor_pills, *aux_pills], f"ijf_cit_pills_{original_i}",
                      t("citations_title_label", lang), _open_in_viewer)
+
+
+def _scenario_card_html(sc, cite_ctx):
+    """HTML seguro de una tarjeta de escenario CONTRAST/CONDITIONAL (M10d)."""
+    cond_html = ""
+    if sc.get("condition"):
+        cond_lbl = html.escape(_ap.scenario_label("condition", lang))
+        cond_html = f'<div class="scenario-condition"><strong>{cond_lbl}:</strong> {html.escape(sc["condition"])}</div>'
+    verdict_html = _rich_html(sc.get("verdict") or "", cite_ctx)
+    cits_html = ""
+    raw_cits = [str(c).strip() for c in (sc.get("citations") or []) if str(c or "").strip()]
+    if raw_cits:
+        tags = " ".join(c if (c.startswith("[") and c.endswith("]")) else f"[{c}]" for c in raw_cits)
+        badges = _rich_html(tags, cite_ctx).strip()
+        if badges:
+            cits_lbl = html.escape(_ap.scenario_label("cites", lang))
+            cits_html = f'<div class="scenario-citations"><strong>{cits_lbl}:</strong> {badges}</div>'
+    return (
+        f'<div class="scenario-card {sc["css"]}">'
+        f'<div class="scenario-header">{sc["icon"]} {html.escape(sc["label"])}</div>'
+        f'{cond_html}'
+        f'<div>{verdict_html}</div>'
+        f'{cits_html}'
+        f'</div>'
+    )
+
+
+def _render_scenarios_block(struct, cite_ctx):
+    scenarios = _ap.scenarios_view(struct, lang)
+    if not scenarios:
+        return
+    st.markdown(f"##### {html.escape(_ap.scenario_label('title', lang))}")
+    for sc in scenarios:
+        st.markdown(_scenario_card_html(sc, cite_ctx), unsafe_allow_html=True)
 
 
 def _render_answer_block(item, struct, clean_summary):
@@ -3281,6 +3340,7 @@ def _render_answer_block(item, struct, clean_summary):
                     f'<div class="sub-answer {_sa["css"]}"><span class="verdict-tag">{_sa["icon"]} '
                     f'{html.escape(_sa["id"])} · {html.escape(_sa["label"])}</span>{_sa_sep}{_sa_body}</div>',
                     unsafe_allow_html=True)
+            _render_scenarios_block(struct, cite_ctx)
             for _field, _title, _text in _visible:
                 if _field == "summary":
                     continue
@@ -3289,10 +3349,16 @@ def _render_answer_block(item, struct, clean_summary):
     elif unified_view:
         with st.container(border=True):
             st.markdown(f"**{html.escape(_ap.unified_header(struct, lang))}**")
+            _rendered_scen = False
             for _field, _title, _text in _ap.unified_sections(struct, lang):
                 if _title:
                     st.markdown(f"##### {html.escape(_title)}")
                 st.markdown(_rich_html(_text, cite_ctx), unsafe_allow_html=True)
+                if _field == "summary" and not _rendered_scen:
+                    _render_scenarios_block(struct, cite_ctx)
+                    _rendered_scen = True
+            if not _rendered_scen:
+                _render_scenarios_block(struct, cite_ctx)
     elif clean_summary:
         safe_summary = (_rich_html(struct["summary"], cite_ctx)
                         if cite_ctx is not None and isinstance(struct, dict) and struct.get("summary")
