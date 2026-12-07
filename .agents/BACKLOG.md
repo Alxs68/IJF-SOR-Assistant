@@ -67,5 +67,15 @@ Orden aprobado por el Product Owner (2026-12-04): M1 → M2 → M3 → M4 → M0
     - se mantiene `sin_cita_pertinente`.
   - Corrige un hueco de M9c: con `LLM_JSON_SCHEMA=1` (producción), Gemini descartaba `doctrine_quotes` porque no estaba en el esquema.
 - [x] **M10d (2026-12-07).** Presentación de escenarios (`scenarios`), marcas `[AUX-n]` por rol y retirada del monkey-patch de concurrencia en `app.py`, `src/answer_presentation.py` y `src/citation_render.py`. Rama `refactor/m10d-ui-escenarios`.
+- [ ] **M11. Eficiencia operativa y reducción de consumo de tokens (~70 %).**
+  - Objetivo: reducir el consumo promedio por consulta (~18k tokens en consultas complejas) a ~5k tokens manteniendo intactos el `Recall@5`, la precisión normativa y el escudo de integridad V4.
+  - **M11a — Auditoría V4 quirúrgica:** enviar al verificador LLM únicamente los fragmentos exactos citados por el generador (en lugar de todo el contexto recuperado) y rechazar en Python (0 tokens) cualquier ID inexistente.
+  - **M11b — Recorte de ventana en padres largos:** cuando un padre supere el umbral de longitud, inyectar solo el hijo coincidente + párrafos adyacentes + encabezado/excepciones del artículo.
+  - **M11c — Eliminación de redundancia en salida:** evitar repetir la misma regla en resumen, desglose y bloque de condiciones cuando el desglose ya integra la excepción por categoría.
+  - **M11d — Parser determinista + caché semántica:** detectar subconsultas con viñetas explícitas en Python sin llamar al LLM descomponedor y reutilizar respuestas certificadas ante similitud coseno ≥ 0.94.
+  - Pendientes técnicos menores detectados en M10:
+    - alinear `APP_VERSION` en `src/app_version.py` (`test_app_version`);
+    - actualizar el hash de `DOC-SOR-2026-08` en el catálogo CSV;
+    - agregar la fila faltante de `LA28 FAQ`.
 - [x] **H5 (2026-12-05).** Limpieza de conectores colgantes tras la poda y coherencia del resumen con los veredictos NO/SIN_RESPALDO (`answer_verification.py`).
 - [ ] **Deuda pendiente.** Tabla fija de figuras `f1.3.x` → pasajes `P038` en `rre_engine.py` (~l.1570). Lista de palabras clave en español para detectar el idioma en `_translate_to_technical_english`.
