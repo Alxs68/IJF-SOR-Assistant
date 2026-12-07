@@ -247,3 +247,19 @@
   - waza-ari: caída sobre el costado o con la espalda parcial (≥ 90°);
   - yuko: caída sobre glúteo, cadera o costado bajo (< 90°, por ejemplo glúteo y codo).
 
+## 2026-12-07: M9b, canal Padre-Hijo en el RRE (rama `refactor/m9b-recuperacion-padre-hijo`, sin llamadas reales)
+
+- **`src/parent_child_retriever.py` (nuevo):**
+  - `ParentChildIndex` (datos cacheados por proceso, unos 50 MB) y `ParentChildChannel` (proyección padre SOR → pasajes del corpus por página y encabezado);
+  - BM25 y denso por producto interno sobre `children_dense.npy`, la misma matriz que `children.faiss` (producción no tiene faiss);
+  - RRF de hijos → padre → remisiones.
+- **`src/rre_engine.py`:**
+  - canal sumado a la fusión con peso `PC_CHANNEL_WEIGHT=0.15` (`RRE_PARENT_CHILD_WEIGHT` lo ajusta; a 0.2 o más se rompen 3 tests de multievento);
+  - `retrieve()` devuelve `parent_child` (padres con texto completo, `cross_reference_expansion`, `auxiliary` de nivel 2-3) y `parent_chunk_ids` en cada evidencia;
+  - en multievento equilibrado, las plazas sobrantes 1b reciben los pasajes remitidos;
+  - con 5+ subconsultas: 2 saltos de remisión y hasta 5 contextos de la guía.
+- **`src/query_decomposition.py`:** `DEFAULT_MAX_SUBQUERIES` = 7.
+- **`scripts/build_parent_child_index.py`:** usa el tokenizador de `src/parent_child_retriever.py` y guarda también `children_dense.npy`.
+- **Medidas:** R@5 DEV 0.758 → 0.790 (B2-MUL-004 gana en las dos filas). Los `xfail` de M6 siguen abiertos.
+- **Pendiente para M9c:** que ADA use `parent_child.parents` (texto completo) y `parent_child.auxiliary` (nivel 2-3) en el prompt, con la jerarquía de autoridad.
+

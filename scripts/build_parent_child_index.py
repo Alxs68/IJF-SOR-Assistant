@@ -33,6 +33,7 @@ for _p in (ROOT, os.path.join(ROOT, "src")):
 
 import corpus_manifest as cm  # noqa: E402
 import domain_lexicon as lex  # noqa: E402
+from parent_child_retriever import DENSE_MATRIX, STOPWORDS as _STOP, bm25_scores, tokenize  # noqa: E402,F401
 
 BUILDER_VERSION = "parent_child_builder/1.0.0"
 OUT_REL = os.path.join("data", "derived", "parent_child_v1")
@@ -72,11 +73,6 @@ _REF = re.compile(
     r"\s+(?P<labels>[A-Z]?\d{1,3}(?:\s?\.\s?\d{1,3})*(?:\s?(?:,|and|to|-|–)\s?[A-Z]?\d{1,3}(?:\s?\.\s?\d{1,3})*)*"
     r"|[A-Z]\b)")
 _REF_LABEL = re.compile(r"[A-Z]?\d{1,3}(?:\s?\.\s?\d{1,3})*|^[A-Z]$")
-_TOKEN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-_STOP = frozenset("""a an the of to in on at by for with from and or not no be is are was were been this that these those
-it its as if than then there their they he she his her him we our you your which who whom what when where while shall
-will would should may might must can could do does did has have had into onto over under also any all each other such
-same per via about after before during within without between""".split())
 
 
 def sha256_text(text):
@@ -738,11 +734,6 @@ def resolve_references(parents, children, primary_doc_id=None):
 
 # --------------------------------------------------------------------------------------------- indices
 
-def tokenize(text):
-    return [t for t in _TOKEN.findall(unicodedata.normalize("NFKD", text.lower()).encode("ascii", "ignore").decode())
-            if t not in _STOP and len(t) > 1]
-
-
 def bm25_document_text(child):
     kw = child["search_keywords"]
     return " ".join([" ".join(child["hierarchy_path"][1:]), child["text"]] + kw["en"] + kw["es"] + kw["jp"])
@@ -760,21 +751,7 @@ def build_bm25(children):
     return {"k1": BM25_K1, "b": BM25_B, "doc_ids": [c["chunk_id"] for c in children], "doc_len": lengths,
             "avgdl": (sum(lengths) / len(lengths)) if lengths else 0.0, "n_docs": len(docs),
             "df": dict(sorted(df.items())), "postings": dict(sorted(postings.items())),
-            "tokenizer": "lower + NFKD ascii + [a-z0-9-] + stopwords EN"}
-
-
-def bm25_scores(index, query):
-    n, avgdl = index["n_docs"], index["avgdl"] or 1.0
-    scores = defaultdict(float)
-    for term in set(tokenize(query)):
-        df = index["df"].get(term)
-        if not df:
-            continue
-        idf = math.log(1 + (n - df + 0.5) / (df + 0.5))
-        for doc, tf in index["postings"][term]:
-            dl = index["doc_len"][doc]
-            scores[doc] += idf * tf * (index["k1"] + 1) / (tf + index["k1"] * (1 - index["b"] + index["b"] * dl / avgdl))
-    return sorted(((index["doc_ids"][d], s) for d, s in scores.items()), key=lambda x: -x[1])
+            "tokenizer": "src/parent_child_retriever.tokenize"}
 
 
 def build_indices(parents, children):
@@ -812,6 +789,7 @@ def build_dense(children, out_dir, embedder=None):
     index = faiss.IndexFlatIP(matrix.shape[1])
     index.add(matrix)
     faiss.write_index(index, os.path.join(out_dir, "children.faiss"))
+    np.save(os.path.join(out_dir, DENSE_MATRIX), matrix)  # misma matriz para el RRE sin faiss (produccion)
     meta = {"model": model_name, "metric": "inner_product", "normalized": True, "dim": int(matrix.shape[1]),
             "n": int(matrix.shape[0]), "doc_ids": [c["chunk_id"] for c in children],
             "embed_text": "ruta jerarquica sin el titulo del documento + salto de linea + texto del hijo",

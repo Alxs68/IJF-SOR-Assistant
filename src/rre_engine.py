@@ -23,6 +23,7 @@ import glob
 
 from src.data_context import DataContext
 from src.domain_lexicon import SPANISH_TO_ENGLISH_SYNONYMS
+from src.parent_child_retriever import PC_REF_DEPTH, build_channel, parent_child_enabled
 from src.normative_ontology import NormativeOntology, NormativeDomain
 from src import normative_ontology as _onto
 from src.passage_stitcher import PassageStitcher
@@ -235,6 +236,12 @@ class UnitRetrievalIndex:
 # M2 - recuperacion por subconsultas de la descomposicion previa (ADA_QUERY_DECOMPOSITION=1): presupuesto
 # proporcional, busqueda paralela controlada y deduplicacion en cascada. Solo estructura: sin articulos ni paginas.
 # ---------------------------------------------------------------------------------------------------------------
+PC_CHANNEL_WEIGHT = 0.15        # M9b: peso del canal Padre-Hijo en la fusion RRF (calibrado: R@5 DEV 0.758 -> 0.790)
+PC_WIDE_MIN_SUBQUERIES = 5      # M9b: desde aqui la consulta multievento es "amplia"
+PC_WIDE_REF_DEPTH = 2           # M9b: saltos de remision en consultas amplias
+PC_EXPANSION_PER_PASSAGE = 2    # M9b: pasajes remitidos que se anexan por pasaje seleccionado
+PC_AUX_TOP_MULTI = 3            # M9b: contextos de nivel 2-3 en una consulta multievento
+PC_AUX_TOP_WIDE = 5             # M9b: contextos de nivel 2-3 en una consulta amplia
 MULTI_EVENT_B_MAX = 10          # pasajes que se reparten entre las subconsultas
 MULTI_EVENT_K_MIN = 2           # minimo por subconsulta
 MULTI_EVENT_HARD_CAP = 12       # tope duro de pasajes entregados al generador y al verificador
@@ -253,6 +260,14 @@ def multi_event_budget(n_subqueries, b_max=MULTI_EVENT_B_MAX, k_min=MULTI_EVENT_
     per_sub = max(int(k_min), int(math.ceil(float(b_max) / n)))
     total = min(int(hard_cap), max(int(b_max), n * int(k_min)))
     return per_sub, total
+
+
+def parent_child_weight():
+    """Peso del canal Padre-Hijo en la fusion: RRE_PARENT_CHILD_WEIGHT (0..2; PC_CHANNEL_WEIGHT por defecto)."""
+    try:
+        return min(2.0, max(0.0, float(os.environ.get("RRE_PARENT_CHILD_WEIGHT", "") or PC_CHANNEL_WEIGHT)))
+    except ValueError:
+        return PC_CHANNEL_WEIGHT
 
 
 def multi_event_workers():
@@ -403,6 +418,18 @@ class ReasoningRetrievalEngine:
             units_dir = os.environ.get("RRE_UNITS_DIR", "").strip() or UNIT_RETRIEVAL_DIR
             self.unit_index = UnitRetrievalIndex(units_dir, self.passages_by_id,
                                                  self.dense_model if self.operating_mode == "HYBRID" else None)
+
+        # M9b: canal Padre-Hijo (data/derived/parent_child_v1; RRE_PARENT_CHILD=1 por defecto). Si la capa no esta
+        # disponible o no es coherente, el motor sigue sin el canal (se informa en parent_child_note).
+        self.parent_child = None
+        self.parent_child_note = "desactivado"
+        if parent_child_enabled():
+            try:
+                self.parent_child = build_channel(self.passages_by_id)
+                self.parent_child_note = "activo:" + self.parent_child.index.dense_source
+            except (OSError, ValueError, KeyError) as exc:
+                self.parent_child_note = ("no_disponible: " + str(exc))[:200]
+                print(f"[LOG] [RRE] Canal Padre-Hijo no disponible: {exc}")
 
         # Fase 11 - R3: preferencia por ambito (desactivada por defecto; RRE_ENABLE_SCOPE_PREFERENCE=1)
         from src.scope_preference import ScopePreference, flag_enabled
@@ -1203,7 +1230,7 @@ class ReasoningRetrievalEngine:
                 scores[pid] = inject + bonus
 
     def retrieve(self, query: str, top_k: int = 5, min_confidence: float = 0.015, expand_graph: bool = True,
-                 domain_query: Optional[str] = None):
+                 domain_query: Optional[str] = None, pc_ref_depth: Optional[int] = None):
         """
         Executes Reasoning Retrieval with Reciprocal Rank Fusion (RRF) and Graph Expansion.
         """
@@ -1379,12 +1406,25 @@ class ReasoningRetrievalEngine:
 
         # Mision 8C (RRE_UNIT_RETRIEVAL=1): canal de unidades article_units_v2 agregado a sus pasajes SOR.
         self.last_unit_retrieval = None
+        q_embeddings = None
+        if self.unit_index is not None or self.parent_child is not None:
+            q_embeddings = self._query_embeddings(query)
         if self.unit_index is not None:
-            ranked_units = self.unit_index.rank_units(tokens, self._query_embeddings(query))
+            ranked_units = self.unit_index.rank_units(tokens, q_embeddings)
             unit_passages = self.unit_index.passage_scores(ranked_units)
             for pid, score in unit_passages.items():
                 rrf_scores[pid] = rrf_scores.get(pid, 0.0) + UNIT_CHANNEL_WEIGHT * score
             self.last_unit_retrieval = {"units": ranked_units[:UNIT_TOP_UNITS], "passage_scores": unit_passages}
+
+        # M9b (RRE_PARENT_CHILD=1): hijos (BM25 + denso) -> padre completo -> remisiones; los padres SOR puntuan
+        # sus pasajes del corpus y los de nivel 2-3 viajan aparte como contexto auxiliar.
+        pc_result = None
+        if self.parent_child is not None:
+            pc_result = self.parent_child.search(
+                query, q_embeddings or (), ref_depth=PC_REF_DEPTH if pc_ref_depth is None else pc_ref_depth)
+            for pid, score in pc_result["passage_scores"].items():
+                if pid in self.passages_by_id and (requests_history or not self._is_version_history_passage(pid)):
+                    rrf_scores[pid] = rrf_scores.get(pid, 0.0) + parent_child_weight() * score
 
         # Prioritise substantive operational articles over Appendix H1.1 (Document Version History)
         # when query does not specifically request history/amendments
@@ -1833,7 +1873,7 @@ class ReasoningRetrievalEngine:
         if self.enable_shadow_mode_multisource:
             self._execute_shadow_sidecar_retrieval(query, evidence_list)
 
-        return {
+        result = {
             "status": "SUCCESS",
             "query": query,
             "evidence": evidence_list,
@@ -1845,6 +1885,37 @@ class ReasoningRetrievalEngine:
             "scope_preference": scope_info,
             "channel_champions": champions_info,
         }
+        if self.parent_child is not None:
+            result["parent_child"] = self._parent_child_payload(evidence_list, pc_result)
+        return result
+
+    def _parent_child_payload(self, evidence_list, pc_result):
+        """M9b: padre completo de cada pasaje de evidencia, remisiones (cross_references) y contexto de nivel 2-3."""
+        channel = self.parent_child
+        ranked = {p["chunk_id"]: p for p in (pc_result or {}).get("parents", [])}
+        ev_ids = [ev.get("passage_id") for ev in evidence_list if isinstance(ev, dict) and ev.get("passage_id")]
+        parents, seen = [], set()
+        for ev in evidence_list:
+            pid = ev.get("passage_id") if isinstance(ev, dict) else None
+            chunk_ids = channel.passage_parents.get(pid, [])
+            # Solo los padres que el canal situo para esta consulta; si ninguno, todos los del pasaje.
+            chosen = [c for c in chunk_ids if c in ranked] or chunk_ids
+            ev["parent_chunk_ids"] = list(chosen)
+            for cid in chosen:
+                if cid not in seen:
+                    seen.add(cid)
+                    ctx = channel.index.parent_context(cid, ranked.get(cid, {}).get("score", 0.0),
+                                                       ranked.get(cid, {}).get("reasons", ()))
+                    ctx["passage_ids"] = channel.parent_passages.get(cid, [])
+                    parents.append(ctx)
+        expansion, added = [], set(ev_ids)
+        for pid in ev_ids:
+            for target, via in channel.referenced_passages(pid)[:PC_EXPANSION_PER_PASSAGE]:
+                if target not in added and target in self.passages_by_id:
+                    added.add(target)
+                    expansion.append({"passage_id": target, "source_passage_id": pid, "via_parent": via})
+        return {"note": self.parent_child_note, "parents": parents, "cross_reference_expansion": expansion,
+                "auxiliary": (pc_result or {}).get("auxiliary", [])}
 
     def _is_eligible_channel_champion(self, passage_id: str) -> bool:
         """Verifica que un candidato a campeón supere el umbral mínimo de caracteres netos (>= CH_MIN_NET_CHARS)."""
@@ -2084,10 +2155,15 @@ class ReasoningRetrievalEngine:
         per_sub_k = max(1, int(per_sub_k or d_k))
         total = max(1, min(MULTI_EVENT_HARD_CAP, int(total or d_total)))
         workers = min(multi_event_workers(), n)
+        # M9b: consulta amplia (5+ subconsultas): mas saltos de remision en el canal Padre-Hijo.
+        pc_channel = getattr(self, "parent_child", None)  # dobles de test sin __init__
+        wide = pc_channel is not None and n >= PC_WIDE_MIN_SUBQUERIES
+        pc_depth = PC_WIDE_REF_DEPTH if wide else None
 
         def _one(i):
             try:
-                return self.retrieve(subs[i], top_k=per_sub_k, expand_graph=expand_graph, domain_query=domains[i])
+                return self.retrieve(subs[i], top_k=per_sub_k, expand_graph=expand_graph, domain_query=domains[i],
+                                     pc_ref_depth=pc_depth)
             except Exception as exc:   # una subconsulta fallida no tumba las demas
                 return {"status": "ERROR", "evidence": [], "error": str(exc)[:200]}
 
@@ -2147,6 +2223,20 @@ class ReasoningRetrievalEngine:
                     break
                 if _take(node, None):
                     correlated_from[node["passage_id"]] = src_pid
+        # Plazas sobrantes (1b, M9b): padres remitidos (cross_references) de cada pasaje seleccionado.
+        crossref_from: Dict[str, str] = {}
+        if pc_channel is not None:
+            for src_pid in list(dedup.order):
+                if len(dedup.order) >= total:
+                    break
+                for target, via in pc_channel.referenced_passages(src_pid)[:PC_EXPANSION_PER_PASSAGE]:
+                    if len(dedup.order) >= total:
+                        break
+                    node = self._passage_record(target, relation="cross_reference_parent")
+                    if node is not None:
+                        node["via_parent"] = via
+                        if _take(node, None):
+                            crossref_from[target] = src_pid
         # Plazas sobrantes (2): evidencia de la consulta global, en su orden.
         for item in base_res.get("evidence") or []:
             if len(dedup.order) >= total:
@@ -2161,7 +2251,7 @@ class ReasoningRetrievalEngine:
                 dup, _rule = dedup.duplicate_of(item)
                 if dup is not None and ids[i] not in matched[dup]:
                     matched[dup].append(ids[i])
-        for pid, src_pid in correlated_from.items():
+        for pid, src_pid in list(correlated_from.items()) + list(crossref_from.items()):
             for sid in matched.get(src_pid, []):
                 if sid not in matched[pid]:
                     matched[pid].append(sid)
@@ -2170,6 +2260,8 @@ class ReasoningRetrievalEngine:
             rec = ev_by_pid[pid]
             if pid in correlated_from:
                 rec["correlated_from"] = correlated_from[pid]
+            if pid in crossref_from:
+                rec["cross_reference_from"] = crossref_from[pid]
             rec["matched_sub_ids"] = list(matched[pid])
             rec["matched_subqueries"] = [ids.index(s) for s in matched[pid]]
             merged_evidence.append(rec)
@@ -2201,7 +2293,19 @@ class ReasoningRetrievalEngine:
         ]
 
         coverage = {sid: [pid for pid in dedup.order if sid in matched[pid]] for sid in ids}
-        return {
+        parent_child = None
+        if pc_channel is not None:
+            parent_child = self._parent_child_payload(merged_evidence, None)
+            aux: Dict[str, Dict[str, Any]] = {}
+            for res in [base_res, *results]:  # contexto de nivel 2-3 de todas las subconsultas, mejor puntuacion
+                for ctx in (res.get("parent_child") or {}).get("auxiliary") or []:
+                    if ctx["chunk_id"] not in aux or ctx["score"] > aux[ctx["chunk_id"]]["score"]:
+                        aux[ctx["chunk_id"]] = ctx
+            limit = PC_AUX_TOP_WIDE if wide else PC_AUX_TOP_MULTI
+            parent_child["auxiliary"] = sorted(aux.values(), key=lambda c: (-c["score"], c["chunk_id"]))[:limit]
+            parent_child["wide_query"] = wide
+            parent_child["ref_depth"] = pc_depth or PC_REF_DEPTH
+        result = {
             "status": "SUCCESS",
             "query": base_query,
             "evidence": merged_evidence,
@@ -2227,5 +2331,21 @@ class ReasoningRetrievalEngine:
                 "coverage": coverage,
                 "uncovered_sub_ids": [sid for sid in ids if not coverage[sid]],
                 "dedup_dropped": dropped[:30],
+                "cross_reference_added": dict(crossref_from),
             },
         }
+        if parent_child is not None:
+            result["parent_child"] = parent_child
+        return result
+
+    def _passage_record(self, pid, relation="related"):
+        """Registro con formato de evidencia para un pasaje SOR del corpus (None si no existe)."""
+        p = self.passages_by_id.get(pid)
+        if p is None:
+            return None
+        url = f"{p.get('source_url', '')}#page={p.get('pdf_page_index')}"
+        return {"passage_id": pid, "article_id": p.get("article_id"), "page": p.get("pdf_page_index"),
+                "title": p.get("heading_path", [""])[0] if p.get("heading_path") else f"Articulo {p.get('article_id')}",
+                "score": 0.0, "source_url": url, "text_original": p.get("text_original", ""),
+                "is_seed": False, "is_stitched": False, "relation": relation,
+                "source_spans": [{"kun": pid, "page": p.get("pdf_page_index"), "url": url}]}
