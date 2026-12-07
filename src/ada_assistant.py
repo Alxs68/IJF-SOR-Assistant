@@ -894,7 +894,8 @@ class ArbitrationDecisionAssistant:
         if not _qd.explicit_bullets(query):
             return None
         self._last_translation_usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
-        search_en = self._translate_to_technical_english(query)
+        # La traduccion conserva solo la primera linea de la salida: se traduce la consulta en una linea.
+        search_en = self._translate_to_technical_english(_qd.flatten_bullets(query))
         decomposition = _qd.bullet_decomposition(query, search_en, max_n)
         if decomposition is None:
             return None

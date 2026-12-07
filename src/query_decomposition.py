@@ -267,6 +267,20 @@ def explicit_bullets(query: str) -> List[str]:
     return items if len(items) >= 2 else []
 
 
+def flatten_bullets(query: str) -> str:
+    """Consulta con vinetas en UNA linea: «contexto • vineta 1 • vineta 2». La traduccion se queda con la primera
+    linea de la salida del modelo; con la consulta en una linea conserva todas las preguntas (M11d)."""
+    text = str(query or "").strip()
+    items = explicit_bullets(text)
+    if not items:
+        return text
+    context = text
+    for it in items:
+        context = context.replace(it, " ")
+    context = " ".join(_BULLET_MARKER_ONLY.sub(" ", context).replace("•", " ").split()).strip(" ,;:.")
+    return " • ".join([context, *items] if context else items)
+
+
 def bullet_decomposition(query: str, search_query_en: str, max_n: Optional[int] = None) -> Optional[Dict[str, Any]]:
     """Descomposicion determinista por vinetas (M11d), o None si la consulta no trae 2 o mas vinetas."""
     q = (query or "").strip()

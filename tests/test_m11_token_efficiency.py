@@ -189,7 +189,7 @@ def test_bulleted_query_skips_the_decomposition_model(monkeypatch):
     monkeypatch.setattr(ada, "_translate_to_technical_english", lambda q, allow_llm=True: calls.append(q) or english,
                         raising=False)
     d = ada._decompose_query(LIVE_QUERY)
-    assert calls == [LIVE_QUERY] and d["source"] == "bullets"
+    assert calls == [Q.flatten_bullets(LIVE_QUERY)] and d["source"] == "bullets"
     assert [s["technical_en"].split(". ")[-1] for s in d["sub_queries"]] == [
         "Is the score valid?", "Which penalty applies to the head action?", "Can the athlete continue in the tournament?"]
     # Ahorro medido: el prompt de descomposicion (M1) que ya no se envia.

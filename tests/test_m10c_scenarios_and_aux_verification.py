@@ -333,3 +333,64 @@ def test_ada_passes_the_auxiliary_context_to_the_integrity_gate():
     import inspect
     src = inspect.getsource(A.ArbitrationDecisionAssistant._analyze_situation_core)
     assert "support_passages=aux_items" in src.split("def _dig_eval")[1].split("completion_info")[0]
+
+
+# ------------------------------------------------------------- caso en vivo M10+M11: DIG-05/06/07 («apoyar vs. clavarse»)
+# Traza (usage_metrics): V4 inactivo (decidio el DIG clasico) y search_query_en truncado a la primera linea de la
+# consulta con vinetas («...into the tatami:»): sin las preguntas, DIG-05/07 no encontraban la consulta en ingles.
+GUIDE_TERM = "EXPLANATORY_GUIDE::P0050"
+GUIDE_TERM_TEXT = ("When the scores are equal at the end of golden score the referees decide by hantei with the "
+                   "flags raised at the same time.")
+GUIDE_TERM_QUOTE = "the referees decide by hantei with the flags raised at the same time"
+SUPPORT_TERM = [{"passage_id": GUIDE_TERM, "aux_ref": "AUX-1", "authority_level": 2, "doc_id": "EXPLANATORY_GUIDE",
+                 "text_original": GUIDE_TERM_TEXT}]
+
+
+def test_dig07_accepts_a_term_backed_by_a_literal_doctrine_quote():
+    gate = D.DecisionIntegrityGate(PASSAGES)
+    gate.distinctive = set(gate.distinctive) | {"hantei"}
+    ans = answer(f"Se anuncia osaekomi [{PA}] y, en empate, se decide por hantei [AUX-1].",
+                 doctrine=((GUIDE_TERM_QUOTE, "AUX-1"),))
+    with_aux = gate.evaluate(ans, QUERY, "", PASSAGES[:1], PASSAGES[1:], support_passages=SUPPORT_TERM)
+    without = gate.evaluate(ans, QUERY, "", PASSAGES[:1], PASSAGES[1:])
+    assert _check(with_aux, "DIG-07_TERMINOS_RESPALDADOS")["passed"]
+    assert "hantei" in _check(without, "DIG-07_TERMINOS_RESPALDADOS")["detail"]
+
+
+def test_dig07_ignores_a_term_from_a_doctrine_quote_that_is_not_literal():
+    gate = D.DecisionIntegrityGate(PASSAGES)
+    gate.distinctive = set(gate.distinctive) | {"hantei"}
+    ans = answer(f"Se anuncia osaekomi [{PA}] y se decide por hantei [AUX-1].",
+                 doctrine=(("the referees always decide by hantei in every single case", "AUX-1"),))
+    res = gate.evaluate(ans, QUERY, "", PASSAGES[:1], PASSAGES[1:], support_passages=SUPPORT_TERM)
+    assert not _check(res, "DIG-07_TERMINOS_RESPALDADOS")["passed"]
+
+
+LIVE_BULLETS = ("Tori proyecta a uke de espalda, pero cae apoyando primero la cabeza, diferenciar apoyar de clavarse"
+                "\n\n• ¿Vale la puntuación?\n• ¿Qué sanción corresponde por la acción de cabeza?\n"
+                "• ¿Puede seguir en el torneo?")
+
+
+def test_bulleted_query_is_translated_whole_not_only_its_first_line():
+    """La traduccion se queda con la primera linea de la salida: la consulta va en una sola linea, de modo que
+    search_query_en (que DIG-05 y DIG-07 usan como consulta) conserva las tres preguntas."""
+    ada = A.ArbitrationDecisionAssistant.__new__(A.ArbitrationDecisionAssistant)
+    ada._last_translation_usage = {}
+
+    def echo_translation(prompt):   # "traduce" devolviendo el texto recibido, linea a linea como un modelo real
+        return prompt.split("Query to translate: ", 1)[1].rsplit("\nEnglish translation:", 1)[0], {}
+    ada._call_llm = echo_translation
+    d = ada._bullet_decomposition(LIVE_BULLETS, 7)
+    for question in ("¿Vale la puntuación?", "¿Qué sanción corresponde", "¿Puede seguir en el torneo?"):
+        assert question in d["search_query_en"]
+    assert [s["technical_en"].split(". ")[-1] for s in d["sub_queries"]] == [
+        "¿Vale la puntuación?", "¿Qué sanción corresponde por la acción de cabeza?", "¿Puede seguir en el torneo?"]
+
+
+def test_dig05_is_not_relaxed_by_auxiliary_context():
+    """DIG-05 (pertinencia de las citas SOR) es invariante del proyecto (CLAUDE.md): el contexto auxiliar no lo
+    satisface. Una respuesta que solo cita la Guia sigue sin cita SOR pertinente."""
+    gate = D.DecisionIntegrityGate(PASSAGES)
+    ans = answer(f"Se decide en 5 segundos [AUX-1].", doctrine=((GUIDE_NUM_QUOTE, "AUX-1"),), quotes=(), citations=())
+    res = gate.evaluate(ans, QUERY, "", PASSAGES[:1], PASSAGES[1:], support_passages=SUPPORT_NUM)
+    assert not _check(res, "DIG-05_PERTINENCIA_MINIMA")["passed"]

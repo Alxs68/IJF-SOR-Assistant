@@ -628,7 +628,8 @@ class DecisionIntegrityGate:
         claims = " ".join(str(obj.get(k) or "") for k in self.claim_fields())
         quotes_join = " ".join(quote_texts)
         # M10: cifras respaldadas = citas SOR literales + citas literales de nivel 2-3 ('doctrine_quotes').
-        backed = numbers_in(quotes_join) | numbers_in(" ".join(self.doctrine_quote_texts(obj, delivered, support_passages)))
+        doctrine_join = " ".join(self.doctrine_quote_texts(obj, delivered, support_passages))
+        backed = numbers_in(quotes_join) | numbers_in(doctrine_join)
         nums_missing = sorted(self.claim_numbers(claims, query) - backed)
         scen_text = self.scenario_claims(obj) if FIX_ALL_VISIBLE_FIELDS else ""
         if scen_text:
@@ -638,7 +639,8 @@ class DecisionIntegrityGate:
             nums_missing = sorted(set(nums_missing) | (self.claim_numbers(limitations, query) - backed
                                                        - numbers_in(query + " " + (search_query_en or ""))))
         check("DIG-06_CIFRAS_RESPALDADAS", not nums_missing, f"cifras_sin_respaldo={nums_missing}")
-        q_terms = self.support_terms(quotes_join, query, search_query_en)
+        # M10/M11: los terminos de las citas literales de nivel 2-3 ('doctrine_quotes') tambien respaldan (DIG-07).
+        q_terms = self.support_terms(f"{quotes_join} {doctrine_join}", query, search_query_en)
         c_terms = {t for t in re.findall(r"[a-z][a-z\-]{3,}", strip_accents(norm(SOR_ID.sub(" ", claims + " " + limitations))))}
         terms_missing = sorted(t for t in c_terms & self.distinctive if t not in q_terms)
         check("DIG-07_TERMINOS_RESPALDADOS", not terms_missing, f"terminos_sin_respaldo={terms_missing[:12]}")
