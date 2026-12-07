@@ -1,5 +1,5 @@
 {
-  "catalog_documents": 31,
+  "catalog_documents": 34,
   "errors_by_code": {
     "LOCAL_FILE_NOT_IN_CATALOG": 1
   },
@@ -11,11 +11,14 @@
     "HISTORICO_NO_INGESTADO": 2,
     "INGESTADO_SIDECAR": 6,
     "RECHAZADO": 1,
-    "REGISTRADO_NO_INGESTADO": 21
+    "REGISTRADO_NO_INGESTADO": 24
   },
   "local_raw_files": [
+    "data/raw/complementary/IJF_Athlete_Eligibility_Regulation.pdf",
     "data/raw/complementary/IJF_Code_of_Ethics_2023_02_27.pdf",
     "data/raw/complementary/IJF_Disciplinary_Code_2023_05_04.pdf",
+    "data/raw/complementary/IJF_Explanatory_Guide_Judo_Referee.pdf",
+    "data/raw/complementary/IJF_Governance_Policies.pdf",
     "data/raw/complementary/IJF_LA28_Olympic_Qualification_FAQ_2026_06_12.pdf",
     "data/raw/complementary/IJF_LA28_Olympic_Qualification_System_2026_05_12.pdf"
   ],

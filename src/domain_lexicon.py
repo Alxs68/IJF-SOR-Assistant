@@ -9,6 +9,9 @@ valores distintos segun la etapa, y mezclarlos cambiaria la recuperacion y la si
 - ADA_SYNONYM_EXPANSIONS: expansion de la consulta en la sintesis determinista (ada_assistant).
 - ONTOLOGY_CANONICAL_LEMMAS_EN / ONTOLOGY_SPANISH_TRIGGERS: lemas y disparadores por dominio
   (normative_ontology; las claves son los valores de NormativeDomain).
+- JAPANESE_TERMS: glosario de terminos japoneses del judo (romaji) con sus equivalentes EN/ES. Solo etiqueta
+  chunks en la ingesta (scripts/build_parent_child_index.py); no expande consultas.
+- SANCTION_TERMS: vocabulario de sanciones por gravedad descendente. Solo etiqueta chunks en la ingesta.
 
 Solo datos: este modulo no importa nada del proyecto.
 """
@@ -820,4 +823,54 @@ ONTOLOGY_SPANISH_TRIGGERS = {
         "director": "referee director",
         "supervisor": "referee supervisor",
     },
+}
+
+
+# Glosario japones (romaji). "variants": grafias adicionales a las automaticas (con/sin guion y con espacio).
+# "en" y "es": equivalentes que se anaden como palabras clave cuando el termino aparece literalmente.
+# "en_triggers": equivalentes ingleses EXACTOS que tambien marcan el termino japones (vacio si no hay uno exacto).
+JAPANESE_TERMS = {
+    "ippon": {"variants": [], "en": ["ippon"], "es": ["ippon"], "en_triggers": []},
+    "waza-ari": {"variants": [], "en": ["waza-ari"], "es": ["waza-ari"], "en_triggers": []},
+    "waza-ari-awasete-ippon": {"variants": [], "en": ["two waza-ari"], "es": ["dos waza-ari"], "en_triggers": []},
+    "yuko": {"variants": [], "en": ["yuko"], "es": ["yuko"], "en_triggers": []},
+    "shido": {"variants": [], "en": ["shido"], "es": ["shido"], "en_triggers": []},
+    "hansoku-make": {"variants": [], "en": ["disqualification"], "es": ["descalificacion"], "en_triggers": []},
+    "hajime": {"variants": [], "en": ["start"], "es": ["comenzar"], "en_triggers": []},
+    "mate": {"variants": ["matte"], "en": ["stop"], "es": ["parar"], "en_triggers": []},
+    "sono-mama": {"variants": [], "en": ["freeze"], "es": ["no moverse"], "en_triggers": []},
+    "yoshi": {"variants": [], "en": ["continue"], "es": ["continuar"], "en_triggers": []},
+    "sore-made": {"variants": [], "en": ["end of contest"], "es": ["fin del combate"], "en_triggers": []},
+    "osaekomi": {"variants": ["osaekomi-waza"], "en": ["hold-down"], "es": ["inmovilizacion"],
+                 "en_triggers": ["hold-down", "hold down"]},
+    "toketa": {"variants": [], "en": ["hold broken"], "es": ["inmovilizacion rota"], "en_triggers": []},
+    "tachi-waza": {"variants": [], "en": ["standing techniques"], "es": ["trabajo de pie"], "en_triggers": []},
+    "ne-waza": {"variants": [], "en": ["ground techniques"], "es": ["trabajo en suelo"], "en_triggers": []},
+    "nage-waza": {"variants": [], "en": ["throwing techniques"], "es": ["tecnicas de proyeccion"], "en_triggers": []},
+    "katame-waza": {"variants": [], "en": ["grappling techniques"], "es": ["tecnicas de control"], "en_triggers": []},
+    "shime-waza": {"variants": [], "en": ["strangulation"], "es": ["estrangulacion"],
+                   "en_triggers": ["strangulation", "strangle", "choke"]},
+    "kansetsu-waza": {"variants": [], "en": ["armlock"], "es": ["luxacion"], "en_triggers": ["armlock", "arm lock"]},
+    "kumi-kata": {"variants": [], "en": ["gripping"], "es": ["agarre"], "en_triggers": []},
+    "kuzushi": {"variants": [], "en": ["off-balancing"], "es": ["desequilibrio"], "en_triggers": []},
+    "tori": {"variants": [], "en": ["attacker"], "es": ["atacante"], "en_triggers": []},
+    "uke": {"variants": [], "en": ["defender"], "es": ["defensor"], "en_triggers": []},
+    "judogi": {"variants": [], "en": ["judo uniform"], "es": ["judogi"], "en_triggers": []},
+    "tatami": {"variants": [], "en": ["mat"], "es": ["tatami"], "en_triggers": []},
+    "kiken-gachi": {"variants": [], "en": ["win by withdrawal"], "es": ["victoria por abandono"], "en_triggers": []},
+    "fusen-gachi": {"variants": [], "en": ["win by default"], "es": ["victoria por incomparecencia"],
+                    "en_triggers": []},
+    "kata": {"variants": [], "en": ["kata"], "es": ["kata"], "en_triggers": []},
+}
+
+# Sanciones por gravedad descendente: forma canonica -> grafias que la marcan.
+SANCTION_TERMS = {
+    "hansoku-make": ["hansoku-make", "hansokumake", "hansoku make"],
+    "expulsion": ["expulsion", "expelled", "exclusion"],
+    "disqualification": ["disqualification", "disqualified"],
+    "suspension": ["suspension", "suspended"],
+    "shido": ["shido", "shidos"],
+    "fine": ["fine", "fines", "fined"],
+    "reprimand": ["reprimand"],
+    "warning": ["warning", "warnings"],
 }

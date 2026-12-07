@@ -1,0 +1,24 @@
+{
+ "builder_version": "parent_child_builder/1.0.0",
+ "manifest": "config/corpus_manifest.json",
+ "documents": {
+  "SOR_2026_08_14": "9426b10d11c21a4cb9eb23150c2c4fc95bfcd463511e66ba451d2cff005ae620",
+  "EXPLANATORY_GUIDE": "b1a612a6c05981278ec967a0653e4f6d1aca76aca9fd6f95ecc3e5534567031c",
+  "ATHLETE_ELIGIBILITY": "d828ce2f0fefe994a73fdf3d86a20e441aa7be9d5215ef7cdf4aa4c461e05617",
+  "CODE_OF_ETHICS_2023_02_27": "1cf006c12b03aae5dd6f40281a437317cf9a467ea47455327c2129bad08cc0b4",
+  "DISCIPLINARY_CODE_2023_05_04": "20981725bbc6d9c4ff95d72da14ae5a512324a76996514e4f06933b63919fb48",
+  "GOVERNANCE_POLICIES": "b04f8d253ba569f502f4b96d9458fb2850318db624a2c86e83a550ff66eaa940",
+  "LA28_QUALIFICATION_FAQ_2026_06_12": "9499bc8c5a60baf9d081fd13a11cd84b464b494c757f4f99fddca1b260b7bbdc",
+  "LA28_QUALIFICATION_SYSTEM_2026_05_12": "23a1f1449b11cf293eb6d87da0c0f88dbe3593d481b6ddccee1db8134765509a"
+ },
+ "params": {
+  "CHILD_TARGET": 700,
+  "CHILD_MAX": 1600,
+  "PARA_MIN": 120,
+  "HEADING_SIZE_RATIO": 1.12,
+  "BOILERPLATE_RATIO": 0.2,
+  "DIAGRAM_MIN_AREA": 0.015
+ },
+ "relation_to_official": "Capa derivada: texto literal de los PDF oficiales segmentado; no es fuente normativa.",
+ "build_command": "python scripts/build_parent_child_index.py --build-dense"
+}

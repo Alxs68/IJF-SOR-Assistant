@@ -18,11 +18,14 @@
     "data/corpus_multisource/staging/KUN-QSY-001_staged.md": "9560deb8a96e00ab63a030139a35660a889b93f1fad3732b1c3d12377e0702e7",
     "data/derived/article_units_v1/units.jsonl": "9c54a9fd8194d9c0895ee457cce7460db5d9ec24d3b5169ac13efdccc945f5f1",
     "data/processed/rebuild_2026_08_corrected/passages_candidate.json": "7d4634288997404278e26a5885e5eeedfa707742072b9fa4178e3f56ccc1167b",
+    "data/raw/complementary/IJF_Athlete_Eligibility_Regulation.pdf": "d828ce2f0fefe994a73fdf3d86a20e441aa7be9d5215ef7cdf4aa4c461e05617",
     "data/raw/complementary/IJF_Code_of_Ethics_2023_02_27.pdf": "1cf006c12b03aae5dd6f40281a437317cf9a467ea47455327c2129bad08cc0b4",
     "data/raw/complementary/IJF_Disciplinary_Code_2023_05_04.pdf": "20981725bbc6d9c4ff95d72da14ae5a512324a76996514e4f06933b63919fb48",
+    "data/raw/complementary/IJF_Explanatory_Guide_Judo_Referee.pdf": "b1a612a6c05981278ec967a0653e4f6d1aca76aca9fd6f95ecc3e5534567031c",
+    "data/raw/complementary/IJF_Governance_Policies.pdf": "b04f8d253ba569f502f4b96d9458fb2850318db624a2c86e83a550ff66eaa940",
     "data/raw/complementary/IJF_LA28_Olympic_Qualification_FAQ_2026_06_12.pdf": "9499bc8c5a60baf9d081fd13a11cd84b464b494c757f4f99fddca1b260b7bbdc",
     "data/raw/complementary/IJF_LA28_Olympic_Qualification_System_2026_05_12.pdf": "23a1f1449b11cf293eb6d87da0c0f88dbe3593d481b6ddccee1db8134765509a",
-    "docs/registro_documental_multifuente_ijf.csv": "405ecf4b4486874685bc92f0e7d2e63665fbd736f17e70a46a6ce098baf95a10"
+    "docs/registro_documental_multifuente_ijf.csv": "47b10b97f0330336a66b1f7c9ad6e95be5d01838cd10d98c3361d51651825115"
   },
   "normative_status": "AUXILIAR_NO_NORMATIVA",
   "processor": "sor_shadow_unit_builder",

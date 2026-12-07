@@ -26,6 +26,11 @@ try:
 except ImportError:  # ejecucion como paquete src
     from src.graph_manager import KnowledgeGraph
 
+try:
+    from corpus_manifest import verify_at_startup as _verify_corpus_manifest
+except ImportError:  # ejecucion como paquete src
+    from src.corpus_manifest import verify_at_startup as _verify_corpus_manifest
+
 PASSAGES_FILENAME = "passages_candidate.json"
 GRAPH_FILENAME = "knowledge_graph_candidate.json"
 
@@ -49,6 +54,8 @@ class DataContext:
     _cache_lock = threading.Lock()
 
     def __init__(self, passages_path: str, graph_path: str):
+        # Huella SHA-256 de los PDF del manifiesto: una vez por proceso (CORPUS_MANIFEST_STRICT=1 la hace bloqueante).
+        _verify_corpus_manifest()
         self.passages_path = _normalize(passages_path)
         self.graph_path = _normalize(graph_path)
         # La firma se toma antes de leer: un cambio durante la lectura invalida la entrada en el siguiente get().

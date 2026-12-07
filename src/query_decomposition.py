@@ -25,7 +25,7 @@ Validacion (sin listas de temas ni diccionarios):
     identificador de pasaje SOR -> se descarta la subconsulta (si esta en search_query_en, la descomposicion entera);
     las magnitudes tecnicas (segundos, metros, grados, kilos...) SI se admiten aunque la consulta no las tenga;
   - implicit sin depends_on valido -> se descarta;
-  - tope ADA_DECOMP_MAX_SUBQUERIES (6 por defecto; 2..8): primero las explicitas.
+  - tope ADA_DECOMP_MAX_SUBQUERIES (7 por defecto; 2..8): primero las explicitas.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ import re
 import unicodedata
 from typing import Any, Dict, List, Optional
 
-DEFAULT_MAX_SUBQUERIES = 6
+DEFAULT_MAX_SUBQUERIES = 7
 _KINDS = ("explicit", "implicit")
 
 # Palabra de localizador normativo (es/en) seguida de su numero: "Article 18.2", "art. 5", "pág. 152", "p. 9",

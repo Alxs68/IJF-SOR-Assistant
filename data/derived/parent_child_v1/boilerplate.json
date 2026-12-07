@@ -1,0 +1,149 @@
+{
+ "SOR_2026_08_14": {
+  "repeated_line_patterns": [
+   [
+    "Sport and Organisation Rules of the International Judo Federation",
+    258
+   ],
+   [
+    "page - ###",
+    190
+   ],
+   [
+    "page - ##",
+    83
+   ],
+   [
+    "page - #",
+    8
+   ],
+   [
+    "##",
+    3
+   ]
+  ],
+  "threshold_pages": 60
+ },
+ "EXPLANATORY_GUIDE": {
+  "repeated_line_patterns": [
+   [
+    "NEW",
+    139
+   ],
+   [
+    "####",
+    139
+   ],
+   [
+    "IJF RULES EXPLANATION (updated ## March ####)",
+    85
+   ],
+   [
+    "##",
+    77
+   ],
+   [
+    "SLIDE",
+    30
+   ],
+   [
+    "INFO",
+    23
+   ],
+   [
+    "#",
+    8
+   ]
+  ],
+  "threshold_pages": 18
+ },
+ "ATHLETE_ELIGIBILITY": {
+  "repeated_line_patterns": [
+   [
+    "#",
+    16
+   ],
+   [
+    "##",
+    6
+   ]
+  ],
+  "threshold_pages": 3
+ },
+ "CODE_OF_ETHICS_2023_02_27": {
+  "repeated_line_patterns": [
+   [
+    "International Judo Federation",
+    4
+   ],
+   [
+    "Version ##/##/#### # Reference text in French",
+    4
+   ],
+   [
+    "No changes of the content since the version dated ##/##/####.",
+    4
+   ]
+  ],
+  "threshold_pages": 3
+ },
+ "DISCIPLINARY_CODE_2023_05_04": {
+  "repeated_line_patterns": [
+   [
+    "##",
+    18
+   ],
+   [
+    "#",
+    9
+   ]
+  ],
+  "threshold_pages": 6
+ },
+ "GOVERNANCE_POLICIES": {
+  "repeated_line_patterns": [
+   [
+    "##",
+    24
+   ],
+   [
+    "#",
+    16
+   ]
+  ],
+  "threshold_pages": 5
+ },
+ "LA28_QUALIFICATION_FAQ_2026_06_12": {
+  "repeated_line_patterns": [],
+  "threshold_pages": 3
+ },
+ "LA28_QUALIFICATION_SYSTEM_2026_05_12": {
+  "repeated_line_patterns": [
+   [
+    "#",
+    21
+   ],
+   [
+    "Page",
+    7
+   ],
+   [
+    "of",
+    7
+   ],
+   [
+    "Version as of #",
+    7
+   ],
+   [
+    "# May",
+    7
+   ],
+   [
+    "###",
+    7
+   ]
+  ],
+  "threshold_pages": 3
+ }
+}

@@ -220,3 +220,60 @@
   - K3 deja restos de puntuación (`,,.`) tras reparar citas.
 - **Estado:** listo para el merge, a falta de la validación normativa del Product Owner, su aprobación expresa y la revisión del diff por QA.
 - **`.env.example`:** añadir a mano `GEMINI_THINKING_BUDGET` y `ADA_VERIFIER_TIMEOUT_SECS` (archivo protegido para Claude).
+
+## 2026-12-07: M9a, manifiesto multifuente e ingesta Padre-Hijo (rama `refactor/m9a-manifiesto-padre-hijo`, sin llamadas reales)
+
+- **Manifiesto:** `config/corpus_manifest.json` con 8 PDF y su SHA-256 real:
+  - nivel 1: `SOR_2026_08_14` (coincide con `corpus_config`);
+  - nivel 2: `EXPLANATORY_GUIDE`;
+  - nivel 3: los 6 complementarios.
+  Cada documento trae `aliases` (para referencias entre documentos), `badge` (para M9d) y `segmentation` (`headings` o `page`).
+- **`src/corpus_manifest.py` (nuevo):** valida la estructura y recalcula el SHA-256 por bloques. `verify_at_startup()` corre una vez por proceso desde `DataContext`. Por defecto informa; con `CORPUS_MANIFEST_STRICT=1` bloquea; con `CORPUS_MANIFEST_VERIFY=0` se desactiva.
+- **`src/domain_lexicon.py`:** `JAPANESE_TERMS` (glosario romaji → EN/ES) y `SANCTION_TERMS`. Solo etiquetan chunks en la ingesta; no expanden consultas.
+- **`scripts/build_parent_child_index.py`:**
+  - encabezados por estilo tipográfico (tamaño y negrita) y numeración;
+  - cabeceras y pies se quitan por repetición de posición;
+  - las tablas son atómicas;
+  - la guía se trocea por diapositiva, así texto, rótulos y gráfico quedan en el mismo padre, y las páginas solo gráficas se unen al caso anterior;
+  - `has_diagram`, `diagram_count` y `diagram_pages` en cada chunk;
+  - `cross_references` por regex, resueltas contra etiquetas (RESUELTA, PREFIJO, CONTENEDOR o INFERIDA_PRIMARIA);
+  - `search_keywords` ES/EN/JP;
+  - índices `indices.json`, `bm25_index.json` y `children.faiss` (all-MiniLM-L6-v2 local).
+- **`scripts/audit_chunks.py`:** relee los PDF. Resultado en `data/derived/parent_child_v1/audit_report.json`: 0 errores, 0 avisos; 100 % de páginas útiles y 100 % de líneas de contenido; 0 huérfanos y 0 truncados; 174 de 174 páginas ilustradas indexadas.
+- **Tests:** `test_corpus_manifest.py` y `test_parent_child_index.py`. `tests/conftest.py` añade la marca `live` y la opción `--run-live`; sin ella la suite es offline.
+- **Sin cambios en el flujo de respuesta.** El RRE todavía no consume esta capa (M9b).
+- **Validación normativa del Product Owner para N1 (para M9c):**
+  - waza-ari-awasete-ippon sigue vigente en el SOR 2026 (2 waza-ari = ippon);
+  - waza-ari: caída sobre el costado o con la espalda parcial (≥ 90°);
+  - yuko: caída sobre glúteo, cadera o costado bajo (< 90°, por ejemplo glúteo y codo).
+
+## 2026-12-07: M9b, canal Padre-Hijo en el RRE (rama `refactor/m9b-recuperacion-padre-hijo`, sin llamadas reales)
+
+- **`src/parent_child_retriever.py` (nuevo):**
+  - `ParentChildIndex` (datos cacheados por proceso, unos 50 MB) y `ParentChildChannel` (proyección padre SOR → pasajes del corpus por página y encabezado);
+  - BM25 y denso por producto interno sobre `children_dense.npy`, la misma matriz que `children.faiss` (producción no tiene faiss);
+  - RRF de hijos → padre → remisiones.
+- **`src/rre_engine.py`:**
+  - canal sumado a la fusión con peso `PC_CHANNEL_WEIGHT=0.15` (`RRE_PARENT_CHILD_WEIGHT` lo ajusta; a 0.2 o más se rompen 3 tests de multievento);
+  - `retrieve()` devuelve `parent_child` (padres con texto completo, `cross_reference_expansion`, `auxiliary` de nivel 2-3) y `parent_chunk_ids` en cada evidencia;
+  - en multievento equilibrado, las plazas sobrantes 1b reciben los pasajes remitidos;
+  - con 5+ subconsultas: 2 saltos de remisión y hasta 5 contextos de la guía.
+- **`src/query_decomposition.py`:** `DEFAULT_MAX_SUBQUERIES` = 7.
+- **`scripts/build_parent_child_index.py`:** usa el tokenizador de `src/parent_child_retriever.py` y guarda también `children_dense.npy`.
+- **Medidas:** R@5 DEV 0.758 → 0.790 (B2-MUL-004 gana en las dos filas). Los `xfail` de M6 siguen abiertos.
+- **Pendiente para M9c:** que ADA use `parent_child.parents` (texto completo) y `parent_child.auxiliary` (nivel 2-3) en el prompt, con la jerarquía de autoridad.
+
+## 2026-12-07: M9c, razonamiento arbitral multifuente (rama `refactor/m9c-razonamiento-arbitral`, sin llamadas reales)
+
+- **`src/ada_assistant.py`:**
+  - `auxiliary_context()` toma de `parent_child.auxiliary` los padres de nivel 2 (Guía Explicativa) y 3 (complementarios), nivel 2 primero, hasta 5 y 1.200 caracteres cada uno; van en un bloque propio del prompt, etiquetado por autoridad;
+  - el contrato añade `doctrine_quotes` solo si hay bloque auxiliar; V4 recibe esos pasajes (`support_passages`);
+  - directrices por tema (`query_topics`, términos de `domain_lexicon`): 15 jerarquía (si hay bloque auxiliar), 16 ventaja unilateral / secuencia viciada (puntuación + sanción), 17 integridad del sistema de puntuación (puntuación);
+  - el resultado añade `auxiliary_context` (sin texto; `quoted` si V4 validó una cita literal).
+- **`src/answer_verification.py`:**
+  - `support_passages`: citas literales de nivel 2-3 validadas como las del SOR, pasadas al verificador con cabecera de autoridad; su texto deja de contar como huella SHADOW en DIG-08. Sin cita SOR pertinente sigue la abstención;
+  - `tidy_punctuation()` al final de la verificación: `,,.` → `.`, «regido por y.» → «regido.».
+- **Decisiones:**
+  - la validación N1 va en forma estructural (regla 17): AUD-01 (`test_audit_critical_cases`) prohíbe conclusiones por consulta en la política del prompt, y el Art. 15 literal define como yuko «Side landing (90 degrees) or more to the front landing», que choca con «yuko < 90°». Queda para el PO;
+  - el divisor heurístico multievento sin M1 sigue en 5 subconsultas (con 7 se pierde el Art. 8 en el test dorado de la narración «run-on»); M1 usa 7.
+- **Tests:** `tests/test_m9c_arbitral_reasoning.py` (29, offline).

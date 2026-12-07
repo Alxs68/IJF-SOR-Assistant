@@ -20,6 +20,13 @@ Capa 3 (completado): las oraciones con excepcion de la misma unidad derivada que
 Respuestas negativas: una respuesta EVIDENCIA_INSUFICIENTE se emite si solo declara lo que los pasajes no contienen
   (sin cifras) y el verificador la considera respaldada.
 Controles duros que se conservan del DIG: respuesta JSON y ausencia de influencia SHADOW (DIG-04, DIG-08).
+Respaldo de nivel 2-3 (M9c, support_passages): los padres de la Guia Explicativa (nivel 2) y de los reglamentos
+  complementarios (nivel 3) del manifiesto entregados al modelo son documentos oficiales, no SHADOW. Sus citas
+  literales ('doctrine_quotes') se validan como las del SOR y respaldan frases ante el verificador; sus palabras y
+  cifras no cuentan como huella SHADOW (DIG-08). El SOR sigue siendo obligatorio: sin cita SOR pertinente no hay
+  respuesta ('sin_cita_pertinente').
+Puntuacion residual (M9c): al final se normalizan los signos que dejan las reparaciones de citas (",,." -> ".",
+  "regido por y." -> "regido.").
 Subconsultas (M3, sub_queries con 2+ ids): cada 'sub_answers[i].answer' pasa por las MISMAS capas (1b, 1c, 2) contra
   la union deduplicada de pasajes entregados. Una subconsulta sin frases respaldadas o sin cita pertinente queda
   SIN_RESPALDO y las demas se responden: la falta de respaldo de una parte nunca abstiene toda la consulta. Se
@@ -73,6 +80,88 @@ _NEGATION = re.compile(r"\b(?:no|nunca|jam[aá]s|ni|prohibid[oa]s?|not|never|can
 _ABSOLUTE_YES = re.compile(r"(?:^|[\s¿¡(«\"])(?:sí|siempre|est[aá]\s+permitid[oa]|se\s+permite|es\s+v[aá]lid[oa]|"
                            r"yes|always|is\s+(?:allowed|permitted|valid))\b", re.IGNORECASE)
 MAX_EXCEPTIONS = 6
+# M9c: niveles de autoridad del manifiesto aceptados como respaldo literal no decisorio (SOR = nivel 1).
+SUPPORT_AUTHORITY_LEVELS = (2, 3)
+# M9c: puntuacion residual tras retirar identificadores (",,." / ", ;." / "por y.").
+_PUNCT_RUN = re.compile(r"\s*[,;:](?:\s*[,;:])*\s*(?=[.!?](?:\s|$|\)|\]))")
+_PUNCT_DUP = re.compile(r"([,;])(?:\s*[,;])+")
+_SPACE_BEFORE = re.compile(r"[ \t]+([,;:!?]|\.(?!\.))")
+_DANGLING_LINK = re.compile(
+    r"\s+(?:(?:por|de|del|en|seg[uú]n|con|conforme\s+a|under|by|per|of|pursuant\s+to)\s+)?(?:y|e|o|u|and|or)"
+    r"(?=\s*[.;!?](?:\s|$))|\s+(?:por|de|del|en|seg[uú]n|con|conforme\s+a|under|by|per|of|pursuant\s+to)"
+    r"(?=\s*[.;!?](?:\s|$))", re.IGNORECASE)
+
+
+def tidy_punctuation(text):
+    """Normaliza los signos sueltos que deja retirar un identificador: ",,." -> ".", "[A], ;." -> "[A].",
+    ",," -> ",", espacio antes de signo, y conjuncion o preposicion colgando ante el punto ("regido por y." ->
+    "regido."). No toca puntos suspensivos, cifras ni URL."""
+    s = str(text or "")
+    if not s.strip():
+        return s
+    out = _PUNCT_RUN.sub("", s)
+    out = _PUNCT_DUP.sub(r"\1", out)
+    out = _DANGLING_LINK.sub("", out)
+    out = _SPACE_BEFORE.sub(r"\1", out)
+    return re.sub(r"[ \t]{2,}", " ", out).strip()
+
+
+def _tidy_fields(obj, fields, rec):
+    """M9c: aplica tidy_punctuation a los campos visibles y registra cuales cambiaron."""
+    for field in fields:
+        val = obj.get(field)
+        if isinstance(val, str) and val.strip():
+            clean = tidy_punctuation(val)
+            if clean != val.strip():
+                obj[field] = clean
+                rec.setdefault("punctuation_tidied", []).append(field)
+
+
+def support_map(support_passages):
+    """Pasajes de nivel 2-3 aceptados como respaldo: {passage_id: pasaje} (passage_id o chunk_id, text_original)."""
+    out = {}
+    for p in support_passages or ():
+        if not isinstance(p, dict):
+            continue
+        pid = p.get("passage_id") or p.get("chunk_id")
+        try:
+            level = int(p.get("authority_level") or 0)
+        except (TypeError, ValueError):
+            continue
+        text = p.get("text_original") or p.get("text") or ""
+        if pid and text.strip() and level in SUPPORT_AUTHORITY_LEVELS and not D.SOR_ID.fullmatch(str(pid)):
+            out[pid] = dict(p, passage_id=pid, text_original=text)
+    return out
+
+
+def _support_quotes(obj, support, gate, rec):
+    """Citas literales de pasajes de nivel 2-3 ('doctrine_quotes', o mal colocadas en 'evidence_quotes'): las
+    validas se conservan (ampliadas como las del SOR); las demas se retiran y se registran."""
+    raw = [q for q in obj.get("doctrine_quotes") or [] if isinstance(q, dict)]
+    raw += [q for q in obj.get("evidence_quotes") or [] if isinstance(q, dict) and q.get("passage_id") in support]
+    if isinstance(obj.get("evidence_quotes"), list):
+        obj["evidence_quotes"] = [q for q in obj["evidence_quotes"]
+                                  if not (isinstance(q, dict) and q.get("passage_id") in support)]
+    kept, seen = [], set()
+    for q in raw:
+        pid = q.get("passage_id") or q.get("chunk_id")
+        passage = support.get(pid)
+        if passage is None:
+            rec.setdefault("doctrine_quotes_removed", []).append({"passage_id": pid, "reason": "no_entregado"})
+            continue
+        text, _exp = expand_short_quote(str(q.get("quote") or ""), passage, gate)
+        key = (pid, D.norm(text))
+        if key in seen:
+            continue
+        if not _quote_valid(text, passage, gate):
+            rec.setdefault("doctrine_quotes_removed", []).append({"passage_id": pid, "reason": "no_literal"})
+            continue
+        seen.add(key)
+        kept.append({"passage_id": pid, "quote": text, "supports": q.get("supports") or "",
+                     "authority_level": passage.get("authority_level"), "doc_id": passage.get("doc_id")})
+    obj["doctrine_quotes"] = kept
+    rec["doctrine_quotes"] = kept
+    return kept
 DEFAULT_VERIFIER_MODEL = "gemini-flash-latest"
 # Nombre del documento con su edicion ("SOR 2026", "Sport and Organisation Rules 2026"): es una referencia, no una
 # cifra afirmada (igual que los identificadores de cita).
@@ -96,7 +185,7 @@ _WORD_NUMBERS = {"dos": "2", "tres": "3", "cuatro": "4", "cinco": "5", "seis": "
 PROMPT = """You are a strict verifier for a judo rules assistant (IJF Sport and Organisation Rules, SOR 2026).
 You receive a user QUESTION, the full text of the SOR PASSAGES cited by an answer, numbered literal QUOTES taken from them, numbered candidate EXCEPTIONS (sentences near the quotes) and the numbered SENTENCES of the ANSWER (the answer may be in Spanish, Portuguese or English; the SOR is in English).
 
-Judge ONLY with the passages. Do not use outside knowledge. Article or page numbers mentioned in the answer are references, not facts: ignore them.
+Judge ONLY with the passages. Do not use outside knowledge.{support_note} Article or page numbers mentioned in the answer are references, not facts: ignore them.
 1. For each quote: "pertinent" = true if the quote states a rule that helps answer the QUESTION (same subject matter as what is asked), false otherwise.
 2. For each sentence: "supported" = true if every fact in it (numbers, durations, sanctions, conditions, who/what/when) is stated or directly implied by the PASSAGES; false if any element is missing from, or contradicts, the passages (pay special attention to inverted conditions, wrong numbers, wrong scope such as a rule for one category or event generalised to all). A sentence saying that the passages do not contain some information counts as supported. List the unsupported elements.
 3. For each exception: "relevant" = true only if it limits or changes the answer to THIS question.
@@ -434,18 +523,37 @@ def _finalize_sub_answers(obj, subs, sub_ids, pertinent_pids, removed, lang, sum
     return coverage
 
 
+SUPPORT_NOTE = (" Passages whose header says OFFICIAL IJF GUIDE (authority level 2) or COMPLEMENTARY IJF REGULATION"
+                " (authority level 3) are official IJF documents: they also count as support for a sentence, but they"
+                " never override an SOR passage.")
+
+
+def _passage_header(pid, p):
+    level = p.get("authority_level")
+    if level == 2:
+        return f"<<{pid}>> OFFICIAL IJF GUIDE (authority level 2)"
+    if level == 3:
+        return f"<<{pid}>> COMPLEMENTARY IJF REGULATION (authority level 3)"
+    return f"<<{pid}>>"
+
+
 def build_prompt(question, passages, quotes, exceptions, sentences):
+    support = any(p.get("authority_level") in SUPPORT_AUTHORITY_LEVELS for p in passages.values())
     return PROMPT.format(
         question=question,
-        passages="\n\n".join(f"<<{pid}>>\n{_ptext(p)}" for pid, p in passages.items()),
+        support_note=SUPPORT_NOTE if support else "",
+        passages="\n\n".join(f"{_passage_header(pid, p)}\n{_ptext(p)}" for pid, p in passages.items()),
         quotes="\n".join(f"[{i + 1}] {q['quote']}" for i, q in enumerate(quotes)) or "(none)",
         exceptions="\n".join(f"[{i + 1}] {e['sentence']}" for i, e in enumerate(exceptions)) or "(none)",
         sentences="\n".join(f"[{i + 1}] {s['text']}" for i, s in enumerate(sentences)) or "(none)")
 
 
 def verify(answer, query, search_query_en, evidence, related, gate, llm_call=None,
-           supplementary_texts=(), instruction_text="", sub_queries=None):
+           supplementary_texts=(), instruction_text="", sub_queries=None, support_passages=()):
     """Verifica y corrige 'answer' (JSON del contrato). Devuelve (respuesta_json, registro).
+
+    support_passages (M9c): pasajes de nivel 2-3 entregados al modelo ({passage_id|chunk_id, authority_level,
+    text_original}); respaldo literal no decisorio (ver el docstring del modulo).
 
     sub_queries (M3): subconsultas de la descomposicion ([{'id', 'question_es', ...}]); con 2 o mas, cada
     'sub_answers' se verifica por separado (ver el docstring del modulo).
@@ -476,6 +584,9 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
             obj[SUB_PREFIX + sid] = subs[sid]["answer"]
         fields = FIELDS + tuple(SUB_PREFIX + sid for sid in sub_ids)
     delivered = {p.get("passage_id"): p for p in [*evidence, *related] if p.get("passage_id")}
+    support = support_map(support_passages)
+    support_quotes = _support_quotes(obj, support, gate, rec) if support or obj.get("doctrine_quotes") else []
+    gate_related = [*related, *support.values()]   # DIG-08: el texto oficial de nivel 2-3 no es huella SHADOW
     negative = str(obj.get("answerability", "")).strip().upper() == "EVIDENCIA_INSUFICIENTE"
     rec["negative"] = negative
 
@@ -495,7 +606,8 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
     with_quote = {q["passage_id"] for q in quotes}
     _remove_citations(obj, cited - with_quote, rec["removed"], "pasaje citado sin cita literal valida", fields=fields)
     # ---- Capa 1c: cifras afirmadas sin respaldo en los pasajes citados ------------------------------------------
-    support_text = " ".join(_ptext(delivered[pid]) for pid in with_quote)
+    support_text = " ".join([_ptext(delivered[pid]) for pid in with_quote]
+                            + [_ptext(support[pid]) for pid in dict.fromkeys(q["passage_id"] for q in support_quotes)])
     ok_nums = D.numbers_in(support_text) | D.numbers_in(f"{query} {search_query_en or ''}") | query_word_numbers(query)
     summary_units_before = len(_units(obj.get("summary")))
     for field in fields:
@@ -519,6 +631,7 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
     sentences = [{"field": f, "text": u} for f in fields for u in _units(obj.get(f))]
     exceptions = _exception_candidates(quotes, delivered, gate) if quotes else []
     passages = {pid: delivered[pid] for pid in dict.fromkeys(q["passage_id"] for q in quotes)}
+    passages.update({pid: support[pid] for pid in dict.fromkeys(q["passage_id"] for q in support_quotes)})
     verdict = None
     if llm_call is not None and sentences:
         prompt = build_prompt(query, passages, quotes, exceptions, sentences)
@@ -569,6 +682,7 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
         answers_question = bool(quotes) or negative
 
     _strip_pruned_fields(obj, fields, rec)
+    _tidy_fields(obj, fields, rec)
     remaining_ids = set(D.SOR_ID.findall(json.dumps({k: obj.get(k) for k in fields}, ensure_ascii=False)))
     supported_subs = []
     if sub_mode:
@@ -608,7 +722,7 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
         # la consulta los controles duros (DIG-04/DIG-08), igual que en el resto de modos.
         if not answers_question:
             rec["answers_question"] = False
-        hard = gate.evaluate(fixed, query, search_query_en, evidence, related,
+        hard = gate.evaluate(fixed, query, search_query_en, evidence, gate_related,
                              supplementary_texts=supplementary_texts, instruction_text=instruction_text)
         rec["hard_checks"] = {c["code"]: c["passed"] for c in hard["checks"] if c["code"] in HARD_CHECKS}
         rec["reasons"] += [c for c, ok in rec["hard_checks"].items() if not ok]
@@ -630,7 +744,7 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
             rec["reasons"].append("respuesta_negativa_con_cifras")
         if verdict is None:
             rec["reasons"].append("respuesta_negativa_sin_verificador")
-    hard = gate.evaluate(fixed, query, search_query_en, evidence, related,
+    hard = gate.evaluate(fixed, query, search_query_en, evidence, gate_related,
                          supplementary_texts=supplementary_texts, instruction_text=instruction_text)
     rec["hard_checks"] = {c["code"]: c["passed"] for c in hard["checks"] if c["code"] in HARD_CHECKS}
     rec["reasons"] += [c for c, ok in rec["hard_checks"].items() if not ok]
