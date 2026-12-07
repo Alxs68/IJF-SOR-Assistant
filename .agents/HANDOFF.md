@@ -220,3 +220,30 @@
   - K3 deja restos de puntuación (`,,.`) tras reparar citas.
 - **Estado:** listo para el merge, a falta de la validación normativa del Product Owner, su aprobación expresa y la revisión del diff por QA.
 - **`.env.example`:** añadir a mano `GEMINI_THINKING_BUDGET` y `ADA_VERIFIER_TIMEOUT_SECS` (archivo protegido para Claude).
+
+## 2026-12-07: M9a, manifiesto multifuente e ingesta Padre-Hijo (rama `refactor/m9a-manifiesto-padre-hijo`, sin llamadas reales)
+
+- **Manifiesto:** `config/corpus_manifest.json` con 8 PDF y su SHA-256 real:
+  - nivel 1: `SOR_2026_08_14` (coincide con `corpus_config`);
+  - nivel 2: `EXPLANATORY_GUIDE`;
+  - nivel 3: los 6 complementarios.
+  Cada documento trae `aliases` (para referencias entre documentos), `badge` (para M9d) y `segmentation` (`headings` o `page`).
+- **`src/corpus_manifest.py` (nuevo):** valida la estructura y recalcula el SHA-256 por bloques. `verify_at_startup()` corre una vez por proceso desde `DataContext`. Por defecto informa; con `CORPUS_MANIFEST_STRICT=1` bloquea; con `CORPUS_MANIFEST_VERIFY=0` se desactiva.
+- **`src/domain_lexicon.py`:** `JAPANESE_TERMS` (glosario romaji → EN/ES) y `SANCTION_TERMS`. Solo etiquetan chunks en la ingesta; no expanden consultas.
+- **`scripts/build_parent_child_index.py`:**
+  - encabezados por estilo tipográfico (tamaño y negrita) y numeración;
+  - cabeceras y pies se quitan por repetición de posición;
+  - las tablas son atómicas;
+  - la guía se trocea por diapositiva, así texto, rótulos y gráfico quedan en el mismo padre, y las páginas solo gráficas se unen al caso anterior;
+  - `has_diagram`, `diagram_count` y `diagram_pages` en cada chunk;
+  - `cross_references` por regex, resueltas contra etiquetas (RESUELTA, PREFIJO, CONTENEDOR o INFERIDA_PRIMARIA);
+  - `search_keywords` ES/EN/JP;
+  - índices `indices.json`, `bm25_index.json` y `children.faiss` (all-MiniLM-L6-v2 local).
+- **`scripts/audit_chunks.py`:** relee los PDF. Resultado en `data/derived/parent_child_v1/audit_report.json`: 0 errores, 0 avisos; 100 % de páginas útiles y 100 % de líneas de contenido; 0 huérfanos y 0 truncados; 174 de 174 páginas ilustradas indexadas.
+- **Tests:** `test_corpus_manifest.py` y `test_parent_child_index.py`. `tests/conftest.py` añade la marca `live` y la opción `--run-live`; sin ella la suite es offline.
+- **Sin cambios en el flujo de respuesta.** El RRE todavía no consume esta capa (M9b).
+- **Validación normativa del Product Owner para N1 (para M9c):**
+  - waza-ari-awasete-ippon sigue vigente en el SOR 2026 (2 waza-ari = ippon);
+  - waza-ari: caída sobre el costado o con la espalda parcial (≥ 90°);
+  - yuko: caída sobre glúteo, cadera o costado bajo (< 90°, por ejemplo glúteo y codo).
+

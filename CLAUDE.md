@@ -21,7 +21,8 @@ Para evitar conflictos de estilo, código duplicado y parches superpuestos, cada
 ## 3. Arquitectura Oficial en 4 Capas (Única Fuente de Verdad)
 Todo el código activo debe pertenecer exclusivamente a una de estas 4 capas. Los componentes marcados `[OBJETIVO DE REFACTORIZACIÓN]` todavía no existen. Salvo indicación, los módulos están en `src/`:
 1. **Datos y Corpus (`config/`, `data/`):** Una única edición oficial del SOR y un único cargador compartido en memoria (`DataContext`, en `src/data_context.py`). Prohibido cargar `passages_candidate.json` o el grafo múltiples veces.
-   - Módulos activos: `data_context.py`, `corpus_config.py`, `document_governance.py`, `document_validator.py`, `reference_manager.py`.
+   - Módulos activos: `data_context.py`, `corpus_config.py`, `corpus_manifest.py` (manifiesto multifuente `config/corpus_manifest.json`, SHA-256 verificado al iniciar), `document_governance.py`, `document_validator.py`, `reference_manager.py`.
+   - Capa derivada Padre-Hijo (M9a): `data/derived/parent_child_v1/`, generada con `scripts/build_parent_child_index.py` y auditada con `scripts/audit_chunks.py`. Todavía no la consume el RRE (M9b).
 2. **Recuperación Híbrida:** Búsqueda híbrida (léxica + vectorial + grafo).
    - Módulos activos: `query_decomposition.py` (descomposición previa en subconsultas), `rre_engine.py`, `graph_manager.py`, `domain_lexicon.py`, `normative_ontology.py`, `multisource_retriever.py`, `normative_semantic_ranker.py`, `scope_preference.py`, `passage_stitcher.py`, `evidence_reassembly.py`, `ood_detector.py`, `negative_domain_anchor_scoring.py`, `referee_command_disambiguator.py`.
    - Heredado, pendiente de retirada: `vector_store.py` (lo importa `rag_engine.py`).

@@ -401,5 +401,44 @@
     "tier": "TIER_2",
     "title": "Markdown Mirror Sistema Clasificacion LA28",
     "validity": "VIGENTE"
+  },
+  {
+    "approval": "APROBADO_CONDICIONADO",
+    "authority": "TIER_2_OFFICIAL_AMENDMENT",
+    "chunks": 0,
+    "document_id": "DOC-AEL-2026",
+    "hash": "d828ce2f0fefe994a73fdf3d86a20e441aa7be9d5215ef7cdf4aa4c461e05617",
+    "inventory_status": "REGISTRADO_NO_INGESTADO",
+    "local_raw_file": "data/raw/complementary/IJF_Athlete_Eligibility_Regulation.pdf",
+    "normative_relation": "COMPLEMENTO_OPERATIVO",
+    "tier": "TIER_2",
+    "title": "Athlete Eligibility Regulations for IJF Competitions (v1.2 18 November 2026)",
+    "validity": "VIGENTE"
+  },
+  {
+    "approval": "APROBADO_CONDICIONADO",
+    "authority": "INTERPRETACION_ARBITRAL_OFICIAL",
+    "chunks": 0,
+    "document_id": "DOC-EXG-2023",
+    "hash": "b1a612a6c05981278ec967a0653e4f6d1aca76aca9fd6f95ecc3e5534567031c",
+    "inventory_status": "REGISTRADO_NO_INGESTADO",
+    "local_raw_file": "data/raw/complementary/IJF_Explanatory_Guide_Judo_Referee.pdf",
+    "normative_relation": "COMPLEMENTO_OPERATIVO",
+    "tier": "TIER_3",
+    "title": "IJF Rules Explanation - Explanatory Guide for Judo Referees (updated 25 March 2023)",
+    "validity": "VIGENTE"
+  },
+  {
+    "approval": "APROBADO_CONDICIONADO",
+    "authority": "TIER_2_OFFICIAL_AMENDMENT",
+    "chunks": 0,
+    "document_id": "DOC-GOV-2024",
+    "hash": "b04f8d253ba569f502f4b96d9458fb2850318db624a2c86e83a550ff66eaa940",
+    "inventory_status": "REGISTRADO_NO_INGESTADO",
+    "local_raw_file": "data/raw/complementary/IJF_Governance_Policies.pdf",
+    "normative_relation": "COMPLEMENTO_OPERATIVO",
+    "tier": "TIER_2",
+    "title": "IJF Governance Policies (v1.0 16 January 2024)",
+    "validity": "VIGENTE"
   }
 ]
