@@ -24,6 +24,17 @@ import urllib.parse
 
 from response_structurer import clean_presentation_text, sanitize_presentation_html
 
+PRIMARY_DOC_ID = "SOR_2026_08_14"
+_AUX_SHORT_NAMES = {
+    "EXPLANATORY_GUIDE": {"es": "Guía Arbitral IJF", "en": "IJF Referee Guide"},
+    "ATHLETE_ELIGIBILITY": {"es": "Elegibilidad IJF", "en": "IJF Athlete Eligibility"},
+    "CODE_OF_ETHICS_2023_02_27": {"es": "Código de Ética IJF", "en": "IJF Code of Ethics"},
+    "DISCIPLINARY_CODE_2023_05_04": {"es": "Código Disciplinario IJF", "en": "IJF Disciplinary Code"},
+    "GOVERNANCE_POLICIES": {"es": "Gobernanza IJF", "en": "IJF Governance Policies"},
+    "LA28_QUALIFICATION_FAQ_2026_06_12": {"es": "FAQ LA28 IJF", "en": "IJF LA28 FAQ"},
+    "LA28_QUALIFICATION_SYSTEM_2026_05_12": {"es": "Sistema Clasif. LA28", "en": "IJF LA28 Qualification"},
+}
+
 SOR_PDF_URL = ("https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/"
                "IJF_Sport_and_Organisation_Rul-1787430903.pdf")
 SOR_DOC_LABEL = "IJF SOR 2026-08"
@@ -371,8 +382,199 @@ def build_citation_pills(citations, lang="es"):
         quote = str(c.get("exact_quote") or "").strip()
         snippet = str(c.get("text_snippet") or quote).strip()
         help_txt = f"{L['doc']}: {SOR_DOC_LABEL}" + (f" — {snippet[:220]}" if snippet else "")
-        out.append({"passage_id": pid, "label": label, "page": page, "text": text, "help": help_txt,
-                    "quote": quote, "doc": SOR_DOC_LABEL, "url": sor_page_url(page, c.get("source_url"))})
+        out.append({"passage_id": pid, "doc_id": PRIMARY_DOC_ID, "label": label, "page": page, "text": text,
+                    "help": help_txt, "quote": quote, "doc": SOR_DOC_LABEL,
+                    "url": sor_page_url(page, c.get("source_url")), "is_auxiliary": False})
+    return out
+
+
+def _corpus_documents(root=None):
+    """Mapa {doc_id: doc_dict} desde config/corpus_manifest.json; tolera entornos sin manifiesto en disco."""
+    try:
+        import corpus_manifest as _cm
+    except ImportError:
+        try:
+            from src import corpus_manifest as _cm
+        except ImportError:
+            return {}
+    try:
+        data = _cm.load_manifest(_cm.manifest_path(root)) if root else _cm.load_manifest()
+        out = {}
+        for d in data.get("documents") or []:
+            did = d.get("doc_id")
+            if did:
+                entry = dict(d)
+                entry["abs_path"] = _cm.document_path(d, root)
+                out[did] = entry
+        return out
+    except Exception:
+        return {}
+
+
+def resolve_document_entry(doc_id=None, root=None):
+    """Resuelve metadatos y ruta local en disco de un documento del manifiesto oficial."""
+    did = doc_id or PRIMARY_DOC_ID
+    docs = _corpus_documents(root)
+    doc = docs.get(did) or docs.get(PRIMARY_DOC_ID) or {}
+    resolved_id = doc.get("doc_id") or did
+    is_primary = (resolved_id == PRIMARY_DOC_ID)
+    return {
+        "doc_id": resolved_id,
+        "title": doc.get("title") or (SOR_DOC_LABEL if is_primary else resolved_id),
+        "badge": doc.get("badge") or ("SOR 2026" if is_primary else resolved_id),
+        "path": doc.get("abs_path") or "",
+        "url": SOR_PDF_URL if is_primary else "",
+        "authority_level": int(doc.get("authority_level") or (1 if is_primary else 2)),
+    }
+
+
+def _aux_doc_short_label(doc_id, fallback_title, lang="es"):
+    lang_key = "en" if lang == "en" else "es"
+    if doc_id in _AUX_SHORT_NAMES:
+        return _AUX_SHORT_NAMES[doc_id][lang_key]
+    return (fallback_title or doc_id or "Doc").strip()[:28]
+
+
+def _page_cited_in_text(text, page, doc_title):
+    """Detecta si el texto cita explicitamente la guia/documento junto a la pagina N (respaldo textual sin V4)."""
+    if not text or not page:
+        return False
+    low = text.lower()
+    p_re = rf"(?:p[aá]g(?:ina)?\.?|page|p\.)\s*{int(page)}\b"
+    if not re.search(p_re, low):
+        return False
+    if any(k in low for k in ("guía explicativa", "guia explicativa", "guía arbitral", "guia arbitral",
+                              "explanatory guide")):
+        return bool(re.search(rf"(?:gu[ií]a|guide|doctrina|comisi[oó]n)[^.\n]{{0,60}}{p_re}", low))
+    title_tok = (doc_title or "").lower().split("(")[0].strip()
+    return bool(title_tok and title_tok in low)
+
+
+def resolve_citation_pills(citations_list, trazabilidad=None, evidence_entries=None, lang="es"):
+    """Garantiza las pildoras del SOR verificado enriqueciendo cadenas o citas sin metadatos desde trazabilidad."""
+    L = _lab(lang)
+    by_pid = {}
+    for kun in trazabilidad or []:
+        if not isinstance(kun, dict):
+            continue
+        pid = str(kun.get("id_conocimiento") or "").strip()
+        if not SOR_ID.match(pid):
+            continue
+        raw_page = kun.get("pdf_page_index") if kun.get("pdf_page_index") is not None else kun.get("page")
+        art = kun.get("article_id") or str(kun.get("referencia_especifica") or "").split("(")[0].strip()
+        by_pid[pid] = {
+            "passage_id": pid,
+            "article_id": art,
+            "title": kun.get("titulo") or "",
+            "page_number": valid_page(raw_page),
+            "exact_quote": str(kun.get("exact_quote") or "").strip(),
+            "text_snippet": str(kun.get("contenido_traduccion") or kun.get("contenido_original") or "").strip()[:220],
+            "source_url": kun.get("source_url"),
+        }
+    for ev in evidence_entries or []:
+        if not isinstance(ev, dict):
+            continue
+        pid = str(ev.get("passage_id") or "").strip()
+        if not SOR_ID.match(pid) or pid in by_pid:
+            continue
+        by_pid[pid] = {
+            "passage_id": pid,
+            "article_id": ev.get("article_label") or "",
+            "title": ev.get("title") or "",
+            "page_number": valid_page(ev.get("page_number")),
+            "exact_quote": str(ev.get("exact_quote") or "").strip(),
+            "text_snippet": str(ev.get("quote") or "").strip()[:220],
+            "source_url": ev.get("source_url"),
+        }
+
+    enriched = []
+    for c in citations_list or []:
+        if isinstance(c, dict):
+            pid = str(c.get("passage_id") or "").strip()
+            meta = by_pid.get(pid)
+            if meta:
+                merged = dict(meta)
+                merged.update({k: v for k, v in c.items() if v not in (None, "")})
+                enriched.append(merged)
+            else:
+                enriched.append(c)
+        elif isinstance(c, str):
+            pid = c.strip()
+            if pid in by_pid:
+                enriched.append(by_pid[pid])
+
+    pills = build_citation_pills(enriched, lang=lang)
+    if not pills and by_pid:
+        pills = build_citation_pills(list(by_pid.values()), lang=lang)
+
+    # Normaliza etiqueta sin articulo real ("P180" -> chip limpio "📄 Pág. 180").
+    out, seen_pages = [], set()
+    for p in pills:
+        item = dict(p)
+        pid_page_token = item["passage_id"].split("-")[-2] if "-" in item["passage_id"] else ""
+        if item["label"] == pid_page_token and item["page"]:
+            item["text"] = f"📄 {L['page']} {item['page']}"
+            key = ("_page_only_", item["page"])
+        else:
+            key = (item["label"].lower(), item["page"])
+        if key in seen_pages:
+            continue
+        seen_pages.add(key)
+        out.append(item)
+    return out
+
+
+def build_auxiliary_pills(auxiliary_context, lang="es", root=None, cited_text=""):
+    """Pildoras diferenciadas para pasajes auxiliares respaldados (p. ej. Guia Arbitral IJF u otros del manifiesto)."""
+    if not auxiliary_context:
+        return []
+    L = _lab(lang)
+    docs = _corpus_documents(root)
+    quoted_items = [a for a in auxiliary_context if isinstance(a, dict) and a.get("quoted") is True]
+    candidates = quoted_items
+    if not candidates and cited_text:
+        candidates = [
+            a for a in auxiliary_context
+            if isinstance(a, dict) and any(
+                _page_cited_in_text(cited_text, valid_page(p), a.get("document_title", ""))
+                for p in (a.get("pages") or [])
+            )
+        ]
+
+    out, seen = [], set()
+    ordered = sorted(candidates, key=lambda a: int(a.get("authority_level") or 9))
+    for aux in ordered:
+        doc_id = str(aux.get("doc_id") or "").strip()
+        if not doc_id or doc_id == PRIMARY_DOC_ID:
+            continue
+        doc_meta = docs.get(doc_id) or {}
+        doc_title = doc_meta.get("title") or aux.get("document_title") or doc_id
+        short_label = _aux_doc_short_label(doc_id, doc_title, lang=lang)
+        heading = str(aux.get("heading") or "").strip()
+        pages = [valid_page(p) for p in (aux.get("pages") or [])]
+        pages = [p for p in pages if p is not None] or [None]
+        for page in pages:
+            key = (doc_id, page)
+            if key in seen:
+                continue
+            seen.add(key)
+            text = f"📘 {short_label} · {L['page']} {page}" if page else f"📘 {short_label}"
+            help_txt = f"{L['doc']}: {doc_title}" + (f" — {heading[:160]}" if heading else "")
+            out.append({
+                "passage_id": str(aux.get("passage_id") or doc_id),
+                "doc_id": doc_id,
+                "label": short_label,
+                "page": page,
+                "text": text,
+                "help": help_txt,
+                "quote": "",
+                "doc": doc_title,
+                "doc_path": doc_meta.get("abs_path") or "",
+                "badge": doc_meta.get("badge") or short_label,
+                "url": "",
+                "authority_level": int(aux.get("authority_level") or 2),
+                "is_auxiliary": True,
+            })
     return out
 
 
@@ -381,14 +583,25 @@ def render_pills(st, pills, key, title, on_select):
     Cada pildora es un boton (sin pagina: deshabilitado); al pulsarla se llama on_select(pildora)."""
     if not pills:
         return
+    sor_pills = [p for p in pills if not p.get("is_auxiliary")]
+    aux_pills = [p for p in pills if p.get("is_auxiliary")]
     with st.container(key=key):
         st.markdown(f'<div class="citation-title-label">{html.escape(title)}</div>', unsafe_allow_html=True)
-        cols = st.columns(min(len(pills), 4))
-        for k, pill in enumerate(pills):
-            with cols[k % len(cols)]:
-                if st.button(pill["text"], key=f"{key}_{k}", help=pill["help"], use_container_width=True,
-                             disabled=pill["page"] is None):
-                    on_select(pill)
+        if sor_pills:
+            cols = st.columns(min(len(sor_pills), 4))
+            for k, pill in enumerate(sor_pills):
+                with cols[k % len(cols)]:
+                    if st.button(pill["text"], key=f"{key}_{k}", help=pill["help"], use_container_width=True,
+                                 disabled=pill["page"] is None):
+                        on_select(pill)
+        if aux_pills:
+            with st.container(key=f"{key}_aux"):
+                acols = st.columns(min(len(aux_pills), 4))
+                for k, pill in enumerate(aux_pills):
+                    with acols[k % len(acols)]:
+                        if st.button(pill["text"], key=f"{key}_aux_{k}", help=pill["help"], use_container_width=True,
+                                     disabled=pill["page"] is None):
+                            on_select(pill)
 
 
 # Estilos (tokens de tema en claro y oscuro; los usa app.py).
@@ -397,12 +610,20 @@ THEME_VARS_LIGHT = """
         --ijf-ref-bg: rgba(37, 99, 235, 0.08);
         --ijf-ref-border: rgba(37, 99, 235, 0.35);
         --ijf-ref-hover-bg: rgba(37, 99, 235, 0.16);
+        --ijf-ref-aux-color: #92400e;
+        --ijf-ref-aux-bg: rgba(217, 119, 6, 0.10);
+        --ijf-ref-aux-border: rgba(217, 119, 6, 0.42);
+        --ijf-ref-aux-hover-bg: rgba(217, 119, 6, 0.18);
 """
 THEME_VARS_DARK = """
         --ijf-ref-color: #93c5fd;
         --ijf-ref-bg: rgba(96, 165, 250, 0.14);
         --ijf-ref-border: rgba(147, 197, 253, 0.40);
         --ijf-ref-hover-bg: rgba(96, 165, 250, 0.26);
+        --ijf-ref-aux-color: #fcd34d;
+        --ijf-ref-aux-bg: rgba(251, 191, 36, 0.14);
+        --ijf-ref-aux-border: rgba(252, 211, 77, 0.40);
+        --ijf-ref-aux-hover-bg: rgba(251, 191, 36, 0.24);
 """
 CSS = """
     .ijf-ref {
@@ -450,4 +671,12 @@ CSS = """
         background: var(--ijf-ref-hover-bg) !important;
     }
     div[class*="st-key-ijf_cit_pills"] div[data-testid="stButton"] button p { font-size: 0.8rem !important; }
+    div[class*="st-key-ijf_cit_pills"][class*="_aux"] div[data-testid="stButton"] button {
+        border: 1px solid var(--ijf-ref-aux-border) !important;
+        background: var(--ijf-ref-aux-bg) !important;
+        color: var(--ijf-ref-aux-color) !important;
+    }
+    div[class*="st-key-ijf_cit_pills"][class*="_aux"] div[data-testid="stButton"] button:hover {
+        background: var(--ijf-ref-aux-hover-bg) !important;
+    }
 """
