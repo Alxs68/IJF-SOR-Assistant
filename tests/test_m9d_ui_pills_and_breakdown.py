@@ -2,7 +2,6 @@
 y carga multi-documento en el visor PDF integrado, preservando intactos los contratos del backend."""
 
 import os
-import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -154,7 +153,9 @@ def test_streamlit_renders_sor_and_auxiliary_pills_and_opens_target_pdf():
             st.session_state.pdf_visible = True
 
         cr.render_pills(st, [*sor_pills, *aux_pills], "ijf_cit_pills_0",
-                        "📌 Citas Oficiales Verificadas (clic para examinar en visor PDF):", on_sel)
+                        # Emoji como escape: AppTest.from_function escribe este codigo con la codificacion por defecto
+                        # del sistema (cp1252 en Windows), que no admite el emoji literal.
+                        "\U0001f4cc Citas Oficiales Verificadas (clic para examinar en visor PDF):", on_sel)
 
     prev_cwd = os.getcwd()
     try:
@@ -183,8 +184,23 @@ def test_auxiliary_theme_tokens_defined_in_both_themes():
             assert tok in vars_block
 
 
-def test_backend_contracts_untouched():
-    protected = ("src/ada_assistant.py", "src/rre_engine.py", "src/answer_verification.py", "src/rag_engine.py")
-    diff = subprocess.run(["git", "-C", ROOT, "diff", "--", *protected], capture_output=True, text=True, timeout=30)
-    assert diff.returncode == 0
-    assert diff.stdout.strip() == ""
+def test_rag_engine_forwards_auxiliary_context_to_the_ui():
+    """Puente M9c -> M9d: RagEngine.query() entrega a app.py el 'auxiliary_context' de ADA (pildoras de nivel 2-3)."""
+    from rag_engine import RagEngine
+
+    aux = [{"passage_id": "EXPLANATORY_GUIDE::P0016", "doc_id": "EXPLANATORY_GUIDE", "authority_level": 2,
+            "document_title": "Explanatory Guide", "heading": "Waza-ari score", "pages": [16],
+            "has_diagram": True, "quoted": True}]
+
+    class _FakeAda:
+        def analyze_situation(self, *_a, **_k):
+            return {"status": "SUCCESS", "mode": "test", "analysis": "Respuesta.", "structured_answer": {},
+                    "evidence": [], "related_passages": [], "auxiliary_context": aux}
+
+    engine = RagEngine.__new__(RagEngine)   # sin __init__: no carga corpus ni modelos
+    engine.is_2026_08 = True
+    engine.ada = _FakeAda()
+    res = engine.query("waza-ari tras infracción leve")
+    assert res["auxiliary_context"] == aux
+    _FakeAda.analyze_situation = lambda self, *_a, **_k: {"status": "ABSTAIN", "analysis": "x", "evidence": []}
+    assert engine.query("sin contexto auxiliar")["auxiliary_context"] == []

@@ -7,6 +7,27 @@ Versionado semántico (SemVer):
 
 La versión de la aplicación está en `src/app_version.py`. La barra lateral la muestra y los reportes de usuario la registran. Es independiente de la edición del SOR (`corpus_config.version_label`, 14 de agosto de 2026).
 
+## Sin versión asignada — 2026-12-07: cierre de M9a–M9d (corpus multifuente Padre-Hijo)
+
+- **En `main` y desplegado en producción.** `APP_VERSION` sigue en 1.5.0: el número de versión y el tag Git los decide el Product Owner.
+- **Commits:** M9a `f443e48`, M9b `bddc13b`, M9c `28ef545` (merge `05ea010`); M9d `de46453` (merge `f65b131`); corrección posterior en la rama `fix/m9d-rag-bridge-and-shadow-hash`.
+
+**Añadido**
+- **M9a, corpus multifuente:** `config/corpus_manifest.json` con 8 documentos y SHA-256 verificado al arrancar (SOR 2026-08 nivel 1, Guía Explicativa nivel 2, 6 complementarios nivel 3). Capa derivada Padre-Hijo en `data/derived/parent_child_v1/` (747 padres, 2313 hijos; 100 % de páginas útiles; tablas sin partir; diagramas marcados), generada con `scripts/build_parent_child_index.py` y auditada con `scripts/audit_chunks.py`.
+- **M9b, recuperación Padre-Hijo:** canal BM25 + denso sobre los hijos que devuelve el padre completo, con expansión de remisiones (`cross_references`); `RRE_PARENT_CHILD=1` por defecto, peso 0,15. Hasta 7 subconsultas en la descomposición M1. R@5 DEV 0,758 → 0,790.
+- **M9c, razonamiento arbitral:** ADA entrega la Guía (nivel 2) y los complementarios (nivel 3) en un bloque propio y pide `doctrine_quotes`; V4 los acepta como respaldo literal no decisorio, sin contarlos como huella SHADOW. El SOR sigue siendo obligatorio. Directrices por tema: jerarquía, ventaja unilateral y secuencia viciada, integridad del sistema de puntuación.
+- **M9d, interfaz multidocumento:** separador de veredictos Q1…Q7, píldoras SOR garantizadas y píldoras de la Guía y demás documentos del manifiesto que abren su PDF en el visor.
+
+**Corregido**
+- Restos de puntuación tras reparar citas (`,,.` → `.`, «regido por y.» → «regido.»).
+- `RagEngine.query()` reenvía `auxiliary_context` a la interfaz (antes `app.py` lo capturaba envolviendo ADA).
+- El hash de entradas de `data/derived/shadow_units_v1/metadata.json` normaliza los saltos de línea de los archivos de texto: es idéntico en Windows y Linux (los PDF conservan el hash de sus bytes).
+- El test de interfaz de M9d ya no falla en Windows por la codificación cp1252.
+
+**Pendiente**
+- Decisión del PO sobre fijar «yuko < 90°» en el prompt (AUD-01 y el texto literal del Art. 15 lo desaconsejan).
+- Los `xfail` de M6 siguen abiertos.
+
 ## v1.5.0 — 2026-11-21
 
 - **Commit funcional desplegado:** `dd43734`.
