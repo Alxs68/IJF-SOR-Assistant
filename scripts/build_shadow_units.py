@@ -53,6 +53,16 @@ def sha(s):
     return sha_bytes(s.encode("utf-8"))
 
 
+TEXT_INPUT_EXT = (".json", ".jsonl", ".csv", ".md", ".txt")
+
+
+def sha_input(rel, b):
+    """SHA-256 de una entrada para la traza de metadata.json. En los archivos de texto se normalizan los saltos de
+    linea (CRLF -> LF) para que no dependa de como Git saque el archivo (core.autocrlf en Windows, LF en Linux); los
+    binarios (PDF) conservan el hash de sus bytes, el mismo del manifiesto del corpus."""
+    return sha_bytes(b.replace(b"\r\n", b"\n") if rel.lower().endswith(TEXT_INPUT_EXT) else b)
+
+
 def read(rel, root=ROOT):
     with open(os.path.join(root, rel), "rb") as fh:
         return fh.read()
@@ -250,7 +260,7 @@ def build(root=ROOT):
               "checks": ["traceability_chunk_staged_catalog_manifest", "hash_consistency", "corpus_separation",
                          "no_normative_authority", "eligibility_consistency", "id_disjointness_with_sor"],
               "errors": [e for e in errors if e["severity"] == "ERROR"], "warnings": [e for e in errors if e["severity"] == "WARNING"]}
-    input_hashes = {k: sha_bytes(v) for k, v in sorted(raw.items())}
+    input_hashes = {k: sha_input(k, v) for k, v in sorted(raw.items())}
     metadata = {"processor": PROCESSOR, "processor_version": VERSION, "corpus": CORPUS_TAG, "normative_status": NORMATIVE_STATUS,
                 "description": "Unidades derivadas de documentacion complementaria SHADOW; subordinadas al SOR; nunca fundamento normativo.",
                 "segmentation": "chunk_identity: 1 unidad por fragmento sidecar (enunciado KUN atomico), texto identico",

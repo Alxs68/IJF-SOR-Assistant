@@ -1,13 +1,25 @@
 # ESTADO OFICIAL DEL PROYECTO (PROJECT STATUS)
 ## IJF SOR Assistant 2026
 
-**Fecha de última actualización:** 7 de noviembre de 2026  
+**Fecha de última actualización:** 7 de diciembre de 2026  
 **Product Owner y Autoridad Normativa (Autoridad Soberana):** Alexis Oliveros Lozano  
 **Planificador, Supervisor Metodológico y Auditor Independiente:** ChatGPT  
 **Ejecutor Técnico:** Antigravity  
 **Repositorio Local:** `C:\PROYECTOS\IJF-SOR-Assistant`  
 **Repositorio Remoto:** `https://github.com/Alxs68/IJF-SOR-Assistant`  
 **Rama Activa de Desarrollo:** `integration/ijf-sor-2026-08-merge`
+
+---
+
+## 0. Cierre de M9a–M9d: corpus multifuente Padre-Hijo (2026-12-07)
+
+- **Estado:** M9a, M9b, M9c y M9d integrados en `main` y desplegados en Oracle Cloud (HTTP 200, `/_stcore/health` = `ok`). Detalle en `CHANGELOG.md`, `.agents/HANDOFF.md` y `.agents/BACKLOG.md`.
+- **Corpus:** manifiesto `config/corpus_manifest.json` con 8 documentos verificados por SHA-256 al arrancar. Jerarquía de autoridad: SOR 2026-08 (nivel 1, única fuente decisoria y citable), Guía Explicativa IJF (nivel 2, doctrina interpretativa oficial) y 6 reglamentos complementarios (nivel 3).
+- **Recuperación:** canal Padre-Hijo en el RRE (`src/parent_child_retriever.py`), activo por defecto; R@5 DEV 0,758 → 0,790. Unos 52 MB más de RAM.
+- **Síntesis y verificación:** ADA usa la Guía y los complementarios como contexto auxiliar etiquetado; V4 acepta sus citas literales como respaldo no decisorio.
+- **Interfaz:** píldoras SOR y píldoras de los documentos auxiliares con visor PDF multidocumento.
+- **Pruebas:** `pytest -m "not live"` sin fallos tras la corrección `fix/m9d-rag-bridge-and-shadow-hash`.
+- **Pendiente del PO:** criterio literal de yuko en el prompt; número de versión y tag de esta entrega.
 
 ---
 

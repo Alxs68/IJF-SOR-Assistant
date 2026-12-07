@@ -225,6 +225,8 @@ class RagEngine:
                 'status': ada_res.get('status'),
                 'mode': ada_res.get('mode'),
                 'response_origin': ada_res.get('response_origin'),
+                # M9c/M9d: contexto auxiliar Padre-Hijo (Guia nivel 2, complementarios nivel 3) para las pildoras.
+                'auxiliary_context': ada_res.get('auxiliary_context', []),
                 'decision_integrity': {k: (ada_res.get('decision_integrity') or {}).get(k)
                                        for k in ('decision', 'failed_checks', 'version', 'pruning', 'partial')}
                                       if ada_res.get('decision_integrity') else None,
