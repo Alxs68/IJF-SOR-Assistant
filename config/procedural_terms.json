@@ -1,0 +1,19 @@
+{
+  "schema": "procedural_terms/v1",
+  "corpus_edition": "SOR-2026-08",
+  "description": "Procedimientos o autoridades que la respuesta no puede invocar sin respaldo en la evidencia entregada. en_equivalents: denominacion canonica en ingles del SOR; el termino queda respaldado si el o uno de sus equivalentes figura en los pasajes recuperados. Lo consume normative_validator (M17).",
+  "terms": [
+    {"term": "comisión ad hoc", "en_equivalents": ["ad hoc commission"]},
+    {"term": "ad hoc commission", "en_equivalents": []},
+    {"term": "registro de la competición", "en_equivalents": ["competition register", "competition record"]},
+    {"term": "formulario de informe disciplinario", "en_equivalents": ["disciplinary report form"]},
+    {"term": "comité de disciplina", "en_equivalents": ["disciplinary committee", "disciplinary commission"]},
+    {"term": "jefe de árbitros", "en_equivalents": ["head referee"]},
+    {"term": "head referee director", "en_equivalents": []},
+    {"term": "comisión médica internacional", "en_equivalents": ["ijf medical commission"]},
+    {"term": "medical commission appeal", "en_equivalents": []},
+    {"term": "suspensión de licencia", "en_equivalents": ["licence suspension", "suspension of the licence", "suspension of licence"]},
+    {"term": "expediente disciplinario", "en_equivalents": ["disciplinary session", "disciplinary proceedings", "disciplinary file"]},
+    {"term": "tribunal de arbitraje deportivo", "en_equivalents": ["court of arbitration for sport"]}
+  ]
+}

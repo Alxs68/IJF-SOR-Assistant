@@ -283,6 +283,24 @@ def parent_child_weight():
         return PC_CHANNEL_WEIGHT
 
 
+FAMILY_LOOKAHEAD = 3            # M17: candidatos de cada subconsulta que se miran para cubrir una familia nueva
+_FAMILY_PREFIX = re.compile(r"^(?:art(?:icle|[ií]culo)?\.?|section|secci[oó]n|appendix|ap[eé]ndice)\s*", re.IGNORECASE)
+_FAMILY_ROOT = re.compile(r"[A-Za-z]?\d+")
+
+
+def family_diversity_enabled():
+    """M17: RRE_FAMILY_DIVERSITY (1 por defecto; 0 restaura el reparto por turnos estricto)."""
+    return os.environ.get("RRE_FAMILY_DIVERSITY", "1").strip() != "0"
+
+
+def article_family(item):
+    """M17: familia normativa de un pasaje = raiz de su article_id ('Article 18.2.2' -> '18', '7.1' -> '7',
+    'F1.3.6' -> 'f1'). None si el pasaje no tiene article_id reconocible."""
+    aid = _FAMILY_PREFIX.sub("", str((item or {}).get("article_id") or "").strip())
+    m = _FAMILY_ROOT.match(aid)
+    return m.group(0).lower() if m else None
+
+
 def multi_event_workers():
     """Hilos de recuperacion por subconsulta: RRE_MULTI_EVENT_WORKERS (1..3; 3 por defecto)."""
     raw = os.environ.get("RRE_MULTI_EVENT_WORKERS", "").strip()
@@ -2151,9 +2169,14 @@ class ReasoningRetrievalEngine:
         wide = pc_channel is not None and n >= PC_WIDE_MIN_SUBQUERIES
         pc_depth = PC_WIDE_REF_DEPTH if wide else None
 
+        # M17: con diversidad de familias se piden FAMILY_LOOKAHEAD - 1 candidatos de mas por subconsulta; solo se usan
+        # si aportan una familia de articulos que aun no esta en la seleccion.
+        diversity = family_diversity_enabled()
+        fetch_k = per_sub_k + (FAMILY_LOOKAHEAD - 1 if diversity else 0)
+
         def _one(i):
             try:
-                return self.retrieve(subs[i], top_k=per_sub_k, expand_graph=expand_graph, domain_query=domains[i],
+                return self.retrieve(subs[i], top_k=fetch_k, expand_graph=expand_graph, domain_query=domains[i],
                                      pc_ref_depth=pc_depth, pc_aux_top=PC_AUX_TOP_WIDE if wide else None)
             except Exception as exc:   # una subconsulta fallida no tumba las demas
                 return {"status": "ERROR", "evidence": [], "error": str(exc)[:200]}
@@ -2165,11 +2188,12 @@ class ReasoningRetrievalEngine:
         else:
             results = [_one(i) for i in range(n)]
 
-        lists = [
+        windows = [
             [ev for ev in (res.get("evidence") or []) if isinstance(ev, dict) and ev.get("passage_id")]
             if res.get("status") == "SUCCESS" else []
             for res in results
         ]
+        lists = [w[:per_sub_k] for w in windows]   # lista propia de cada subconsulta (cobertura y conteos)
         if not any(lists):
             return base_res
 
@@ -2189,16 +2213,46 @@ class ReasoningRetrievalEngine:
             return True
 
         # Reparto por turnos: en cada ronda, el siguiente pasaje no duplicado de cada subconsulta.
-        cursors = [0] * n
+        # M17: mientras una subconsulta no haya aportado una familia de articulos propia (todas sus elecciones caen en
+        # familias ya seleccionadas por otras), entre sus FAMILY_LOOKAHEAD siguientes candidatos se prefiere el de una
+        # familia aun no seleccionada; si no hay ninguno, el siguiente de su lista propia, como antes. Cada subconsulta
+        # aporta como maximo per_sub_k pasajes; un candidato extra (fuera de su lista propia) solo entra por familia nueva.
+        consumed = [set() for _ in range(n)]
+        picks = [0] * n
+        families: set = set()
+        own_family = [False] * n
+
+        def _next_for(i):
+            pending = [j for j in range(len(windows[i])) if j not in consumed[i]]
+            if diversity and not own_family[i]:
+                for j in pending[:FAMILY_LOOKAHEAD]:
+                    fam = article_family(windows[i][j])
+                    if fam and fam not in families and dedup.duplicate_of(windows[i][j])[0] is None:
+                        return j
+            for j in pending:
+                if j < per_sub_k:
+                    return j
+            return None
+
         while len(dedup.order) < total:
             progressed = False
             for i in range(n):
                 if len(dedup.order) >= total:
                     break
-                while cursors[i] < len(lists[i]):
-                    item = lists[i][cursors[i]]
-                    cursors[i] += 1
+                while picks[i] < per_sub_k:
+                    j = _next_for(i)
+                    if j is None:
+                        break
+                    consumed[i].add(j)
+                    item = windows[i][j]
                     if _take(item, ids[i]):
+                        picks[i] += 1
+                        fam = article_family(item)
+                        if fam and fam not in families:
+                            families.add(fam)
+                            own_family[i] = True
+                        if j >= per_sub_k:
+                            lists[i].append(item)
                         progressed = True
                         break
             if not progressed:
@@ -2321,6 +2375,8 @@ class ReasoningRetrievalEngine:
                 "effective_limit": total,
                 "budget": {"n_subqueries": n, "per_sub_k": per_sub_k, "total": total,
                            "hard_cap": MULTI_EVENT_HARD_CAP, "workers": workers},
+                "family_diversity": {"enabled": diversity, "lookahead": FAMILY_LOOKAHEAD if diversity else 0,
+                                     "families": sorted(families)},
                 "coverage": coverage,
                 "uncovered_sub_ids": [sid for sid in ids if not coverage[sid]],
                 "dedup_dropped": dropped[:30],

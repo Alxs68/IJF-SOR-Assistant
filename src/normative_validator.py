@@ -22,6 +22,24 @@ def _load_penalty_catalog() -> Dict[str, Dict[str, Any]]:
 PENALTY_CATALOG = _load_penalty_catalog()
 
 
+def _load_procedural_terms() -> Dict[str, List[str]]:
+    """M17: procedimientos/autoridades vigilados y sus equivalentes canonicos EN (config/procedural_terms.json)."""
+    with open(os.path.join(_CONFIG_DIR, "procedural_terms.json"), encoding="utf-8") as fh:
+        data = json.load(fh)
+    return {t["term"]: [e.lower() for e in t.get("en_equivalents", [])] for t in data["terms"]}
+
+
+PROCEDURAL_TERMS = _load_procedural_terms()
+
+try:
+    from decision_integrity import prune_units as _sentence_units
+except ImportError:  # ejecucion como paquete src
+    from src.decision_integrity import prune_units as _sentence_units
+
+# M17: tipos de hallazgo que se pueden podar frase a frase (los semanticos y de ambito afectan al texto entero).
+PRUNABLE_KINDS = ("article", "code", "passage", "procedural")
+
+
 class NormativeVerificationResult:
     """Outcome of normative claim validation."""
 
@@ -34,7 +52,8 @@ class NormativeVerificationResult:
         hallucinated_passages: List[str],
         semantic_mismatches: List[str],
         scope_violations: List[str],
-        warnings: List[str]
+        warnings: List[str],
+        findings: Optional[List[Dict[str, Any]]] = None
     ):
         self.is_valid = is_valid
         self.unsupported_claims = unsupported_claims
@@ -44,6 +63,8 @@ class NormativeVerificationResult:
         self.semantic_mismatches = semantic_mismatches
         self.scope_violations = scope_violations
         self.warnings = warnings
+        # M17: detalle estructurado {kind, value, sentence, reason, prunable}; sentence=None si afecta a todo el texto
+        self.findings = list(findings or [])
 
 
 class NormativeValidator:
@@ -66,20 +87,8 @@ class NormativeValidator:
     )
 
     # Terms indicating unverified administrative procedures / authority invocations
-    SUSPICIOUS_PROCEDURAL_TERMS = [
-        "comisión ad hoc",
-        "ad hoc commission",
-        "registro de la competición",
-        "formulario de informe disciplinario",
-        "comité de disciplina",
-        "jefe de árbitros",
-        "head referee director",
-        "comisión médica internacional",
-        "medical commission appeal",
-        "suspensión de licencia",
-        "expediente disciplinario",
-        "tribunal de arbitraje deportivo"
-    ]
+    # (M17: catalogo con equivalentes EN en config/procedural_terms.json)
+    SUSPICIOUS_PROCEDURAL_TERMS = list(PROCEDURAL_TERMS)
 
     # Official Canonical Penalty Mappings (M14c: catalogo en config/penalty_catalog.json)
     CANONICAL_PENALTY_MAP = PENALTY_CATALOG
@@ -222,9 +231,9 @@ class NormativeValidator:
             if not self._is_article_valid(art):
                 hallucinated_articles.append(art)
 
-        # 4. Procedural Check: Hallucinated Authorities or Disciplines
+        # 4. Procedural Check: Hallucinated Authorities or Disciplines (M17: equivalencia bilingue ES -> EN)
         for term in self.SUSPICIOUS_PROCEDURAL_TERMS:
-            if term in text_lower and term not in self.ground_truth_text_lower:
+            if term in text_lower and not self._procedural_supported(term):
                 unsupported_claims.append(f"Mención de procedimiento o autoridad no sustentada: '{term}'")
 
         # 5. Semantic Check: Penalty Code Misassignment
@@ -305,6 +314,9 @@ class NormativeValidator:
                     )
                     break
 
+        findings = self._sentence_findings(text, hallucinated_codes, hallucinated_articles, hallucinated_passages,
+                                           unsupported_claims, semantic_mismatches, scope_violations)
+
         is_valid = not (
             hallucinated_codes or
             hallucinated_articles or
@@ -322,8 +334,51 @@ class NormativeValidator:
             hallucinated_passages=hallucinated_passages,
             semantic_mismatches=semantic_mismatches,
             scope_violations=scope_violations,
-            warnings=warnings
+            warnings=warnings,
+            findings=findings
         )
+
+    def _procedural_supported(self, term: str) -> bool:
+        """M17: el termino o uno de sus equivalentes canonicos EN figura en la evidencia entregada."""
+        gt = self.ground_truth_text_lower
+        return term in gt or any(eq in gt for eq in PROCEDURAL_TERMS.get(term, ()))
+
+    def _sentence_findings(self, text, codes, articles, passages, claims, mismatches, scopes):
+        """M17: atribuye cada hallazgo a la(s) frase(s) que lo contienen (mismas unidades que la poda de V4)."""
+        units = _sentence_units(text) or [text]
+        out: List[Dict[str, Any]] = []
+
+        def _add(kind, value, reason, located):
+            hits = [u for u in units if located(u)]
+            for u in hits or [None]:
+                out.append({"kind": kind, "value": value, "reason": reason, "sentence": u,
+                            "prunable": kind in PRUNABLE_KINDS and u is not None})
+
+        for code in codes:
+            pat = re.compile(rf"\b{re.escape(code)}\b", re.IGNORECASE)
+            _add("code", code, "codigo de infraccion ausente de la evidencia", lambda u, p=pat: bool(p.search(u)))
+        for art in articles:
+            _add("article", art, "articulo sin respaldo en la evidencia entregada",
+                 lambda u, a=art: any((a1 or a2).strip().lower() == a for a1, a2 in self.ARTICLE_PATTERN.findall(u)))
+        for pid in passages:
+            _add("passage", pid, "identificador de pasaje no entregado", lambda u, p=pid: p.lower() in u.lower())
+        for term in self.SUSPICIOUS_PROCEDURAL_TERMS:
+            if any(f"'{term}'" in c for c in claims):
+                _add("procedural", term, "procedimiento o autoridad sin respaldo", lambda u, t=term: t in u.lower())
+        for msg in mismatches:
+            out.append({"kind": "semantic", "value": msg, "reason": msg, "sentence": None, "prunable": False})
+        for msg in scopes:
+            out.append({"kind": "scope", "value": msg, "reason": msg, "sentence": None, "prunable": False})
+        return out
+
+    def collect_findings(self, structured_answer: Any,
+                         fields=("summary", "normative_basis", "extended_analysis")) -> List[Dict[str, Any]]:
+        """M17: hallazgos de los campos que revisa sanitize_structured_answer, con el campo de cada uno."""
+        out = []
+        for field in fields:
+            for f in self.validate_text(getattr(structured_answer, field, "") or "").findings:
+                out.append(dict(f, field=field))
+        return out
 
     def sanitize_structured_answer(self, structured_answer: Any) -> Any:
         """

@@ -415,6 +415,74 @@ PRUNE_NOTE = {
     "en": "Supplementary information that could not be verified literally in the cited SOR passages was omitted from this answer.",
 }
 # Verificacion V4 (ADA_VERIFICATION_V4=1): nota visible cuando el verificador retiro contenido sin respaldo.
+# M17: degradacion escalonada del control normativo (sanitizador). Una referencia sin respaldo ya no abstiene toda la
+# respuesta: (a) si es un articulo del SOR vigente no entregado, se entrega en un re-ensamblado dirigido; (b) si sigue
+# sin respaldo, se retira solo la frase que la contiene; (c) se abstiene si cae la decision principal (summary) o si el
+# hallazgo no es de una frase (semantico o de ambito) o falla un control duro del DIG.
+SANITIZER_PRUNE_NOTE = {
+    "es": "Se retiraron de esta respuesta {n} frase(s) que invocaban referencias sin respaldo en los pasajes del SOR entregados ({refs}).",
+    "en": "{n} sentence(s) invoking references not supported by the delivered SOR passages were removed from this answer ({refs}).",
+}
+SANITIZER_FIELDS = ("summary", "normative_basis", "extended_analysis")
+
+
+def _norm_unit(text):
+    return re.sub(r"\s+", " ", str(text or "")).strip().casefold()
+
+
+def prune_sentences(text, drop):
+    """M17: retira de 'text' las frases (unidades de poda de V4) cuyo texto normalizado esta en 'drop'.
+    Devuelve (texto, frases retiradas)."""
+    units = _v4._units(text)
+    if not units:
+        return text, 0
+    kept = [(i, u) for i, u in enumerate(units) if _norm_unit(u) not in drop]
+    if len(kept) == len(units):
+        return text, 0
+    return _v4.tidy_punctuation(_v4._rejoin(text, units, kept)), len(units) - len(kept)
+
+
+def prune_sentences_in_obj(obj, drop, lang_key):
+    """M17: aplica la misma poda a la respuesta JSON del modelo (sub_answers, escenarios). Una subconsulta que se
+    queda sin texto pasa a SIN_RESPALDO, como en V4: la falta de respaldo de una parte no abstiene el resto."""
+    if isinstance(obj, dict):
+        for k, v in list(obj.items()):
+            if isinstance(v, str):
+                obj[k] = prune_sentences(v, drop)[0]
+            else:
+                prune_sentences_in_obj(v, drop, lang_key)
+        if "verdict" in obj and "answer" in obj and not str(obj.get("answer") or "").strip() \
+                and obj.get("verdict") != "SIN_RESPALDO":
+            obj.update(verdict="SIN_RESPALDO", answer=_v4.NO_SUPPORT_TEXT[lang_key])
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            if isinstance(v, str):
+                obj[i] = prune_sentences(v, drop)[0]
+            else:
+                prune_sentences_in_obj(v, drop, lang_key)
+    return obj
+
+
+def _article_key(article_id):
+    return re.sub(r"^(?:article|art\.?|art[ií]culo)\s*", "", str(article_id or "").strip(), flags=re.IGNORECASE).lower()
+
+
+def sanitizer_article_targets(findings, delivered_ids, corpus):
+    """M17 (a): pasajes del SOR vigente para los articulos que la respuesta invoca sin pasaje entregado. Primero el
+    articulo exacto; si no existe, su primer subapartado. Sin pasaje real en el corpus no hay objetivo."""
+    by_article = {}
+    for pid in sorted(corpus):
+        by_article.setdefault(_article_key(corpus[pid].get("article_id")), []).append(pid)
+    out, seen = [], set(delivered_ids)
+    for art in dict.fromkeys(f["value"] for f in findings if f.get("kind") == "article"):
+        pids = by_article.get(art) or next((v for k, v in sorted(by_article.items()) if k.startswith(art + ".")), [])
+        pid = next((x for x in pids if x not in seen), None)
+        if pid:
+            seen.add(pid)
+            out.append(_reasm._record(pid, corpus, "", f"articulo invocado sin pasaje entregado: Art. {art}"))
+    return out[:_reasm.MAX_TARGETS]
+
+
 V4_PRUNE_NOTE = {
     "es": "Se retiró de esta respuesta contenido que no estaba respaldado por los pasajes del SOR citados.",
     "en": "Content not supported by the cited SOR passages was removed from this answer.",
@@ -1786,6 +1854,54 @@ class ArbitrationDecisionAssistant:
 
         # Rigor Normativo: Validar afirmaciones, códigos de penalización y artículos contra evidencia oficial
         validator = NormativeValidator(evidence_passages=evidence, related_passages=related)
+        sanitizer_findings, sanitizer_note = [], ""
+        if unified:
+            sanitizer_findings = validator.collect_findings(structured, fields=SANITIZER_FIELDS)
+        if sanitizer_findings:
+            # M17 (a): articulo del SOR vigente no entregado -> re-ensamblado dirigido (un solo intento) y revalidacion.
+            _targets = []
+            if not extra_related and _reasm.reassembly_enabled():
+                _targets = sanitizer_article_targets(
+                    sanitizer_findings, {p.get("passage_id") for p in [*evidence, *related]},
+                    getattr(self.rre, "passages_by_id", {}) or {})
+            if _targets:
+                _res = _unified_abstention(
+                    "La respuesta invocaba artículos del SOR vigente que no se habían entregado; se recuperan para "
+                    "un segundo intento verificado.",
+                    dict(decision_integrity or {}, final_visible_check={
+                        "decision": "ABSTENER", "reason": "sanitizador_normativo", "recovery": "reensamblado_dirigido",
+                        "findings": sanitizer_findings}))
+                _res["_reassembly_targets"] = _targets
+                return _res
+            # M17 (b): todos los hallazgos son de frase -> se retiran solo esas frases y se deja nota.
+            if all(f.get("prunable") for f in sanitizer_findings):
+                drop = {_norm_unit(f["sentence"]) for f in sanitizer_findings}
+                n_pruned = 0
+                for field in SANITIZER_FIELDS:
+                    new_text, k = prune_sentences(getattr(structured, field, "") or "", drop)
+                    setattr(structured, field, new_text)
+                    n_pruned += k
+                if not (structured.summary or "").strip():
+                    # M17 (c): cae la decision principal de la consulta.
+                    return _unified_abstention(
+                        "La decisión principal de la respuesta se apoyaba en referencias que el control normativo no "
+                        "pudo certificar con los pasajes SOR entregados; no se emite dictamen.",
+                        dict(decision_integrity or {}, final_visible_check={
+                            "decision": "ABSTENER", "reason": "decision_nuclear_sin_respaldo",
+                            "findings": sanitizer_findings}))
+                _obj = _parse_answer(llm_answer)
+                if isinstance(_obj, dict):
+                    llm_answer = json.dumps(prune_sentences_in_obj(_obj, drop, lang_key), ensure_ascii=False)
+                refs = ", ".join(dict.fromkeys(
+                    (f"Art. {f['value']}" if f["kind"] == "article" else
+                     "identificador de pasaje no entregado" if f["kind"] == "passage" else str(f["value"]))
+                    for f in sanitizer_findings))
+                sanitizer_note = SANITIZER_PRUNE_NOTE[lang_key].format(n=n_pruned, refs=refs)
+                lim = (structured.limitations or "").strip()
+                structured.limitations = (sanitizer_note if lim.lower().rstrip(".") in ("", "ninguna", "none")
+                                          else f"{lim}\n\n{sanitizer_note}")
+                decision_integrity = dict(decision_integrity or {}, sanitizer_recovery={
+                    "mode": "poda_selectiva", "pruned_sentences": n_pruned, "findings": sanitizer_findings})
         limitations_before_sanitize = structured.limitations
         structured = validator.sanitize_structured_answer(structured)
         sanitizer_fired = structured.limitations != limitations_before_sanitize
@@ -1868,10 +1984,12 @@ class ArbitrationDecisionAssistant:
                 return _unified_abstention(
                     "La respuesta generada contenía referencias o afirmaciones que el control normativo no pudo "
                     "certificar con los pasajes SOR entregados; no se emite dictamen.",
-                    dict(decision_integrity or {}, final_visible_check={"decision": "ABSTENER", "reason": "sanitizador_normativo"}))
+                    dict(decision_integrity or {}, final_visible_check={"decision": "ABSTENER", "reason": "sanitizador_normativo",
+                                                                        "findings": sanitizer_findings}))
             final_obj = dict(_parse_answer(llm_answer) or {})
             for k in VISIBLE_FIELDS:
-                final_obj[k] = visible_text_for_validation(getattr(structured, k, "") or "", system_notes=(prune_note,))
+                final_obj[k] = visible_text_for_validation(getattr(structured, k, "") or "",
+                                                           system_notes=(prune_note, sanitizer_note))
             final_dig = _dig_eval(json.dumps(final_obj, ensure_ascii=False)) if _dig_eval else {"decision": "ABSTENER", "failed_checks": ["sin_dig"]}
             if v4 and _dig_eval:
                 # V4: el contenido ya fue verificado frase a frase; sobre el texto visible final solo se exigen los
