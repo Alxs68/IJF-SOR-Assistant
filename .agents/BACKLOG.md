@@ -88,5 +88,12 @@ Orden aprobado por el Product Owner (2026-12-04): M1 → M2 → M3 → M4 → M0
   - [x] Verificación en vivo (2026-12-08, sin caché): C1, C2 y C3 ✅. C4 ✅ tras la regla de concurrencia y especialidad (ADA regla 4 + V4); la excepción de cadetes la retira V4, no el generador.
   - [ ] Seguimiento: el generador sigue mezclando las reglas especiales de otra conducta (las retira V4). C4 no responde expresamente «no depende de la categoría» y C2 no usa la fórmula «sin sanción expresa en el SOR vigente». Hay que vigilarlo en la A/B.
   - [ ] Misión aparte, con validación del PO fragmento a fragmento: marcar en la capa Padre-Hijo los fragmentos de la Guía que contradicen el SOR 2026-08 (por ejemplo, pág. 61).
+- [x] **M11i (2026-12-08, rama `fix/m11i-vigencia-estricta-y-premisas`).** Vigencia estricta y fidelidad a premisas negativas, en `src/ada_assistant.py` y `src/answer_verification.py`; tests en `tests/test_m11i_vigencia_premisas.py` (8, offline, sin términos de casos). pytest: 1451 pasan, 0 fallan.
+  - [x] Verificación en vivo (2026-12-08, sin caché), consulta junior: uke apoya la cabeza, sin puente y sin clavarse. SUCCESS, `PERMITIR`, PARCIAL. No menciona el hansoku-make de la Guía p.61 en ningún campo, y el puente solo aparece para delimitar que no aplica. ✅
+  - [ ] Seguimiento:
+    - resto de puntuación tras la poda de V4: «(como yuko por cuello según).»;
+    - el PO debe validar si «yuko por caída sobre el cuello» es correcto en el Art. 15;
+    - Q1 y Q3 quedan `SIN_RESPALDO`: hacen PARCIAL una respuesta que en el análisis concluye «no genera sanción»;
+    - «Art. Article 14» duplicado en `normative_basis` (formato anterior a M11i).
 - [x] **H5 (2026-12-05).** Limpieza de conectores colgantes tras la poda y coherencia del resumen con los veredictos NO/SIN_RESPALDO (`answer_verification.py`).
 - [ ] **Deuda pendiente.** Tabla fija de figuras `f1.3.x` → pasajes `P038` en `rre_engine.py` (~l.1570). Lista de palabras clave en español para detectar el idioma en `_translate_to_technical_english`.
