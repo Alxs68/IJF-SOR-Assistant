@@ -1,0 +1,121 @@
+{
+  "schema": "figure_section_map/v1",
+  "corpus_edition": "SOR-2026-08",
+  "description": "Plantillas de diagrama F1.3 (paginas 213-230) -> pasajes sustantivos de la Seccion 2 que las acompanan cuando la consulta cita la pagina fisica. Lo consume rre_engine (M14c).",
+  "figures": {
+    "f1.3.6": {
+      "passages": [
+        "SOR-2026-08-P038-S042"
+      ],
+      "section": "2.5.1 Direct Knockout"
+    },
+    "f1.3.7": {
+      "passages": [
+        "SOR-2026-08-P038-S043"
+      ],
+      "section": "2.5.2 Quarter-final Repechage"
+    },
+    "f1.3.8": {
+      "passages": [
+        "SOR-2026-08-P038-S043"
+      ],
+      "section": "2.5.2 Quarter-final Repechage"
+    },
+    "f1.3.9": {
+      "passages": [
+        "SOR-2026-08-P038-S043"
+      ],
+      "section": "2.5.2 Quarter-final Repechage"
+    },
+    "f1.3.10": {
+      "passages": [
+        "SOR-2026-08-P038-S043"
+      ],
+      "section": "2.5.2 Quarter-final Repechage"
+    },
+    "f1.3.11": {
+      "passages": [
+        "SOR-2026-08-P038-S043"
+      ],
+      "section": "2.5.2 Quarter-final Repechage"
+    },
+    "f1.3.12": {
+      "passages": [
+        "SOR-2026-08-P038-S044"
+      ],
+      "section": "2.5.3 Double Repechage"
+    },
+    "f1.3.13": {
+      "passages": [
+        "SOR-2026-08-P038-S044"
+      ],
+      "section": "2.5.3 Double Repechage"
+    },
+    "f1.3.14": {
+      "passages": [
+        "SOR-2026-08-P038-S044"
+      ],
+      "section": "2.5.3 Double Repechage"
+    },
+    "f1.3.15": {
+      "passages": [
+        "SOR-2026-08-P038-S044"
+      ],
+      "section": "Double Repechage up to 8"
+    },
+    "f1.3.16": {
+      "passages": [
+        "SOR-2026-08-P038-S045"
+      ],
+      "section": "2.5.4 Full Repechage"
+    },
+    "f1.3.17": {
+      "passages": [
+        "SOR-2026-08-P038-S045"
+      ],
+      "section": "2.5.4 Full Repechage"
+    },
+    "f1.3.18": {
+      "passages": [
+        "SOR-2026-08-P039-S046",
+        "SOR-2026-08-P039-S047"
+      ],
+      "section": "2.5.5 Round Robin"
+    },
+    "f1.3.19": {
+      "passages": [
+        "SOR-2026-08-P039-S046",
+        "SOR-2026-08-P039-S047"
+      ],
+      "section": "2.5.5 Round Robin"
+    },
+    "f1.3.20": {
+      "passages": [
+        "SOR-2026-08-P039-S046",
+        "SOR-2026-08-P039-S047"
+      ],
+      "section": "2.5.5 Round Robin"
+    },
+    "f1.3.21": {
+      "passages": [
+        "SOR-2026-08-P039-S046",
+        "SOR-2026-08-P039-S047"
+      ],
+      "section": "2.5.5 Round Robin"
+    },
+    "f1.3.22": {
+      "passages": [
+        "SOR-2026-08-P039-S046",
+        "SOR-2026-08-P039-S047"
+      ],
+      "section": "2.5.5 Round Robin"
+    },
+    "f1.3.23": {
+      "passages": [
+        "SOR-2026-08-P039-S046",
+        "SOR-2026-08-P039-S047"
+      ],
+      "section": "2.5.5 Round Robin"
+    }
+  }
+}

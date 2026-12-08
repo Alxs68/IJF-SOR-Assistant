@@ -1,0 +1,175 @@
+{
+  "schema": "penalty_catalog/v1",
+  "corpus_edition": "SOR-2026-08",
+  "description": "Mapeo canonico codigo de infraccion -> accion, tipo de sancion, alcance por categoria y terminos ES/EN. Lo consume normative_validator (M14c).",
+  "codes": {
+    "PS1": {
+      "action": "negative positions",
+      "type": "shido",
+      "scope": "all",
+      "terms": [
+        "negative position",
+        "posición negativa",
+        "bloqueo defensivo"
+      ]
+    },
+    "PS2": {
+      "action": "false attack",
+      "type": "shido",
+      "scope": "all",
+      "terms": [
+        "false attack",
+        "ataque falso"
+      ]
+    },
+    "PS3": {
+      "action": "pull down",
+      "type": "shido",
+      "scope": "all",
+      "terms": [
+        "pull down",
+        "tirar al suelo"
+      ]
+    },
+    "PS4": {
+      "action": "non combativity",
+      "type": "shido",
+      "scope": "all",
+      "terms": [
+        "non combativity",
+        "no combatividad",
+        "pasividad"
+      ]
+    },
+    "PS5": {
+      "action": "leave contest area",
+      "type": "shido",
+      "scope": "all",
+      "terms": [
+        "leave contest area",
+        "salir del área"
+      ]
+    },
+    "PS8": {
+      "action": "grab below belt",
+      "type": "shido",
+      "scope": "all",
+      "terms": [
+        "grab below belt",
+        "agarre bajo el cinturón",
+        "pierna en tachi-waza"
+      ]
+    },
+    "PS19": {
+      "action": "leg grabbing",
+      "type": "shido",
+      "scope": "all",
+      "terms": [
+        "leg grab",
+        "agarrar pierna",
+        "agarre de pierna"
+      ]
+    },
+    "PS31": {
+      "action": "kata-sankaku grip with lower injury risk",
+      "type": "shido",
+      "scope": "all",
+      "terms": [
+        "kata-sankaku",
+        "menor riesgo"
+      ]
+    },
+    "PS33": {
+      "action": "using head to throw in cadet",
+      "type": "shido",
+      "scope": "cadet",
+      "terms": [
+        "head to throw",
+        "cabeza para proyectar"
+      ]
+    },
+    "PS34": {
+      "action": "using head to defend in cadet",
+      "type": "shido",
+      "scope": "cadet",
+      "terms": [
+        "head to defend",
+        "cabeza para defender",
+        "defensa de cabeza",
+        "defensa con cabeza",
+        "head defence"
+      ]
+    },
+    "PS35": {
+      "action": "reverse seoi-nage in cadet",
+      "type": "shido",
+      "scope": "cadet",
+      "terms": [
+        "reverse seoi-nage",
+        "seoi-nage inverso"
+      ]
+    },
+    "PH1": {
+      "action": "head dive",
+      "type": "hansoku-make",
+      "scope": "all",
+      "terms": [
+        "head dive",
+        "inmersión de cabeza",
+        "buceo de cabeza"
+      ]
+    },
+    "PX1": {
+      "action": "kawazu-gake",
+      "type": "hansoku-make",
+      "scope": "all",
+      "terms": [
+        "kawazu-gake"
+      ]
+    },
+    "PX2": {
+      "action": "kani-basami",
+      "type": "hansoku-make",
+      "scope": "all",
+      "terms": [
+        "kani-basami"
+      ]
+    },
+    "PX3": {
+      "action": "do-jime",
+      "type": "hansoku-make",
+      "scope": "all",
+      "terms": [
+        "do-jime"
+      ]
+    },
+    "PX4": {
+      "action": "illegal kansetsu-waza",
+      "type": "hansoku-make",
+      "scope": "all",
+      "terms": [
+        "illegal kansetsu-waza",
+        "luxación ilegal"
+      ]
+    },
+    "PX7a": {
+      "action": "dangerous action",
+      "type": "hansoku-make",
+      "scope": "all",
+      "terms": [
+        "dangerous action",
+        "acción peligrosa"
+      ]
+    },
+    "PX7b": {
+      "action": "kata-sankaku throw higher risk",
+      "type": "hansoku-make",
+      "scope": "all",
+      "terms": [
+        "kata-sankaku",
+        "proyección con riesgo",
+        "higher risk"
+      ]
+    }
+  }
+}

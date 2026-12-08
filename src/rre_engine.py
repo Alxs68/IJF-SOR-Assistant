@@ -22,7 +22,7 @@ from collections import Counter
 import glob
 
 from src.data_context import DataContext
-from src.domain_lexicon import SPANISH_TO_ENGLISH_SYNONYMS
+from src.domain_lexicon import CLAUSE_TOKEN_CANONICAL, SPANISH_TO_ENGLISH_SYNONYMS
 from src.parent_child_retriever import (PC_AUX_TOP, PC_REF_DEPTH, build_channel, parent_child_enabled, query_variants,
                                          tokenize as pc_tokenize)
 from src.normative_ontology import NormativeOntology, NormativeDomain
@@ -32,6 +32,18 @@ from src.referee_command_disambiguator import RefereeCommandDisambiguator
 from src.normative_semantic_ranker import NormativeSemanticRanker
 from src.ood_detector import OODDetector
 from src.negative_domain_anchor_scoring import NegativeDomainAnchorScorer, NegativeDomainResult
+
+_CONFIG_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config")
+
+
+def _load_figure_section_map() -> Dict[str, List[str]]:
+    """M14c: plantillas F1.3 -> pasajes sustantivos de la Seccion 2 (config/figure_section_map.json)."""
+    with open(os.path.join(_CONFIG_DIR, "figure_section_map.json"), encoding="utf-8") as fh:
+        data = json.load(fh)
+    return {fig: list(entry.get("passages", [])) for fig, entry in data.get("figures", {}).items()}
+
+
+FIGURE_SECTION_MAP = _load_figure_section_map()
 
 # Domain-specific stopwords (English & Spanish functional words)
 # R1 (auditoria de trazabilidad): reserva de los mejores pasajes de cada canal. Desactivada por defecto
@@ -952,29 +964,7 @@ class ReasoningRetrievalEngine:
                     clauses.append(buf)
         return clauses
 
-    _CLAUSE_TOKEN_CANONICAL = {
-        # Equivalencias morfologicas y verbales generales de acciones reglamentarias en ingles
-        # (Nota: no mapear 'place' sustantivo de posicion/podio a 'put'; solo flexiones verbales inequívocas)
-        "puts": "put", "putting": "put", "places": "put", "placing": "put",
-        "presses": "put", "pressing": "put",
-        "hands": "hand", "arms": "arm", "legs": "leg", "feet": "foot", "faces": "face",
-        "fingers": "finger", "elbows": "elbow", "knees": "knee", "heads": "head",
-        "throats": "throat", "necks": "neck", "shoulders": "shoulder", "wrists": "wrist",
-        "escapes": "escape", "escaping": "escape", "escaped": "escape",
-        "immobilized": "osaekomi", "immobilised": "osaekomi", "immobilizing": "osaekomi", "immobilization": "osaekomi",
-        "pinned": "osaekomi", "pinning": "osaekomi",
-        "grabs": "grip", "grabbing": "grip", "grabbed": "grip", "grips": "grip", "gripping": "grip", "gripped": "grip",
-        "holds": "hold", "holding": "hold",
-        "strikes": "strike", "striking": "strike", "hits": "hit", "hitting": "hit",
-        "kicks": "kick", "kicking": "kick", "punches": "punch", "punching": "punch",
-        "dives": "dive", "diving": "dive", "dived": "dive",
-        "bridges": "bridge", "bridging": "bridge", "bridged": "bridge",
-        "interlocks": "interlock", "interlocking": "interlock", "interlocked": "interlock",
-        "breaks": "break", "breaking": "break", "broken": "break",
-        "bends": "bend", "bending": "bend", "bent": "bend",
-        "blocks": "block", "blocking": "block", "blocked": "block",
-        "opponents": "opponent", "competitors": "competitor", "athletes": "athlete", "referees": "referee",
-    }
+    _CLAUSE_TOKEN_CANONICAL = CLAUSE_TOKEN_CANONICAL  # M14a: fuente unica en domain_lexicon
 
     @classmethod
     def _normalize_clause_token(cls, tok: str) -> str:
@@ -1690,27 +1680,6 @@ class ReasoningRetrievalEngine:
         page_matches = re.findall(r'\b(?:p[aá]gina|p[aá]g\.?|page)\s*(\d+)\b', query, re.IGNORECASE)
         if page_matches:
             target_page = int(page_matches[0])
-            # Direct map from F1.3 diagram templates (pages 213-230) to substantive Section 2 articles
-            f1_to_sec2 = {
-                "f1.3.6": ["SOR-2026-08-P038-S042"],  # 2.5.1 Direct Knockout
-                "f1.3.7": ["SOR-2026-08-P038-S043"],  # 2.5.2 Quarter-final Repechage
-                "f1.3.8": ["SOR-2026-08-P038-S043"],
-                "f1.3.9": ["SOR-2026-08-P038-S043"],
-                "f1.3.10": ["SOR-2026-08-P038-S043"],
-                "f1.3.11": ["SOR-2026-08-P038-S043"],
-                "f1.3.12": ["SOR-2026-08-P038-S044"], # 2.5.3 Double Repechage
-                "f1.3.13": ["SOR-2026-08-P038-S044"],
-                "f1.3.14": ["SOR-2026-08-P038-S044"],
-                "f1.3.15": ["SOR-2026-08-P038-S044"], # Double Repechage up to 8
-                "f1.3.16": ["SOR-2026-08-P038-S045"], # 2.5.4 Full Repechage
-                "f1.3.17": ["SOR-2026-08-P038-S045"],
-                "f1.3.18": ["SOR-2026-08-P039-S046", "SOR-2026-08-P039-S047"], # 2.5.5 Round Robin
-                "f1.3.19": ["SOR-2026-08-P039-S046", "SOR-2026-08-P039-S047"],
-                "f1.3.20": ["SOR-2026-08-P039-S046", "SOR-2026-08-P039-S047"],
-                "f1.3.21": ["SOR-2026-08-P039-S046", "SOR-2026-08-P039-S047"],
-                "f1.3.22": ["SOR-2026-08-P039-S046", "SOR-2026-08-P039-S047"],
-                "f1.3.23": ["SOR-2026-08-P039-S046", "SOR-2026-08-P039-S047"]
-            }
 
             for p in self.passages:
                 if p.get("pdf_page_index") == target_page:
@@ -1718,8 +1687,8 @@ class ReasoningRetrievalEngine:
                     # Strong boost to place the queried physical page first in evidence
                     rrf_scores[pid] = rrf_scores.get(pid, 0.0) + 0.10
                     p_art = str(p.get("article_id", "")).lower()
-                    if p_art in f1_to_sec2:
-                        for sub_pid in f1_to_sec2[p_art]:
+                    if p_art in FIGURE_SECTION_MAP:
+                        for sub_pid in FIGURE_SECTION_MAP[p_art]:
                             if sub_pid in self.passages_by_id:
                                 # Substantive rule gets high score to accompany the visual template
                                 rrf_scores[sub_pid] = rrf_scores.get(sub_pid, 0.0) + 0.08

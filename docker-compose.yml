@@ -1,9 +1,11 @@
-version: '3.8'
-
 services:
   streamlit:
-    build: .
+    build:
+      context: .
+      args:
+        APP_UID: "${APP_UID:-1000}"     # M15: UID de appuser = propietario de ./data en el host (id -u)
     container_name: ijf-sor-assistant
+    mem_limit: "${APP_MEM_LIMIT:-2g}"   # M15: tope de RAM (VM OCI ~2.5 GB)
     ports:
       - "8501:8501"
     env_file:
@@ -38,11 +40,12 @@ services:
       GROQ_MAX_INPUT_TOKENS: "${GROQ_MAX_INPUT_TOKENS:-6500}"           # guardia: payload mayor salta Groq
       PAID_FALLBACK_MAX_PASSAGES: "${PAID_FALLBACK_MAX_PASSAGES:-8}"    # contexto compactado en el nivel 3
     restart: unless-stopped
+    # M15: el codigo va dentro de la imagen (rebuild en cada despliegue). Solo se monta ./data, que guarda lo que
+    # debe persistir: data/feedback/ y data/usage_metrics.json (se reescribe con os.replace: no montar el archivo
+    # suelto, un bind mount de archivo no admite el reemplazo atomico). docs/guides/ viaja en la imagen.
     volumes:
-      - .:/app
-      - /app/.venv
-      - /app/__pycache__
-      - hf_cache:/root/.cache/huggingface
+      - ./data:/app/data
+      - hf_cache:/home/appuser/.cache/huggingface
 
 volumes:
   hf_cache:

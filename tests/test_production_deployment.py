@@ -70,7 +70,12 @@ def test_prod_requirements_exclude_heavy_packages():
     prod = _requirements("requirements-prod.txt")
     assert not prod & HEAVY_DISTS
     assert {"onnxruntime", "tokenizers"} <= prod
-    assert {"onnxruntime", "tokenizers", "onnx"} <= _requirements("requirements.txt")
+    dev = _requirements("requirements-dev.txt")  # M16: dev = -r prod + herramientas
+    assert {"onnxruntime", "tokenizers", "onnx"} <= prod | dev
+    assert {"pytest", "torch", "sentence-transformers", "onnx", "playwright"} <= dev
+    assert not dev & (prod - {"-r"})
+    assert all("==" in line for line in open(os.path.join(ROOT, "requirements-prod.txt"), encoding="utf-8")
+               if line.strip() and not line.startswith("#"))
 
 
 def test_module_level_imports_are_covered_by_prod_requirements():
@@ -93,13 +98,16 @@ def test_dockerfile_and_compose_use_the_light_image():
         dockerfile = f.read()
     assert "ARG REQUIREMENTS=requirements-prod.txt" in dockerfile
     assert "pip install --no-cache-dir -r ${REQUIREMENTS}" in dockerfile
-    assert "COPY requirements.txt requirements-prod.txt ./" in dockerfile
+    assert "COPY requirements-prod.txt ${REQUIREMENTS} ./" in dockerfile  # M15/M16: solo los manifiestos necesarios
+    assert "USER appuser" in dockerfile and "HEALTHCHECK" in dockerfile and "graphviz \\" not in dockerfile
     assert re.search(r"ENV RRE_DENSE_BACKEND=auto\b", dockerfile)
     with open(os.path.join(ROOT, "docker-compose.yml"), encoding="utf-8") as f:
         compose = f.read()
     assert re.search(r'^\s+RRE_DENSE_BACKEND: "auto"', compose, re.M)
     assert re.search(r'^\s+RRE_UNIT_RETRIEVAL: "0"', compose, re.M)
-    assert "hf_cache:/root/.cache/huggingface" in compose
+    assert "hf_cache:/home/appuser/.cache/huggingface" in compose
+    assert "./data:/app/data" in compose and ".:/app" not in compose and "mem_limit:" in compose
+    assert not re.search(r"^version:", compose, re.M)
 
 
 # ------------------------------------------------------------------ exportacion de model.onnx

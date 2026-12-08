@@ -11,9 +11,11 @@ D_sim(q) = Cosine similarity to IJF SOR domain centroid
 O_cov(q) = Weighted ontology coverage in src/normative_ontology.py
 """
 
-from typing import Dict, List, Set, Tuple, Optional
+from typing import Dict, FrozenSet, List, Set, Tuple, Optional
 import os
 import re
+
+from src.domain_lexicon import OOD_GENERIC_SPORT_WORDS, OOD_HIGH_WEIGHT_TERMS, OOD_UNREGULATED_ASPECT_WORDS  # M14b
 import numpy as np
 
 from src.normative_ontology import NormativeOntology, NormativeDomain
@@ -29,41 +31,13 @@ class OODDetector:
     THETA_OOD: float = 0.38
 
     # Non-specific cross-sport generic words that do NOT count toward judo grounding on their own
-    GENERIC_SPORT_WORDS: Set[str] = {
-        "falta", "faltas", "tiempo", "regla", "reglas", "sistema", "sistemas",
-        "personal", "personales", "libre", "libres", "accion", "acciones",
-        "oficial", "oficiales", "sancion", "sanciones", "castigo", "infraccion"
-    }
+    GENERIC_SPORT_WORDS: FrozenSet[str] = OOD_GENERIC_SPORT_WORDS
 
     # Specific judo technical term weights for ontology coverage (Koka excluded as abolished in 2008)
-    HIGH_WEIGHT_TERMS: Set[str] = {
-        "judo", "judoka", "judogi", "ippon", "waza-ari", "wazaari", "yuko",
-        "osaekomi", "toketa", "shime-waza", "kansetsu-waza", "shido", "hansoku-make",
-        "hansokumake", "tori", "uke", "tatami", "seoi-nage", "kawazu-gake", "mate",
-        "matte", "hajime", "sore-made", "sono-mama", "kiken-gachi", "golden score",
-        "sokuteiki", "backnumber", "shushin", "fukushin", "care system", "puente",
-        "cadete", "cadetes", "senior", "seniors", "junior", "juniors", "combate", "contest",
-        "veterano", "veteranos", "veteran", "veterans", "master", "masters",
-        "entrenador", "entrenadores", "coach", "coaches", "vestimenta", "dress code",
-        "antidopaje", "dopaje", "doping", "anti-doping",
-        "disciplinario", "disciplinaria", "disciplinary", "etica", "ética", "ethics",
-        "pesaje", "weigh-in", "draw", "sorteo", "repechage", "repesca",
-        "descalificacion", "descalificaciones", "descalificado", "inmovilizacion",
-        "inmovilizaciones", "estrangulacion", "luxacion", "proyeccion",
-        "lanzamiento", "agarre", "duracion",
-        "ne-waza", "newaza", "tachi-waza", "tachiwaza", "kumikata", "kumi-kata",
-        "fusen-gachi", "fusengachi", "prohibited", "prohibido", "prohibida",
-        "ilegal", "illegal", "oponente", "opponent", "rival", "competidor",
-        "competitor", "escapar", "escape"
-    }
+    HIGH_WEIGHT_TERMS: FrozenSet[str] = OOD_HIGH_WEIGHT_TERMS
 
     # Words representing concepts not regulated by IJF SOR 2026 competition/sport rules
-    UNREGULATED_ASPECT_WORDS: Set[str] = {
-        "salario", "salarios", "sueldo", "sueldos", "remuneracion", "remuneraciones",
-        "nomina", "cuota", "cuotas", "precio", "precios", "costo", "costos",
-        "guarderia", "recreativo", "recreativa", "escolar", "1882", "fundador",
-        "fundacion", "chui", "keikoku", "koka"
-    }
+    UNREGULATED_ASPECT_WORDS: FrozenSet[str] = OOD_UNREGULATED_ASPECT_WORDS
 
     def __init__(self, dense_model=None, dense_embeddings=None):
         self.dense_model = dense_model

@@ -160,5 +160,5 @@ def fix_reciprocity(brain_dir):
     print("Reciprocity fix complete!")
 
 if __name__ == '__main__':
-    brain_path = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    brain_path = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # raiz del repo (M16: scripts/utils/)
     fix_reciprocity(brain_path)

@@ -5,8 +5,10 @@ referee voice commands (Mate/Matte, Hajime, Sore-made, Sono-mama).
 Differentiates verbal referee commands from descriptive, procedural, or textile occurrences.
 """
 
-from typing import Dict, List, Set, Tuple, Optional
+from typing import Dict, FrozenSet, List, Set, Tuple, Optional
 import re
+
+from src.domain_lexicon import COMMAND_VERBAL_ACTION_TRIGGERS, COMMAND_MATERIAL_EQUIPMENT_TRIGGERS  # M14b
 
 
 class RefereeCommandDisambiguator:
@@ -45,19 +47,10 @@ class RefereeCommandDisambiguator:
     }
 
     # Context indicators for verbal referee action intent
-    VERBAL_ACTION_TRIGGERS: Set[str] = {
-        "marca", "marcar", "dice", "decir", "voz", "grita", "gritar", "indica", "indicar",
-        "detiene", "detener", "detencion", "parar", "para", "reanuda", "reanudar", "ordena",
-        "orden", "ordenar", "arbitro", "referee", "shushin", "cuando", "situacion", "situaciones",
-        "call", "calls", "stop", "resume", "signal", "gesto", "gestos"
-    }
+    VERBAL_ACTION_TRIGGERS: FrozenSet[str] = COMMAND_VERBAL_ACTION_TRIGGERS
 
     # Context indicators for material, equipment, textile intent
-    MATERIAL_EQUIPMENT_TRIGGERS: Set[str] = {
-        "judogi", "traje", "uniforme", "kimono", "tela", "material", "materiales",
-        "fabricante", "maker", "label", "etiqueta", "parche", "dorsal", "cinturon",
-        "algodon", "poliester", "sokuteiki", "costura", "costuras"
-    }
+    MATERIAL_EQUIPMENT_TRIGGERS: FrozenSet[str] = COMMAND_MATERIAL_EQUIPMENT_TRIGGERS
 
     @classmethod
     def analyze_query(cls, query: str) -> Dict[str, any]:

@@ -7,6 +7,22 @@ Versionado semántico (SemVer):
 
 La versión de la aplicación está en `src/app_version.py`. La barra lateral la muestra y los reportes de usuario la registran. Es independiente de la edición del SOR (`corpus_config.version_label`, 14 de agosto de 2026).
 
+## v1.6.5 — 2026-12-08
+
+M12 (correcciones de estrés) y M13–M16 (limpieza estructural, sin cambios de comportamiento normativo).
+
+- **Detalle:** [`docs/deployment/RELEASE_v1.6.5_2026-12-08.md`](docs/deployment/RELEASE_v1.6.5_2026-12-08.md).
+
+**Corregido**
+- **M12:** conjunciones huérfanas tras la poda de citas, duplicación «Art. Artículo», divisor de escenarios (disyunciones internas, tope de subconsultas implícitas) y renumeración de estados podados.
+
+**Cambiado**
+- **M13:** retirado código sin uso (`VectorStore.index_passage_corpus`, `scripts/audit_shadow_phase1.py`).
+- **M14a/b:** sinónimos, reescrituras terminológicas y vocabularios de OOD, reranker y comandos arbitrales centralizados en `src/domain_lexicon.py`.
+- **M14c:** mapa de figuras F1.3 y catálogo de códigos de infracción en `config/figure_section_map.json` y `config/penalty_catalog.json`.
+- **M15:** Docker endurecido: sin `version`, `mem_limit`, solo `./data` montado (el código va en la imagen), usuario `appuser`, `HF_HOME` propio, `HEALTHCHECK`, sin `graphviz`; `.dockerignore` excluye `experiments/`, `data/eval/`, `docs/archive/` (`docs/guides/` se mantiene).
+- **M16:** `fix_graph_reciprocity.py` migrado a `scripts/utils/`; históricos (`reports/`, `task.md`, `walkthrough.md`, `technical_defense_guide.md`) en `docs/archive/`; `requirements-prod.txt` con versiones fijadas y `requirements-dev.txt` para desarrollo y pruebas.
+
 ## v1.6.4 — 2026-12-08
 
 Correcciones de M11h, M11i y M11j (integridad normativa de la síntesis y limpieza tras la poda de V4).

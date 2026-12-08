@@ -12,6 +12,12 @@ valores distintos segun la etapa, y mezclarlos cambiaria la recuperacion y la si
 - JAPANESE_TERMS: glosario de terminos japoneses del judo (romaji) con sus equivalentes EN/ES. Solo etiqueta
   chunks en la ingesta (scripts/build_parent_child_index.py); no expande consultas.
 - SANCTION_TERMS: vocabulario de sanciones por gravedad descendente. Solo etiqueta chunks en la ingesta.
+- CLAUSE_TOKEN_CANONICAL (M14a): flexiones EN -> lema para comparar clausulas (rre_engine).
+- PRESENTATION_TERM_REWRITES (M14a): normalizacion terminologica de la respuesta (response_structurer).
+- OOD_* / RANKER_* / COMMAND_* (M14b): vocabularios del detector OOD, del reranker normativo y del
+  desambiguador de comandos arbitrales (ood_detector, normative_semantic_ranker, referee_command_disambiguator).
+
+Los catalogos estructurados del corpus (figuras F1.3, codigos de infraccion) viven en config/*.json (M14c).
 
 Solo datos: este modulo no importa nada del proyecto.
 """
@@ -916,3 +922,105 @@ OUTCOME_INTERRUPTION_TERMS = (
     "medico", "médico", "doctor", "medical", "sangra", "sangrado", "hemorragia", "bleeding", "resultado", "result",
     "decision", "decisión",
 )
+
+# M14a: formas flexionadas EN -> lema canonico para comparar clausulas normativas (rre_engine). Solo datos.
+CLAUSE_TOKEN_CANONICAL = {
+    # Equivalencias morfologicas y verbales generales de acciones reglamentarias en ingles
+    # (Nota: no mapear 'place' sustantivo de posicion/podio a 'put'; solo flexiones verbales inequívocas)
+    "puts": "put", "putting": "put", "places": "put", "placing": "put",
+    "presses": "put", "pressing": "put",
+    "hands": "hand", "arms": "arm", "legs": "leg", "feet": "foot", "faces": "face",
+    "fingers": "finger", "elbows": "elbow", "knees": "knee", "heads": "head",
+    "throats": "throat", "necks": "neck", "shoulders": "shoulder", "wrists": "wrist",
+    "escapes": "escape", "escaping": "escape", "escaped": "escape",
+    "immobilized": "osaekomi", "immobilised": "osaekomi", "immobilizing": "osaekomi", "immobilization": "osaekomi",
+    "pinned": "osaekomi", "pinning": "osaekomi",
+    "grabs": "grip", "grabbing": "grip", "grabbed": "grip", "grips": "grip", "gripping": "grip", "gripped": "grip",
+    "holds": "hold", "holding": "hold",
+    "strikes": "strike", "striking": "strike", "hits": "hit", "hitting": "hit",
+    "kicks": "kick", "kicking": "kick", "punches": "punch", "punching": "punch",
+    "dives": "dive", "diving": "dive", "dived": "dive",
+    "bridges": "bridge", "bridging": "bridge", "bridged": "bridge",
+    "interlocks": "interlock", "interlocking": "interlock", "interlocked": "interlock",
+    "breaks": "break", "breaking": "break", "broken": "break",
+    "bends": "bend", "bending": "bend", "bent": "bend",
+    "blocks": "block", "blocking": "block", "blocked": "block",
+    "opponents": "opponent", "competitors": "competitor", "athletes": "athlete", "referees": "referee",
+    
+}
+
+# M14a: normalizacion de terminologia en la presentacion de la respuesta (response_structurer).
+# fields: campos donde aplica ("summary", "analysis"); skip_if_present: no reescribir si ya esta la forma final.
+PRESENTATION_TERM_REWRITES = (
+    {"pattern": r"Ippon!\s+Sore-made!", "replacement": "Ippon! Sore-Made!", "ignore_case": True,
+     "fields": ("summary", "analysis")},
+    {"pattern": r"tercer Shido", "replacement": "tercer (3er) Shido", "ignore_case": False,
+     "fields": ("analysis",), "skip_if_present": "tercer (3er) Shido"},
+)
+
+# M14b: vocabulario de anclaje de dominio del detector OOD (ood_detector). Solo datos.
+OOD_GENERIC_SPORT_WORDS = frozenset({
+    "falta", "faltas", "tiempo", "regla", "reglas", "sistema", "sistemas",
+    "personal", "personales", "libre", "libres", "accion", "acciones",
+    "oficial", "oficiales", "sancion", "sanciones", "castigo", "infraccion"
+})
+OOD_HIGH_WEIGHT_TERMS = frozenset({
+    "judo", "judoka", "judogi", "ippon", "waza-ari", "wazaari", "yuko",
+    "osaekomi", "toketa", "shime-waza", "kansetsu-waza", "shido", "hansoku-make",
+    "hansokumake", "tori", "uke", "tatami", "seoi-nage", "kawazu-gake", "mate",
+    "matte", "hajime", "sore-made", "sono-mama", "kiken-gachi", "golden score",
+    "sokuteiki", "backnumber", "shushin", "fukushin", "care system", "puente",
+    "cadete", "cadetes", "senior", "seniors", "junior", "juniors", "combate", "contest",
+    "veterano", "veteranos", "veteran", "veterans", "master", "masters",
+    "entrenador", "entrenadores", "coach", "coaches", "vestimenta", "dress code",
+    "antidopaje", "dopaje", "doping", "anti-doping",
+    "disciplinario", "disciplinaria", "disciplinary", "etica", "ética", "ethics",
+    "pesaje", "weigh-in", "draw", "sorteo", "repechage", "repesca",
+    "descalificacion", "descalificaciones", "descalificado", "inmovilizacion",
+    "inmovilizaciones", "estrangulacion", "luxacion", "proyeccion",
+    "lanzamiento", "agarre", "duracion",
+    "ne-waza", "newaza", "tachi-waza", "tachiwaza", "kumikata", "kumi-kata",
+    "fusen-gachi", "fusengachi", "prohibited", "prohibido", "prohibida",
+    "ilegal", "illegal", "oponente", "opponent", "rival", "competidor",
+    "competitor", "escapar", "escape"
+})
+OOD_UNREGULATED_ASPECT_WORDS = frozenset({
+    "salario", "salarios", "sueldo", "sueldos", "remuneracion", "remuneraciones",
+    "nomina", "cuota", "cuotas", "precio", "precios", "costo", "costos",
+    "guarderia", "recreativo", "recreativa", "escolar", "1882", "fundador",
+    "fundacion", "chui", "keikoku", "koka"
+})
+
+# M14b: disparadores de intencion evaluativa/infraestructura del reranker (normative_semantic_ranker). Solo datos.
+RANKER_EVALUATION_TRIGGERS = frozenset({
+    "puntuacion", "puntuaciones", "puntua", "puntuar", "score", "scoring",
+    "wazaari", "waza-ari", "ippon", "yuko", "sancion", "sanciones", "shido",
+    "hansokumake", "hansoku-make", "descalificacion", "cae", "caida", "caer",
+    "proyecta", "proyeccion", "proyecciones", "inmoviliza", "inmovilizacion",
+    "toketa", "osaekomi", "derriba", "derribo", "valoracion", "valora",
+    "perpendicular", "costado", "espalda", "codo", "brazo", "rodilla",
+    "puente", "bridge"
+})
+RANKER_PURE_INFRASTRUCTURE_TRIGGERS = frozenset({
+    "medida", "medidas", "dimension", "dimensiones", "metro", "metros",
+    "tamano", "tamaño", "ancho", "largo", "grosor", "espesor", "color",
+    "colores", "superficie", "colchoneta", "colchonetas", "safety area",
+    "distancia", "distancias"
+})
+RANKER_INFRASTRUCTURE_MARKERS = frozenset({
+    "field of play", "competition area", "facilities", "tatami specifications",
+    "article 8", "appendix b", "b1.8", "area de competicion", "area de seguridad"
+})
+
+# M14b: contexto verbal vs material de los comandos arbitrales (referee_command_disambiguator). Solo datos.
+COMMAND_VERBAL_ACTION_TRIGGERS = frozenset({
+    "marca", "marcar", "dice", "decir", "voz", "grita", "gritar", "indica", "indicar",
+    "detiene", "detener", "detencion", "parar", "para", "reanuda", "reanudar", "ordena",
+    "orden", "ordenar", "arbitro", "referee", "shushin", "cuando", "situacion", "situaciones",
+    "call", "calls", "stop", "resume", "signal", "gesto", "gestos"
+})
+COMMAND_MATERIAL_EQUIPMENT_TRIGGERS = frozenset({
+    "judogi", "traje", "uniforme", "kimono", "tela", "material", "materiales",
+    "fabricante", "maker", "label", "etiqueta", "parche", "dorsal", "cinturon",
+    "algodon", "poliester", "sokuteiki", "costura", "costuras"
+})
