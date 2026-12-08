@@ -229,8 +229,14 @@ def complementary_sources_rule(has_auxiliary):
                  "rige en su ámbito propio. Puedes mencionar un bloque en el texto con su marca exacta ([AUX-1], "
                  "[AUX-2]...) SOLO si copias su respaldo LITERAL en 'doctrine_quotes' con esa misma marca en 'aux_ref'; "
                  "una marca sin cita literal se retira. ")
-    return rule + ("Ninguna fuente complementaria crea, amplía ni contradice una regla del SOR: si discrepan, prevalece "
-                   "el SOR y lo indicas en 'limitations'. Toda conclusión se apoya en pasajes SOR citados.\n")
+    return rule + ("Vigencia: el SOR 2026-08 es la única edición vigente; las fuentes complementarias solo complementan "
+                   "lo vigente y ninguna crea, amplía ni contradice una regla del SOR. Si una fuente complementaria "
+                   "establece una sanción, prohibición, puntuación, criterio o ámbito de aplicación que los pasajes SOR "
+                   "entregados no establecen para ese supuesto, o que los contradice, ese contenido NO es vigente: no lo "
+                   "uses en ninguna conclusión ni lo copies en 'doctrine_quotes'; solo lo indicas en 'limitations' como "
+                   "discrepancia descartada. Sí puedes usar la fuente complementaria que aclara cómo se aplica una regla "
+                   "del SOR o delimita qué supuestos quedan dentro o fuera de ella. Toda conclusión se apoya en pasajes "
+                   "SOR citados.\n")
 
 
 NO_EXPRESS_REGULATION = _v4.NO_EXPRESS_REGULATION   # una sola definicion: V4 la aplica a las ramas sin respaldo
@@ -1438,7 +1444,9 @@ class ArbitrationDecisionAssistant:
             "   (c) Criterio Arbitral / Aspecto No Regulado Expresamente: apreciaciones de juicio sobre el tatami o supuestos fácticos no zanjados en la norma escrita; PROHIBIDO convertirlos en mandatos oficiales; deben declararse como apreciación o limitación documental.\n"
             "2. Prohibición de Invención de Reglas y Procedimientos: Prohibido inventar o deducir excepciones, artículos, fórmulas de puntuación, secuencias de evaluación, obligaciones o sanciones no respaldadas textualmente.\n"
             "3. Rigor Textual vs. Interpretación: Responde prioritariamente con lo que establece el texto oficial del SOR 2026. Si un aspecto no está regulado expresamente en los pasajes certificados, decláralo de inmediato como limitación documental en 'limitations' sin resolver contradicciones o lagunas mediante suposiciones.\n"
-            "4. Prohibición de Extrapolación Automática: PROHIBIDO extrapolar sanciones, restricciones, tolerancias o autorizaciones entre categorías de edad (ej. cadetes vs. juniors/séniors), roles (tori vs. uke) o circunstancias de combate, a menos que el texto oficial lo ordene expresamente.\n"
+            "4. Prohibición de Extrapolación Automática: PROHIBIDO extrapolar sanciones, restricciones, tolerancias o autorizaciones entre categorías de edad (ej. cadetes vs. juniors/séniors), roles (tori vs. uke) o circunstancias de combate, a menos que el texto oficial lo ordene expresamente. "
+            "Tipicidad de las Sanciones: una sanción corresponde solo a la conducta que reúne TODOS los elementos que el pasaje describe y dentro del ámbito que el propio pasaje fija; no la apliques por analogía a una conducta distinta, más amplia o a la que le falte alguno de esos elementos. Si ninguna disposición vigente sanciona la conducta consultada en su ámbito, decláralo así (sin sanción expresa en el SOR vigente) en lugar de aplicar la sanción de la conducta más próxima. "
+            "Concurrencia y Especialidad: una disposición especial (por categoría, edad o contexto) solo desplaza o modula a una disposición general cuando regula exactamente la MISMA conducta, con los mismos elementos; si regula una conducta distinta, ambas coexisten y cada una se aplica solo a su propia conducta. Nunca presentes la sanción de una conducta distinta y menos grave prevista para una categoría como excepción o atenuante de una infracción grave general aplicable a todas las categorías; si mencionas ambas, indica expresamente que se refieren a conductas distintas.\n"
             "5. No Asunción de Hechos: No asumas hechos, intenciones ni datos fácticos que el usuario no haya especificado en su consulta.\n"
             "6. Análisis Diferenciado por Escenarios: Si la situación fáctica consultada admite ramificaciones o consecuencias reglamentarias distintas según variables determinantes (acción técnica deliberada vs. accidental/fortuita; rol atacante tori vs. defensor uke; categoría cadete vs. adulto; área de combate vs. seguridad), analiza separadamente cada escenario relevante en 'summary' y 'extended_analysis' ('Escenario A: ..., Escenario B: ...').\n"
             f"{T['rule7']}"

@@ -78,5 +78,15 @@ Orden aprobado por el Product Owner (2026-12-04): M1 → M2 → M3 → M4 → M0
     - [ ] actualizar el hash de `DOC-SOR-2026-08` en el catálogo CSV (dato del catálogo: decide el PO);
     - [ ] agregar la fila faltante de `LA28 FAQ` (dato del catálogo: decide el PO).
   - [ ] Medir en vivo (con autorización de API) el consumo real por consulta antes/después de M11; offline solo se mide el texto de entrada.
+- [x] **M11 post-release (2026-12-07, `450f7f3`, `dc78563`, en `main`).** Cada subconsulta en viñeta recibe solo las cláusulas de la narración que le corresponden (`focused_context`), y se amplía el léxico ES/EN (costado, codo, inmovilizar).
+- [x] **M11e (2026-12-07, `f85ddce`, `94829ca`, en `main`).** Precedencia temporal de los eventos terminales en las consultas secuenciales (`TEMPORAL_PRECEDENCE_RULE`). V4 acepta la aclaración «solo si el hecho anterior no terminó el combate».
+- [x] **M11f (2026-12-07, `e31a9ae`, `95c52d0`, en `main`).** Deducción de efectos implícitos de estado, con una cita por eslabón, y propagación del límite de tiempo de la historia a las subconsultas de interrupción o resultado. V4 juzga cada eslabón contra su pasaje.
+- [x] **M11g (2026-12-07, `a306869`, `679780c`, en `main`).** Solo se propaga la expresión temporal (`_temporal_span`) y se añade léxico de fin de tiempo (bocina, horn, buzzer…). Q1 recupera P153 (Art. 8).
+  - Desviación de protocolo: M11 post-release a M11g se hicieron directamente en `main`.
+- [x] **M11h (2026-12-08, rama `fix/m11h-tipicidad-sanciones`).** Tipicidad de las sanciones (regla 4) y vigencia del SOR 2026-08 frente a las fuentes complementarias (regla 11 y V4). Informe: `docs/audits/INFORME_M11H_TIPICIDAD_VIGENCIA_2026-12-08.md`.
+  - pytest: 1441 pasan, 0 fallan.
+  - [x] Verificación en vivo (2026-12-08, sin caché): C1, C2 y C3 ✅. C4 ✅ tras la regla de concurrencia y especialidad (ADA regla 4 + V4); la excepción de cadetes la retira V4, no el generador.
+  - [ ] Seguimiento: el generador sigue mezclando las reglas especiales de otra conducta (las retira V4). C4 no responde expresamente «no depende de la categoría» y C2 no usa la fórmula «sin sanción expresa en el SOR vigente». Hay que vigilarlo en la A/B.
+  - [ ] Misión aparte, con validación del PO fragmento a fragmento: marcar en la capa Padre-Hijo los fragmentos de la Guía que contradicen el SOR 2026-08 (por ejemplo, pág. 61).
 - [x] **H5 (2026-12-05).** Limpieza de conectores colgantes tras la poda y coherencia del resumen con los veredictos NO/SIN_RESPALDO (`answer_verification.py`).
 - [ ] **Deuda pendiente.** Tabla fija de figuras `f1.3.x` → pasajes `P038` en `rre_engine.py` (~l.1570). Lista de palabras clave en español para detectar el idioma en `_translate_to_technical_english`.
