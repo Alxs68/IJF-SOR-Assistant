@@ -22,6 +22,7 @@ import urllib.error
 from typing import Optional, Dict, Any, Tuple, List
 from rre_engine import ReasoningRetrievalEngine, multi_event_budget as _me_budget, MULTI_EVENT_HARD_CAP as _ME_HARD_CAP
 from citation_resolver import resolve_url, format_citations
+from citation_render import article_ref
 from corpus_config import get_active_corpus_config
 import time
 import contextvars
@@ -243,6 +244,7 @@ def complementary_sources_rule(has_auxiliary):
 
 
 NO_EXPRESS_REGULATION = _v4.NO_EXPRESS_REGULATION   # una sola definicion: V4 la aplica a las ramas sin respaldo
+SCENARIO_MAX_SUBQUERIES = 3   # M12c: con 3+ subconsultas no se suman escenarios a 'sub_answers'
 
 
 def scenarios_prompt(shape):
@@ -1190,7 +1192,7 @@ class ArbitrationDecisionAssistant:
                     validity=ValidityStatus.VIGENTE,
                     eligibility=EligibilityStatus.ELIGIBLE_DECISORIA,
                     semantic_relevance_score=min(1.0, max(0.0, float(ev.get("score", 0.5)))),
-                    article_number=f"Art. {ev.get('article_id')}" if ev.get("article_id") else None,
+                    article_number=article_ref(ev.get("article_id")) or None,
                     page_number=ev.get("page"),
                     paragraph_or_section=ev.get("title"),
                     url_reference=ev.get("source_url")
@@ -1337,13 +1339,15 @@ class ArbitrationDecisionAssistant:
         for ev in evidence:
             ev_txt = _render_passage_text_for_prompt(ev)
             context_blocks.append(
-                f"[{ev['passage_id']}] {ev['title']} (Art. {ev['article_id']}, Pág. {ev['page']}):\n"
+                f"[{ev['passage_id']}] {ev['title']} ({article_ref(ev.get('article_id')) or 'Art. ?'}, "
+                f"Pág. {ev['page']}):\n"
                 f"{ev_txt}"
             )
         for rel in related:
             rel_txt = _render_passage_text_for_prompt(rel)
             context_blocks.append(
-                f"[{rel['passage_id']}] {rel['title']} (Art. {rel['article_id']}, Pág. {rel['page']}) [Referencia Cruzada desde {rel['source_seed']}]:\n"
+                f"[{rel['passage_id']}] {rel['title']} ({article_ref(rel.get('article_id')) or 'Art. ?'}, "
+                f"Pág. {rel['page']}) [Referencia Cruzada desde {rel['source_seed']}]:\n"
                 f"{rel_txt}"
             )
 
@@ -1407,7 +1411,10 @@ class ArbitrationDecisionAssistant:
         if answer_sub_queries:
             T = dict(T, summary=SUB_SUMMARY_TEXT)
         # M10c: escenarios por rama solo con V4 (que los verifica uno a uno y garantiza que ninguna rama se omite).
-        scenario_mode = shape["type"] != "SIMPLE" and unified and _v4.enabled()
+        # M12c: una consulta multirregla (3+ subconsultas) ya se estructura por 'sub_answers'; sumarle escenarios
+        # duplica la salida. Los escenarios quedan para consultas simples o de dos subconsultas.
+        scenario_mode = (shape["type"] != "SIMPLE" and unified and _v4.enabled()
+                         and len(answer_sub_queries) < SCENARIO_MAX_SUBQUERIES)
         prompt = (
             "Eres el Asistente de Decisión Arbitral (ADA) oficial de la Federación Internacional de Judo (IJF).\n"
             f"Edición normativa aplicable: {self.config['version_label']} (14 de agosto de 2026).\n\n"
@@ -1797,15 +1804,7 @@ class ArbitrationDecisionAssistant:
 
             exact_quote, text_snippet = self.extract_exact_quote(p, query=situation_query)
 
-            raw_art = str(p.get("article_id") or "").strip()
-            if re.match(r"^article\s+", raw_art, re.IGNORECASE):
-                clean_art_id = re.sub(r"^article\s+", "Art. ", raw_art, flags=re.IGNORECASE)
-            elif re.match(r"^art\.?\s*", raw_art, re.IGNORECASE):
-                clean_art_id = raw_art
-            elif raw_art:
-                clean_art_id = f"Art. {raw_art}"
-            else:
-                clean_art_id = p.get("title", "")
+            clean_art_id = article_ref(p.get("article_id")) or p.get("title", "")   # M12b: etiqueta canonica
 
             rich_citations_map[pid] = {
                 "passage_id": pid,
