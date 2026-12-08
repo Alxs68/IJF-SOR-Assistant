@@ -44,6 +44,11 @@ import re
 import unicodedata
 from typing import Any, Dict, List, Optional
 
+try:
+    from decision_integrity import content_stems as _content_stems
+except ImportError:  # pragma: no cover - ejecucion como paquete
+    from src.decision_integrity import content_stems as _content_stems
+
 DEFAULT_MAX_SUBQUERIES = 7
 _KINDS = ("explicit", "implicit")
 
@@ -292,6 +297,33 @@ def bullet_decomposition(query: str, search_query_en: str, max_n: Optional[int] 
             "sub_queries": subs, "dropped": []}
 
 
+SUB_CONTEXT_MAX_WORDS = 40
+_CLAUSE_SPLIT = re.compile(r"(?<=[.;:!?])\s+|\s*;\s*")
+
+
+def focused_context(context: str, question: str) -> str:
+    """Parte del relato que corresponde a una subconsulta: las oraciones del contexto con MAS terminos de contenido
+    en comun con la pregunta, sin contar los que aparecen en la mitad o mas de las oraciones (actores del relato:
+    «judoka», «blanco», «azul»...); a igualdad, desempatan esos terminos comunes y despues la oracion mas
+    descriptiva (la que narra el hecho, no el marcador). Sin ninguna coincidencia, el contexto completo. Con el relato entero delante,
+    todas las subconsultas recuperaban los mismos pasajes y las preguntas concretas perdian su articulo."""
+    clauses = [c.strip(" ,.;:") for c in _CLAUSE_SPLIT.split(context or "") if c.strip(" ,.;:")]
+    if len(clauses) < 2:
+        return context
+    stems = [_content_stems(c) for c in clauses]
+    counts: Dict[str, int] = {}
+    for s in stems:
+        for t in s:
+            counts[t] = counts.get(t, 0) + 1
+    common = {t for t, c in counts.items() if c >= max(2, (len(clauses) + 1) // 2)}
+    q_stems = _content_stems(question)
+    wanted = q_stems - common
+    scores = [(len(s & wanted), len(s & q_stems & common), len(s - common)) for s in stems]
+    best = max(scores)
+    keep = [c for c, sc in zip(clauses, scores) if best[0] and sc == best]
+    return ". ".join(keep) if keep else context
+
+
 def _subs_from_items(q: str, questions: List[str], max_n: Optional[int] = None,
                      strip_markers: bool = False) -> List[Dict[str, str]]:
     """Una subconsulta por elemento, con el contexto narrativo de la consulta (lo que no es ningun elemento)."""
@@ -304,16 +336,15 @@ def _subs_from_items(q: str, questions: List[str], max_n: Optional[int] = None,
         if strip_markers:   # vinetas: quedan sus marcadores sueltos al retirar el texto de cada una
             context = _BULLET_MARKER_ONLY.sub(" ", context).replace("•", " ")
         context = " ".join(context.split()).strip(" ,;:.")
-        ctx_words = context.split()
-        if len(ctx_words) > 40:
-            context = " ".join(ctx_words[:40])
         seen = set()
         for qq in questions:
             key = _norm(qq)
             if key in seen:
                 continue
             seen.add(key)
-            text = f"{context}. {qq}" if context else qq
+            # La parte del relato de ESTA subconsulta, y despues el tope de 40 palabras.
+            sub_context = " ".join(focused_context(context, qq).split()[:SUB_CONTEXT_MAX_WORDS])
+            text = f"{sub_context}. {qq}" if sub_context else qq
             subs.append({"id": f"Q{len(subs) + 1}", "kind": "explicit", "depends_on": "", "source_span": qq,
                          "question_es": text, "technical_en": ""})
         if len(subs) > n_max:
