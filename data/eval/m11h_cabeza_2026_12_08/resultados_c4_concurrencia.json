@@ -1,0 +1,674 @@
+[
+ {
+  "id": "C4_head_diving_cualquier_categoria",
+  "query": "Un atleta se clava de cabeza en el tatami (head diving) al intentar uchi-mata. ¿Qué sanción corresponde y depende de la categoría de edad?",
+  "secs": 29.7,
+  "result": {
+   "query": "Un atleta se clava de cabeza en el tatami (head diving) al intentar uchi-mata. ¿Qué sanción corresponde y depende de la categoría de edad?",
+   "answer": "⚖️ **Síntesis Analítica IA (Gemini — gemini-flash-latest)**\n\nLanzarse de cabeza (head diving) al intentar uchi-mata se sanciona como técnica peligrosa con hansoku-make directo, finalizando el combate con victoria por ippon para el adversario pero permitiendo a tori continuar en la competición conforme a [SOR-2026-08-P190-S197](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=190).\n\n---\n\n#### 📜 Preceptos y Artículos Aplicables\nLa materia se rige por el Art. 18.2 y Art. 18.2.1 [SOR-2026-08-P190-S197](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=190) (Pág. 190) como regla general que califica el head diving como técnica peligrosa y tipifica expresamente el intento de uchi-mata lanzándose hacia adelante y abajo; el Art. 18 [SOR-2026-08-P175-S191](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=175) (Pág. 175) como procedimiento de interrupción y penalización; y el Art. 18.1.4, punto 33 [SOR-2026-08-P188-S196](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=188) (Pág. 188) como norma especial para competiciones cadetes.\n\n#### ⚖️ Condiciones, Excepciones y Restricciones\nEn la regla general de técnicas peligrosas, si se otorga hansoku-make el atleta puede continuar en el evento [SOR-2026-08-P190-S197](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=190). Restricción de procedimiento: el árbitro central debe consultar con los Supervisores o Directores de Arbitraje antes de otorgar el hansoku-make y llenar el formulario oficial correspondiente [SOR-2026-08-P190-S197](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=190).\n\n#### 🔍 Análisis Arbitral Ampliado\nEscenario A (Competiciones estándar / Júnior y Sénior): Al intentar uchi-mata, tori se inclina hacia adelante y hacia abajo clavándose de cabeza en el tatami (head diving). De acuerdo con el Art. 18.2.1 [SOR-2026-08-P190-S197](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=190), la acción se cataloga como técnica peligrosa. El árbitro debe detener el combate con Mate! conforme al Art. 18 [SOR-2026-08-P175-S191](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=175), hacer volver a los judokas a la posición de inicio y, previa consulta obligatoria con los Directores de Arbitraje o Supervisores IJF [SOR-2026-08-P190-S197](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=190), descalificar a tori con hansoku-make. El rival gana el combate por ippon [SOR-2026-08-P190-S197](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=190). Como se trata de una infracción por técnica peligrosa (y no contra el espíritu del judo), tori puede continuar en las siguientes fases de la competición si correspondiera [SOR-2026-08-P190-S197](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=190).\n\n#### ⚠️ Límites de la Evidencia\nSe retiró de esta respuesta contenido que no estaba respaldado por los pasajes del SOR citados.",
+   "structured_answer": {
+    "summary": "Lanzarse de cabeza (head diving) al intentar uchi-mata se sanciona como técnica peligrosa con hansoku-make directo, finalizando el combate con victoria por ippon para el adversario pero permitiendo a tori continuar en la competición conforme a [SOR-2026-08-P190-S197](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=190).",
+    "clean_summary": "Lanzarse de cabeza (head diving) al intentar uchi-mata se sanciona como técnica peligrosa con hansoku-make directo, finalizando el combate con victoria por ippon para el adversario pero permitiendo a tori continuar en la competición conforme a.",
+    "normative_basis": "La materia se rige por el Art. 18.2 y Art. 18.2.1 [SOR-2026-08-P190-S197](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=190) (Pág. 190) como regla general que califica el head diving como técnica peligrosa y tipifica expresamente el intento de uchi-mata lanzándose hacia adelante y abajo; el Art. 18 [SOR-2026-08-P175-S191](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=175) (Pág. 175) como procedimiento de interrupción y penalización; y el Art. 18.1.4, punto 33 [SOR-2026-08-P188-S196](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=188) (Pág. 188) como norma especial para competiciones cadetes.",
+    "citations": [
+     {
+      "passage_id": "SOR-2026-08-P190-S197",
+      "article_id": "Art. 18.2.1",
+      "page_number": 190,
+      "source_url": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=190",
+      "exact_quote": "Techniques using head diving are dangerous and will be penalised with hansoku-make.",
+      "text_snippet": "Techniques using head diving are dangerous and will be penalised with hansoku-make.",
+      "title": "Article 18.2.1 Hansoku-make for Dangerous Techniques"
+     },
+     {
+      "passage_id": "SOR-2026-08-P175-S191",
+      "article_id": "Art. 18",
+      "page_number": 175,
+      "source_url": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=175",
+      "exact_quote": "The prohibited acts are divided into infringements that receive the penalty of:",
+      "text_snippet": "The prohibited acts are divided into infringements that receive the penalty of:",
+      "title": "Article 18 Prohibited Acts and Penalties"
+     },
+     {
+      "passage_id": "SOR-2026-08-P188-S196",
+      "article_id": "Art. 18.1.4",
+      "page_number": 188,
+      "source_url": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=188",
+      "exact_quote": "In cadet events athletes are not allowed to use the head to throw as",
+      "text_snippet": "In cadet events athletes are not allowed to use the head to throw as TORI, they will be awarded shido.",
+      "title": "Article 18.1.4 Penalties (Shido) in Cadet Competitions"
+     }
+    ],
+    "conditions_and_exceptions": "En la regla general de técnicas peligrosas, si se otorga hansoku-make el atleta puede continuar en el evento [SOR-2026-08-P190-S197](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=190). Restricción de procedimiento: el árbitro central debe consultar con los Supervisores o Directores de Arbitraje antes de otorgar el hansoku-make y llenar el formulario oficial correspondiente [SOR-2026-08-P190-S197](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=190).",
+    "extended_analysis": "Escenario A (Competiciones estándar / Júnior y Sénior): Al intentar uchi-mata, tori se inclina hacia adelante y hacia abajo clavándose de cabeza en el tatami (head diving). De acuerdo con el Art. 18.2.1 [SOR-2026-08-P190-S197](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=190), la acción se cataloga como técnica peligrosa. El árbitro debe detener el combate con Mate! conforme al Art. 18 [SOR-2026-08-P175-S191](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=175), hacer volver a los judokas a la posición de inicio y, previa consulta obligatoria con los Directores de Arbitraje o Supervisores IJF [SOR-2026-08-P190-S197](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=190), descalificar a tori con hansoku-make. El rival gana el combate por ippon [SOR-2026-08-P190-S197](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=190). Como se trata de una infracción por técnica peligrosa (y no contra el espíritu del judo), tori puede continuar en las siguientes fases de la competición si correspondiera [SOR-2026-08-P190-S197](https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=190).",
+    "limitations": "Se retiró de esta respuesta contenido que no estaba respaldado por los pasajes del SOR citados.",
+    "is_structured": true,
+    "answer_mode": "UNIFIED",
+    "response_status": "SUCCESS",
+    "sub_answers": [
+     {
+      "id": "Q1",
+      "verdict": "CONDICIONAL",
+      "answer": "Lanzarse de cabeza (head diving) al intentar uchi-mata se sanciona como técnica peligrosa con hansoku-make directo, finalizando el combate con victoria por ippon para el adversario pero permitiendo a tori continuar en la competición conforme a [SOR-2026-08-P190-S197]."
+     },
+     {
+      "id": "Q2",
+      "verdict": "SI",
+      "answer": "El árbitro debe detener temporalmente las acciones anunciando Mate! para devolver a los atletas a la posición inicial antes de penalizar según [SOR-2026-08-P175-S191], y si aplica hansoku-make debe consultar previamente con los Directores o Supervisores de Arbitraje IJF conforme a [SOR-2026-08-P190-S197]."
+     },
+     {
+      "id": "Q3",
+      "verdict": "SI",
+      "answer": "Se clasifica como técnica peligrosa por lanzarse al tatami doblándose hacia adelante y hacia abajo en uchi-mata, conllevando descalificación del combate con victoria para el oponente por ippon pero autorizando a tori a seguir en la competición según [SOR-2026-08-P190-S197]."
+     },
+     {
+      "id": "Q4",
+      "verdict": "CONDICIONAL",
+      "answer": "Lanzarse de cabeza (head diving) al intentar uchi-mata se sanciona como técnica peligrosa con hansoku-make directo, finalizando el combate con victoria por ippon para el adversario pero permitiendo a tori continuar en la competición conforme a [SOR-2026-08-P190-S197]."
+     }
+    ],
+    "response_kind": "COMPLETA",
+    "query_shape": {
+     "type": "SIMPLE",
+     "branches": [],
+     "connector": ""
+    }
+   },
+   "retrieved_kuns": [
+    "SOR-2026-08-P190-S197",
+    "SOR-2026-08-P151-S178",
+    "SOR-2026-08-P251-S267",
+    "SOR-2026-08-P103-S124",
+    "SOR-2026-08-P096-S114",
+    "SOR-2026-08-P144-S177",
+    "SOR-2026-08-P252-S268",
+    "SOR-2026-08-P197-S207",
+    "SOR-2026-08-P175-S191",
+    "SOR-2026-08-P176-S192",
+    "SOR-2026-08-P188-S196"
+   ],
+   "retrieved_kuns_data": [
+    {
+     "id_conocimiento": "SOR-2026-08-P190-S197",
+     "titulo": "Article 18.2.1 Hansoku-make for Dangerous Techniques",
+     "tipo": "REG",
+     "fuente_origen": "SOR-2026-08-14-ENG",
+     "referencia_especifica": "Art. Article 18.2.1 (Pág. 190)",
+     "contenido_traduccion": "Sport and Organisation Rules of the International Judo Federation\npage - 190\nArticle 18 .2 Hansoku-make (Grave Infringements Group)\nHansoku-make can be indirect from an accumulation of shido penalties (see Article \n18.1) or direct which is an immediate disqualification. In either case, the opponent wins \nthe contest by ippon.\nIf a direct hansoku-make is given, depending on the infringement, an athlete may or may \nnot be allowed to continue in the competition, if applicable.\nBefore awarding hansoku-make, the referee must consult with the IJF Head Referee \nDirector(s) and/or the IJF Referee Supervisor(s).\nWhen there is a hansku-make given the referee must follow the IJF procedure by \ncompleting the Direct Hansoku-make form to inform the IJF Head Referee Director(s) \nand/or the IJF Referee Supervisor(s) who will then inform the person running the \ncompetition.\nArticle 18 .2 .1 Hansoku-make for Dangerous Techniques\nIf this type of hansoku-make is awarded the athlete CAN continue in the competition.\nTechniques using head diving are dangerous and will be penalised with hansoku-make.\n1. To “dive”, onto the tatami by bending forward and downward while performing or \nattempting to perform techniques such as uchi-mata, harai-goshi, seoi-nage, tai-otoshi, \nkata-guruma, tsuri-goshi etc. it is forbidden to somersault forward when uke is on the \nshoulders or the back of tori. Tori can continue in the competition (see also Article 18.1.4 \npoint 34).\nArticle 18 .2 .2 Hansoku-make for Acts against the Spirit of Judo\nIf this type of hansoku-make is awarded the athlete CANNOT continue in the \ncompetition and will remain in the position they reached on the draw sheet (if this in the \nquarterfinal the position is 7th place). In a round robin any remaining contest(s) will be a \nwin by ippon for the opponent.\n1. To apply kawazu-gake (to throw the opponent by entangling one leg around the \nopponent’s leg, while facing more or less in the same direction as the opponent and \nfalling backwards into him). \nEven if the thrower twists/turns during the throwing action, this should still be considered \n“kawazu-gake” and be penalised. Techniques such as o-soto-gari, o-uchi-gari, and uchi-\nmata where the foot/leg is entwined with opponent’s leg will be permitted and should be \nscored. See pictures 18.68-18.69.\nPictures 18 .68-18 .69",
+     "interpretacion": "Capítulo: Article 18.2.1 Hansoku-make for Dangerous Techniques",
+     "article_id": "Article 18.2.1",
+     "pdf_page_index": 190,
+     "source_url": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=190"
+    },
+    {
+     "id_conocimiento": "SOR-2026-08-P151-S178",
+     "titulo": "Article 5 Location (Valid Areas)",
+     "tipo": "REG",
+     "fuente_origen": "SOR-2026-08-14-ENG",
+     "referencia_especifica": "Art. Article 5 (Pág. 151)",
+     "contenido_traduccion": "Sport and Organisation Rules of the International Judo Federation\npage - 151\nShido for reverse seoi-nage. The referee will turn towards the athlete to be sanctioned \nwith a movement of about 45° and will bring both hands into clenched fists on one side \nof his chest and then slightly rotate his torso as the beginning of a technique. \nNOTE: Shido for reverse seoi-nage will be given only for cadet events.\nShido for arranging hair. The referee will turn towards the athlete to be sanctioned \nwith a movement of about 45° and will bring his hand in a closed fist, the part of the little \nfinger in contact with the temple (same side).\nTo indicate to the athlete(s) that he may stand at the starting position if a lengthy delay \nin the contest is envisaged, the referee should signal towards the starting position with \nan open hand, palm upwards.\nArticle 5 Location (Valid Areas)\nThe contest shall be fought in the contest area.\nAll actions are valid and may continue (no mate) if either athlete has some part of their \nbody touching the contest area and the action started inside the contest area.\nAny new technique applied when both athletes are outside the contest area shall not be \nrecognised.\nExceptions\na) When a throw is started with only one athlete in contact with the contest area, but \nduring the action both athletes move outside the contest area, the action may be \nconsidered for point scoring purposes if the throwing action continues uninterrupted in \nthe proximity of the limit of the contest area and no more than two metres in the safety \narea.\nSimilarly, any immediate counter technique by the athlete who was not in contact with \nthe contest area when the throwing action started inside, may be considered for point \nscoring purposes if the action continues uninterrupted in the proximity of the limit of the \ncontest area and no more than two metres in the safety area.\nb) Ne-waza action (aimed at osaekomi-waza, kansetsu-waza or shime-waza) is valid \nand may continue outside of the contest area if it was started from inside.\nThe kansetsu-waza and shime-waza initiated inside the contest area and recognised as \nbeing effective to the opponent can be maintained, even if the athletes are outside the \ncontest area, as long there is progression.\nc) Ne-waza outside the contest area: if the throwing action is finished outside the \ncompetition area in the proximity of the limit of the contest area and no more than two \nmetres in the safety area and immediately one of the athletes applies osaekomi-waza, \nshime-waza or kansetsu-waza, this technique shall be valid as long there is progression.\nIf during ne-waza, outside the contest area, uke takes over the control with osaekomi-\nwaza, shime-waza or kansetsu-waza, in continuous succession, it shall also be valid.",
+     "interpretacion": "Capítulo: Article 5 Location (Valid Areas)",
+     "article_id": "Article 5",
+     "pdf_page_index": 151,
+     "source_url": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151"
+    },
+    {
+     "id_conocimiento": "SOR-2026-08-P251-S267",
+     "titulo": "G1.2.1 Nage-waza (68)",
+     "tipo": "REG",
+     "fuente_origen": "SOR-2026-08-14-ENG",
+     "referencia_especifica": "Art. G1.2.1 (Pág. 251)",
+     "contenido_traduccion": "Sport and Organisation Rules of the International Judo Federation\npage - 250\nG1 .2 Names of Judo Techniques\nAll techniques can be found on the Kodokan official YouTube channel (https://www .\nyoutube .com/@KODOKANJUDO) or by clicking the link on their name.\nG1 .2 .1 Nage-waza (68)\nTe-waza\n1 Seoi-nage 背負投 せおいなげ SON\n2 Ippon-seoi-nage 一本背負投 いっぽんせおいなげ ISN\n3 Seoi-otoshi 背負落 せおいおとし SOO\n4 Tai-otoshi 体落 たいおとし TOS\n5 Kata-guruma 肩車 かたぐるま KGU\n6 Sukui-nage 掬投 すくいなげ SUK\n7 Obi-otoshi 帯落 おびおとし OOS\n8 Uki-otoshi 浮落 うきおとし UOT\n9 Sumi-otoshi 隅落 すみおとし SOT\n10 Yama-arashi 山嵐 やまあらし YAS\n11 Obi-tori-gaeshi 帯取返 おびとりがえし OTG\n12 Morote-gari 双手刈 もろてがり MGA\n13 Kuchiki-taoshi 朽木倒 くちきたおし KTA\n14 Kibisu-gaeshi 踵返 きびすがえし KIG\n15 Uchi-mata-sukashi 内股すかし うちまたすかし UMS\n16 Ko-uchi-gaeshi 小内返 こうちがえし KOU\nKoshi-waza\n1 Uki-goshi 浮腰 うきごし UGO\n2 O-goshi 大腰 おおごし OGO\n3 Koshi-guruma 腰車 こしぐるま KOG\n4 Tsurikomi-goshi 釣込腰 つりこみごし TKG\n5 Sode-tsurikomi-goshi 袖釣込腰 そでつりこみごし STG\n6 Harai-goshi 払腰 はらいごし HRG\n7 Tsuri-goshi 釣腰 つりごし TGO\n8 Hane-goshi 跳腰 はねごし HNG\n9 Utsuri-goshi 移腰 うつりごし UTS\n10 Ushiro-goshi 後腰 うしろごし USH\n\n--- [PAGE BREAK: P250 -> P251 | KUN: SOR-2026-08-P250-S267 -> SOR-2026-08-P251-S267] ---\n\nSport and Organisation Rules of the International Judo Federation\npage - 251\nAshi-waza\n1 De-ashi-harai 出足払 であしはらい DAH\n2 Hiza-guruma 膝車 ひざぐるま HIZ\n3 Sasae-tsurikomi-ashi 支釣込足 ささえつりこみあし STA\n4 O-soto-gari 大外刈 おおそとがり OSG\n5 O-uchi-gari 大内刈 おおうちがり OUG\n6 Ko-soto-gari 小外刈 こそとがり KSG\n7 Ko-uchi-gari 小内刈 こうちがり KUG\n8 Okuri-ashi-harai 送足払 おくりあしはらい OAH\n9 Uchi-mata 内股 うちまた UMA\n10 Ko-soto-gake 小外掛 こそとがけ KSK\n11 Ashi-guruma 足車 あしぐるま AGU\n12 Harai-tsurikomi-ashi 払釣込足 はらいつりこみあし HTA\n13 O-guruma 大車 おおぐるま OGU\n14 O-soto-guruma 大外車 おおそとぐるま OGR\n15 O-soto-otoshi 大外落 おおそとおとし OSO\n16 Tsubame-gaeshi 燕返 つばめがえし TSU\n17 O-soto-gaeshi 大外返 おおそとがえし OGA\n18 O-uchi-gaeshi 大内返 おおうちがえし OUC\n19 Hane-goshi-gaeshi 跳腰返 はねごしがえし HGG\n20 Harai-goshi-gaeshi 払腰返 はらいごしがえし HGE\n21 Uchi-mata-gaeshi 内股返 うちまたがえし UMG\nMa-sutemi-waza\n1 Tomoe-nage 巴投 ともえなげ TNG\n2 Sumi-gaeshi 隅返 すみがえし SUG\n3 Hikikomi-gaeshi 引込返 ひきこみがえし HKG\n4 Tawara-gaeshi 俵返 たわらがえし TWG\n5 Ura-nage 裏投 うらなげ UNA",
+     "interpretacion": "Capítulo: G1.2.1 Nage-waza (68)",
+     "article_id": "G1.2.1",
+     "pdf_page_index": 251,
+     "source_url": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=251"
+    },
+    {
+     "id_conocimiento": "SOR-2026-08-P103-S124",
+     "titulo": "A1.4 Age Divisions for Veterans",
+     "tipo": "REG",
+     "fuente_origen": "SOR-2026-08-14-ENG",
+     "referencia_especifica": "Art. A1.4 (Pág. 103)",
+     "contenido_traduccion": "Sport and Organisation Rules of the International Judo Federation\npage - 103\nA1 .4 Age Divisions for Veterans\nAthletes will be allocated an age division based on:\na) Meeting the entrance criteria of a minimum of 30 years of age within the year of the \nevent and,\nb) Their date of birth in line with the following age ranges:\nAge Division Actual Age (in year of event)\nF1/M1 30-34\nF2/M2 35-39\nF3/M3 40-44\nF4/M4 45-49\nF5/M5 50-54\nF6/M6 55-59\nF7/M7 60 - 64 (no shime-waza)\nF8/M8 65 - 69 (no shime-waza)\nF9/M9 70+ (no shime-waza)\nA1 .5 Weight Categories for Veterans\nThe weight categories are the same as those for senior men and women.\nA1 .6 Time Duration of Contests for Veterans\nDuration (minutes) for individual events will be as follows:\n• M1/F1 to M6/F6: three (3) minutes.\n• M7/F7 and over: two and a half (2.5) minutes.\nAge Range Age Division Contest Duration Golden Score\n30-59 M1/F1 to/including M6/F6 3 minutes No limit\n60+ M7/F7 to/including M9/F9 2.5 minutes 1 minute\n*If a tie exists at the end of the one (1) minute golden score time, the referee, in \nconsultation with the table jury will determine the winner without calling hantei.\nA1 .7 Category Combining for Veterans\nTo facilitate the best possible application of the category combining policy it will be used \nwhen a category has a small number of entries, and all the female categories will be \nheld on the same day.\nA technical official from the IJF will delegate responsibility to a suitable individual, \nrepresenting the host organisation, who will be responsible for operating the category \ncombining policy. This policy applies to all weight categories within all age divisions.",
+     "interpretacion": "Capítulo: A1.4 Age Divisions for Veterans",
+     "article_id": "A1.4",
+     "pdf_page_index": 103,
+     "source_url": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=103"
+    },
+    {
+     "id_conocimiento": "SOR-2026-08-P096-S114",
+     "titulo": "8.7 Field of Play and Competition Area",
+     "tipo": "REG",
+     "fuente_origen": "SOR-2026-08-14-ENG",
+     "referencia_especifica": "Art. 8.7 (Pág. 96)",
+     "contenido_traduccion": "Sport and Organisation Rules of the International Judo Federation\npage - 96\nAthletes arriving during the 30 second countdown will not be allowed to have their coach \naccompany them.\nIf an athlete refuses to leave the tatami at the end of the contest, in serious cases both \nthe athlete and the coach may be subject to a suspension of up to one year.\nIf any athlete is not able to continue in the competition the IJF Sport Commission \nmust be informed immediately. The IJF Medical Commission delegate will verify the \nwithdrawal if it is due to a medical reason.\n8 .7 Field of Play and Competition Area\nA minimum of three entrances to the field of play are needed to run the competition and \nif there are less than this, it must be approved by the IJF Sport Commission. The contest \nareas are numbered from left to right from the side where the technical table is located.\nTo not disturb the running of the competition, delegates should not enter the technical \ntable unless invited by IJF personnel.\nEach competition tatami is divided into two (2) zones: the contest area and the safety \narea. Each area is a different colour with sufficient contrast to avoid misleading edge \nsituations. The IJF Sport Commission must agree the number of contest areas required. \nThe contest area for IJF events shall be a minimum of 8 m x 8 m and a maximum of 10 \nm x 10 m. The safety area shall be a minimum of 3 m. Where two (2) or more adjoining \ncontest areas are used, a common safe zone may be used to satisfy the minimum \ndistance of 4 m between them. A free zone of 50 cm minimum must be maintained \naround the entire competition area.\nAny requests to change the size of the contest and safety area must be approved by the \nIJF Head Sport Director.\nAll tatami for IJF events must be IJF approved (the list of official suppliers is available at \nhttps://www .ijf .org/supplier-list). Each tatami should measure 1 m x 2 m x 5 cm and \nbe made of pressed foam. They must be firm under foot, have the property of absorbing \nshock during ukemi, and not be slippery or too rough. The tatami must be placed on a \nresilient floor at ground level.\nThe elements making up the floor surface must be aligned without space in between; \nthe surface must be smooth and fixed in such a way that the individual mats cannot \nbe displaced. A mechanism (eg. wooden frame) should be used around the entire \nFOP tatami to prevent movement during use, ensuring stability and safety. If the floor \nis concrete, there should be Taraflex (or similar) underneath the mats. The minimum \nheight above the tatami must be 12 m from the lowest hanging object.\nThe official tatami colours, for IJF World Judo Tour (WJT) events, are yellow (123C) \nand red (1795C). Any other colours proposed by the LOC must be approved by the IJF \nbefore use. If a tatami needs to be changed, reserve tatami should be available close to \nthe field of play.\nFor Masters, World Championships Seniors and Olympic Games, the contest area shall \nbe 10 m x 10 m with a minimum common safety area of 4 m and a minimum exterior \nsafety area of 4 m. This size is also recommended for Continental Championships.",
+     "interpretacion": "Capítulo: 8.7 Field of Play and Competition Area",
+     "article_id": "8.7",
+     "pdf_page_index": 96,
+     "source_url": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=96"
+    },
+    {
+     "id_conocimiento": "SOR-2026-08-P144-S177",
+     "titulo": "Article 4 Gestures",
+     "tipo": "REG",
+     "fuente_origen": "SOR-2026-08-14-ENG",
+     "referencia_especifica": "Art. Article 4 (Pág. 144)",
+     "contenido_traduccion": "Sport and Organisation Rules of the International Judo Federation\npage - 141\nToketa! (Hold broken!): while bending his body towards the athletes, shall raise one of \nhis arms, with the fingers of the hand straight and forward and the thumb up, to the front \nand quickly wave it from right to left two or three times. He must check the timekeepers \ncorrectly stop the time.\nMate! (Wait!): shall raise one of his arms to shoulder height approximately parallel to the \ntatami and display the flattened palm of his hand (fingers up) to the timing and scoring \ntechnical officials.\n\n--- [PAGE BREAK: P141 -> P142 | KUN: SOR-2026-08-P141-S177 -> SOR-2026-08-P142-S177] ---\n\nSport and Organisation Rules of the International Judo Federation\npage - 142\nSono-mama! <=> Yoshi!\nSono-mama! (Hold position!): shall bend forward and touch both athletes with the palms \nof his hands.\nYoshi! (Continue! or Resume!): shall firmly touch both athletes with the palms of his \nhands and bring pressure on them.\nThe referee should never touch an athlete’s judogi or belt; this can happen in \nexceptional cases (e.g., “Yoshi!”) and to safeguard the safety of the athletes (e.g., in \nne-waza to free the athlete’s head from the judogi which prevents the evaluation of his \nphysical state).\nStand up (return to the contest start position): both arms extended towards the judoka \nconcerned, palms upwards parallel to the tatami, the referee will move them two / three \ntimes from bottom to top with a movement of a few centimetres. The referee must \nensure that the judoka sees the gesture clearly.\n\n--- [PAGE BREAK: P142 -> P143 | KUN: SOR-2026-08-P142-S177 -> SOR-2026-08-P143-S177] ---\n\nSport and Organisation Rules of the International Judo Federation\npage - 143\nGesture for cancelling or changing a referee’s decision\nIf the situation allows, the referee shall perform this procedure when both athletes can \nclearly see the gestures.\nTo cancel or change ippon\nThe referee shall: \n• Repeat the ippon gesture with the hand that was originally used to indicate the score \nthen lower the arm.\n• Raise the other hand above his head, palm facing inwards, and wave it from right to \nleft two or three times.\n• No verbal announcement shall be made.\n• If changing score, the referee shall then announce the new score and show the \ncorrect gesture.\nTo cancel or change waza-ari or yuko \nThe referee shall:\n• Repeat the same gesture with the hand that was originally used to indicate the score. \n• While holding this gesture with one (1) hand, he shall raise the other hand above his \nhead, palm facing inwards, and wave it from right to left two or three times.\n• No verbal announcement shall be made.\n• If changing score, the referee shall then announce the new score and show the \ncorrect gesture.\nTo cancel a penalty\nThe referee shall:\n• Point with one (1) finger towards the side the athlete whose penalty is being \ncancelled. \n• While holding this gesture with one (1) hand, he shall raise the other hand above his \nhead, palm facing inwards and wave it from right to left two or three times.\n• No verbal announcement shall be made.\n\n--- [PAGE BREAK: P143 -> P144 | KUN: SOR-2026-08-P143-S177 -> SOR-2026-08-P144-S177] ---\n\nSport and Organisation Rules of the International Judo Federation\npage - 144\n.\nTo indicate an invalid action\nThe referee shall:\n• Raise one (1) hand above his head, palm facing inwards, and wave it from right to left \ntwo or three times.\n• No verbal announcement shall be made.\nKachi: to indicate the winner, the referee and the athletes shall return to their positions \nat start of the contest; the referee take one step forward, first the left then the right, \nindicate the winner raising one hand, palm in, above shoulder height towards the winner; \nthen take one step back, first the right then the left, to return to the contest start position.\n\n--- [PAGE BREAK: P144 -> P145 | KUN: SOR-2026-08-P144-S177 -> SOR-2026-08-P145-S177] ---\n\nSport and Organisation Rules of the International Judo Federation\npage - 145\nTo call the doctor: shall face the medical table, wave an arm (palm upwards) from the \ndirection of medical table towards the injured athlete.\nTo award a penalty: in tachi-waza, the referee shall stop the contest temporarily by \nannouncing Mate!, shall return the athletes to their starting position (Article 11), and \nmust turn 45 degrees towards the athlete to be penalised.\nShido or hansoku-make: shall point towards the athlete to be penalised with the \nforefinger extended from a closed fist.\nTo award a penalty: in ne-waza, see Article 17.\nShould both athletes be given a penalty, the referee should make the proper gesture \nand point alternately at both athletes (left forefinger for athlete on his left and right \nforefinger for athlete on his right).\n\n--- [PAGE BREAK: P145 -> P146 | KUN: SOR-2026-08-P145-S177 -> SOR-2026-08-P146-S177] ---\n\nSport and Organisation Rules of the International Judo Federation\npage - 146\nNon-combativity: shall rotate, with a forward motion, the forearms at chest height then \npoint with the forefinger at the athlete to be penalised.\nFalse attack: shall extend both arms forward, with hands closed and then make a \ndownward action with both hands\n\n--- [PAGE BREAK: P146 -> P147 | KUN: SOR-2026-08-P146-S177 -> SOR-2026-08-P147-S177] ---\n\nSport and Organisation Rules of the International Judo Federation\npage - 147\nFix judogi: to direct the athlete(s) to re-adjust the judogi, the referee shall cross left \nhand over right, palms facing inwards, at belt height while he is standing in the “Hajime!” \nposition.\nFix hair: to direct the athlete(s) to re-adjust the hair, the referee shall put his hand, with \nlittle finger next to his hair, to show to athlete to fix his hair, while he is standing in the \n“Hajime!” position.\nWasting time: wasting the time between “Mate!” and “Hajime!” by not standing up after \nne-waza action, by not returning immediately to starting position, by arranging too long \nthe hair, by arranging too long the judogi, by tying too long the belt, or by a combination \nof these points. The referee one arm extended towards the judoka concerned, palm \nupwards parallel to the tatami at the height of his hip, while he is standing in the \n“Hajime!” position.\nFix judogi Fix hair\nWasting time",
+     "interpretacion": "Capítulo: Article 4 Gestures",
+     "article_id": "Article 4",
+     "pdf_page_index": 144,
+     "source_url": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=144"
+    },
+    {
+     "id_conocimiento": "SOR-2026-08-P252-S268",
+     "titulo": "G1.2.2 Katame-waza (32)",
+     "tipo": "REG",
+     "fuente_origen": "SOR-2026-08-14-ENG",
+     "referencia_especifica": "Art. G1.2.2 (Pág. 252)",
+     "contenido_traduccion": "Sport and Organisation Rules of the International Judo Federation\npage - 252\nYoko-sutemi-waza\n1 Yoko-otoshi 横落 よこおとし YOT\n2 Tani-otoshi 谷落 たにおとし TNO\n3 Hane-makikomi 跳巻込 はねまきこみ HNM\n4 Soto-makikomi 外巻込 そとまきこみ SMK\n5 Uchi-makikomi 内巻込 うちまきこみ UMK\n6 Uki-waza 浮技 うきわざ UWA\n7 Yoko-wakare 横分 よこわかれ YWA\n8 Yoko-guruma 横車 よこぐるま YGU\n9 Yoko-gake 横掛 よこがけ YGA\n10 Daki-wakare 抱分 だきわかれ DWK\n11 O-soto-makikomi 大外巻込 おおそとまきこみ OSM\n12 Uchi-mata-makikomi 内股巻込 うちまたまきこみ UMM\n13 Harai-makikomi 払巻込 はらいまきこみ HRM\n14 Ko-uchi-makikomi 小内巻込 こうちまきこみ KUM\n15 Kani-basami 蟹挟 かにばさみ KBA\n16 Kawazu-gake 河津掛 かわづがけ KWA\nG1 .2 .2 Katame-waza (32)\nOsaekomi-waza\n1 Kesa-gatame 袈裟固 けさがため KEG\n2 Kuzure-kesa-gatame 崩袈裟固 くずれけさがため KKE\n3 Ushiro-kesa-gatame 後袈裟固 うしろけさがため UKG\n4 Kata-gatame 肩固 かたがため KAG\n5 Kami-shiho-gatame 上四方固 かみしほうがため KSH\n6 Kuzure-kami-shiho-gatame 崩上四方固 くずれかみしほうがため KKS\n7 Yoko-shiho-gatame 横四方固 よこしほうがため YSG\n8 Tate-shiho-gatame 縦四方固 たてしほうがため TSG\n9 Uki-gatame 浮固 うきがため UGT\n10 Ura-gatame 裏固 うらがため URG\n\n--- [PAGE BREAK: P252 -> P253 | KUN: SOR-2026-08-P252-S268 -> SOR-2026-08-P253-S268] ---\n\nSport and Organisation Rules of the International Judo Federation\npage - 253\nShime-waza\n1 Nami-juji-jime 並十字絞 なみじゅうじじめ NJJ\n2 Gyaku-juji-jime 逆十字絞 ぎゃくじゅうじじめ GJJ\n3 Kata-juji-jime 片十字絞 かたじゅうじじめ KJJ\n4 Hadaka-jime 裸絞 はだかじめ HAD\n5 Okuri-eri-jime 送襟絞 おくりえりじめ OEJ\n6 Kataha-jime 片羽絞 かたはじめ KHJ\n7 Katate-jime 片手絞 かたてじめ KTJ\n8 Ryote-jime 両手絞 りょうてじめ RYJ\n9 Sode-guruma-jime 袖車絞 そでぐるまじめ SGJ\n10 Tsukkomi-jime 突込絞 つっこみじめ TKJ\n11 Sankaku-jime 三角絞 さんかくじめ SAJ\n12 Do-jime 胴絞 どうじめ DOJ\nKansetsu-waza\n1 Ude-garami 腕緘 うでがらみ UGR\n2 Ude-hishigi-juji-gatame 腕挫十字固 うでひしぎじゅうじがため JGT\n3 Ude-hishigi-ude-gatame 腕挫腕固 うでひしぎうでがため UGA\n4 Ude-hishigi-hiza-gatame 腕挫膝固 うでひしぎひざがため HIG\n5 Ude-hishigi-waki-gatame 腕挫腋固 うでひしぎわきがため WAK\n6 Ude-hishigi-hara-gatame 腕挫腹固 うでひしぎはらがため HGA\n7 Ude-hishigi-ashi-gatame 腕挫脚固 うでひしぎあしがため AGA\n8 Ude-hishigi-te-gatame 腕挫手固 うでひしぎてがため TGT\n9 Ude-hishigi-sankaku-\ngatame\n腕挫三角固 うでひしぎさんかくがため SGT\n10 Ashi-garami 足緘 あしがらみ AGR",
+     "interpretacion": "Capítulo: G1.2.2 Katame-waza (32)",
+     "article_id": "G1.2.2",
+     "pdf_page_index": 252,
+     "source_url": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=252"
+    },
+    {
+     "id_conocimiento": "SOR-2026-08-P197-S207",
+     "titulo": "Article 20.2 Medical Examinations and Treatment Inside the Contest Area",
+     "tipo": "REG",
+     "fuente_origen": "SOR-2026-08-14-ENG",
+     "referencia_especifica": "Art. Article 20.2 (Pág. 197)",
+     "contenido_traduccion": "Sport and Organisation Rules of the International Judo Federation\npage - 197\nb) Illness\nWhere one athlete becomes ill during a contest and is unable to continue, he shall lose \nthe contest by kiken-gachi.\nVomiting by an athlete shall be considered an inability to continue and shall result in the \nopponent winning by kiken-gachi.\nc) Force Majeure\nWhere an accident occurs, which is due to an outside influence (force majeure), \ncircumstances beyond the control of the participants or organisers, the contest may be \ncancelled or postponed after consultation with the IJF Medical Commissioner, the IJF \nHead Referee Director(s), and/or the IJF Referee Supervisor(s). The final decision shall \nbe made by the IJF Sport Director(s), and the IJF Head Referee Director(s).\nArticle 20 .2 Medical Examinations and Treatment Inside the Contest \nArea\nThe referee shall call the doctor inside the contest area, to attend to an athlete who has \nreceived a severe impact to the head or back (spinal column), or whenever the referee \nhas reason to believe there may be a grave or serious injury. In either case, the doctor \nwill examine the athlete in the shortest time possible and indicate to the referee whether \nthe athlete can continue or not.\nGenerally, only one (1) doctor for each athlete is allowed to enter the competition area. \nAny assistant(s) shall require permission from the referee. The coach is never allowed \non the competition area of the tatami.\nThe referee should remain near to the injured athlete to ensure that the assistance \nprovided by the doctor is within the rules. \nThe referee may consult with the IJF Head Referee Director(s) and/or the IJF Referee \nSupervisor(s) and the IJF Medical Commissioner in case they need to comment on any \ndecision.\nIf the doctor, after examining an injured athlete, advises the referees that the athlete \ncannot continue the contest the referee, after consultation with the IJF Head Referee \nDirector(s) and/or the IJF Referee Supervisor(s) and the IJF Medical Commissioner, \nshall end the contest and declare the opponent to be the winner by kiken-gachi.\nIf an injured athlete needs prolonged medical treatment on the tatami, the referee will \ndeclare the non-injured opponent as the winner who will then leave the competition \narea.\nThe referee must stay on the tatami observing treatment or emergency procedures until \nthe injured athlete is transported safely from the competition area. If necessary, the \nmedical team should screen the injured athlete off from the view of the public.\nThe referee should be the last person to leave the tatami.\nIf the treatment of the injured athlete is extended onto the safety area of a neighbouring \ncompetition area, the IJF Sport Director will stop any contests on affected tatami until it \nis safe to continue.",
+     "interpretacion": "Capítulo: Article 20.2 Medical Examinations and Treatment Inside the Contest Area",
+     "article_id": "Article 20.2",
+     "pdf_page_index": 197,
+     "source_url": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=197"
+    },
+    {
+     "id_conocimiento": "SOR-2026-08-P175-S191",
+     "titulo": "Article 18 Prohibited Acts and Penalties",
+     "tipo": "REG",
+     "fuente_origen": "SOR-2026-08-14-ENG",
+     "referencia_especifica": "Art. Article 18 (Pág. 175)",
+     "contenido_traduccion": "Sport and Organisation Rules of the International Judo Federation\npage - 175\nThese kinds of osaekomi-waza (pictures 17.5-17.7) are not valid and the referee must \ncall “Mate!” immediately.\nPictures 17 .5-17 .7\nIt is never allowed to hold an osaekomi-waza just around the head/neck without control \nof at least one arm. Control in ne-waza using arms around the neck, without opponent’s \narm inside will be considered as “Mate!” Control in ne-waza using legs around the neck, \nwithout opponent’s arm inside will be considered as “Mate!” and “Shido!”.\nArticle 18 Prohibited Acts and Penalties\nThe prohibited acts are divided into infringements that receive the penalty of:\n• Shido – two (2) shido can be awarded and the third will be hansoku-make. The \nathlete is disqualified and CAN continue in the competition, if applicable.\n• Hansoku-make - the athlete is disqualified and CAN continue in the competition, if \napplicable.\n• Hansoku-make - the athlete is disqualified and CANNOT continue in the \ncompetition.\nA contest cannot be decided by single or accumulated shido, until hansoku-make is \nreached.\nReferees are authorised to award penalties according to the “intention” or situation and \nin the best interest of the sport.\nShould the referee decide to penalise the athlete(s), (except in the case of “Sono-\nmama!” in ne-waza) he shall temporarily stop the contest by announcing “Mate!”, should \nreturn the athletes to their starting positions (Article 11) and announce the penalty while \npointing to the athlete(s) who committed the prohibited act.\nAthletes are NOT allowed to intentionally touch the referee in a negative way. The IJF \nAd Hoc Commission will review the situation and decide the outcome.",
+     "interpretacion": "Capítulo: Article 18 Prohibited Acts and Penalties",
+     "article_id": "Article 18",
+     "pdf_page_index": 175,
+     "source_url": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=175"
+    },
+    {
+     "id_conocimiento": "SOR-2026-08-P176-S192",
+     "titulo": "Article 18.1 Shido (Slight Infringements Group)",
+     "tipo": "REG",
+     "fuente_origen": "SOR-2026-08-14-ENG",
+     "referencia_especifica": "Art. Article 18.1 (Pág. 176)",
+     "contenido_traduccion": "Sport and Organisation Rules of the International Judo Federation\npage - 176\nArticle 18 .1 Shido (Slight Infringements Group)\nDuring the contest an athlete can receive a shido for a lack of combativity, an illegal \nmove or action that is not considered dangerous, untidy attire or hair.\nTwo shido will be given as warnings and the third will be hansoku-make, the athlete is \ndisqualified and can continue in the competition, if applicable.\nShido do not give a score to the other athlete, only technical scores can give points on \nthe scoreboard.\nWhen both athletes infringe the rules at the same time, each should be awarded a \npenalty according to the seriousness of the infringement.\nWhen both athletes have been given two (2) shido and subsequently each receives a \nfurther penalty, they should both be given hansoku-make.\nShido infringements can be evaluated as hansoku-make if done in an obvious anti-\nsporting manner that is not fair play (e.g., if one athlete stamps on the foot of his opponent \nto throw him more than once, or just to block like crossing fingers to avoid the grip or uke, \nin an “Osaekomi!” situation, puts his hand forcefully on the face of tori to escape).\nA penalty in ne-waza should be applied in the same manner as in Article 17 \n“Osaekomi!”.\nScore and penalties\na) If an athlete (blue) commits a slight infringement and his opponent (white) throws him \nfor ippon, white will be given ippon and the contest ended.\nb) If an athlete (blue) commits a slight infringement and his opponent (white with one \nwaza-ari) throws him for waza-ari, white will be given waza-ari-awasete-ippon and the \ncontest ended.\nc) If an athlete (blue) commits a slight infringement and his opponent (white with NO \nwaza-ari) throws him for waza-ari, white will be given waza-ari and blue will be penalised \nwith shido.\nd) If an athlete (blue) commits a slight infringement and his opponent (white) throws him \nfor yuko, white will be given yuko and blue will be penalised with shido.\nContinuation in ne-waza\nIf an athlete (blue) commits a slight infringement and throws his opponent (white) \nthe referee will allow the ne-waza until WHITE has the advantage. The referee \nmust announce “Mate!” to give the penalty to blue in the moment that blue takes the \nadvantage in ne-waza.\nWhenever a referee awards a penalty, he should demonstrate with a gesture the reason \nfor the penalty.\nA penalty can be awarded also after the announcement of “Sore-made!” for any \nprohibited act done during the time allotted for the contest or, in some exceptional \nsituations, for serious acts done after the signal to end the contest. In this case the \nreferee will apply the penalty in accordance with the IJF Head Referee Director(s) and/\nor IJF Referee Supervisor(s).",
+     "interpretacion": "Capítulo: Article 18.1 Shido (Slight Infringements Group)",
+     "article_id": "Article 18.1",
+     "pdf_page_index": 176,
+     "source_url": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=176"
+    },
+    {
+     "id_conocimiento": "SOR-2026-08-P188-S196",
+     "titulo": "Article 18.1.4 Penalties (Shido) in Cadet Competitions",
+     "tipo": "REG",
+     "fuente_origen": "SOR-2026-08-14-ENG",
+     "referencia_especifica": "Art. Article 18.1.4 (Pág. 188)",
+     "contenido_traduccion": "Sport and Organisation Rules of the International Judo Federation\npage - 188\nArticle 18 .1 .3 Untidy Attire or Hair and Wasting Time\nThe correct preparation of the judogi jacket, trousers, belt and hair is the responsibility of \nthe athlete. Athletes must enter and leave the field of play wearing their judogi and hair \nin the proper way. If the judogi jacket, trousers, belt or hair become undone during the \ncontest the athlete MUST quickly return them the correct position. This can be between \nMate! and Hajime! or during any break in action.\nThe following actions are not permitted:\n• Untying or retying the belt or trousers without the referee’s permission.\n• Intentionally disarranging their own judogi (see Pictures 18.59–18.60).\n• Intentionally disarranging their opponent’s judogi.\n• Untying the hair without the referee’s permission.\n• Leaving the hair undone.\nDeliberate time-wasting during a contest will not be tolerated.\nTime-wasting includes, but is not limited to:\n• Failing to stand up promptly after a completed action when the athlete is on the \nground.\n• Failing to return immediately to the starting position.\n• Taking excessive time to arrange or retie their hair.\n• Taking excessive time to arrange the judogi jacket or to arrange or retie the belt or \ntrousers.\n• Any other action deemed by the referee to be time-wasting.\n• Any combination of the above actions.\nThe first occurrence of any action listed in this article will not result in a penalty.\n32. The referee will indicate to the athlete that any subsequent occurrence of any action \nlisted in this article, whether the same or a different action, will result in a shido.\nPictures 18 .59-18 .60\nArticle 18 .1 .4 Penalties (Shido) in Cadet Competitions\n33. In cadet events athletes are not allowed to use the head to throw as TORI, they will \nbe awarded shido.\n34. In cadet events athletes are not allowed to use the head to defend as UKE. In this \nsituation, tori will be awarded a score, if any, and uke will be penalised with shido. See \npictures 18.61-18.67.",
+     "interpretacion": "Referencia Cruzada: references_article",
+     "article_id": "Article 18.1.4",
+     "pdf_page_index": 188,
+     "source_url": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=188"
+    }
+   ],
+   "traceability_kuns_data": [
+    {
+     "id_conocimiento": "SOR-2026-08-P190-S197",
+     "titulo": "Article 18.2.1 Hansoku-make for Dangerous Techniques",
+     "tipo": "REG",
+     "fuente_origen": "SOR-2026-08-14-ENG",
+     "referencia_especifica": "Art. Article 18.2.1 (Pág. 190)",
+     "contenido_traduccion": "Sport and Organisation Rules of the International Judo Federation\npage - 190\nArticle 18 .2 Hansoku-make (Grave Infringements Group)\nHansoku-make can be indirect from an accumulation of shido penalties (see Article \n18.1) or direct which is an immediate disqualification. In either case, the opponent wins \nthe contest by ippon.\nIf a direct hansoku-make is given, depending on the infringement, an athlete may or may \nnot be allowed to continue in the competition, if applicable.\nBefore awarding hansoku-make, the referee must consult with the IJF Head Referee \nDirector(s) and/or the IJF Referee Supervisor(s).\nWhen there is a hansku-make given the referee must follow the IJF procedure by \ncompleting the Direct Hansoku-make form to inform the IJF Head Referee Director(s) \nand/or the IJF Referee Supervisor(s) who will then inform the person running the \ncompetition.\nArticle 18 .2 .1 Hansoku-make for Dangerous Techniques\nIf this type of hansoku-make is awarded the athlete CAN continue in the competition.\nTechniques using head diving are dangerous and will be penalised with hansoku-make.\n1. To “dive”, onto the tatami by bending forward and downward while performing or \nattempting to perform techniques such as uchi-mata, harai-goshi, seoi-nage, tai-otoshi, \nkata-guruma, tsuri-goshi etc. it is forbidden to somersault forward when uke is on the \nshoulders or the back of tori. Tori can continue in the competition (see also Article 18.1.4 \npoint 34).\nArticle 18 .2 .2 Hansoku-make for Acts against the Spirit of Judo\nIf this type of hansoku-make is awarded the athlete CANNOT continue in the \ncompetition and will remain in the position they reached on the draw sheet (if this in the \nquarterfinal the position is 7th place). In a round robin any remaining contest(s) will be a \nwin by ippon for the opponent.\n1. To apply kawazu-gake (to throw the opponent by entangling one leg around the \nopponent’s leg, while facing more or less in the same direction as the opponent and \nfalling backwards into him). \nEven if the thrower twists/turns during the throwing action, this should still be considered \n“kawazu-gake” and be penalised. Techniques such as o-soto-gari, o-uchi-gari, and uchi-\nmata where the foot/leg is entwined with opponent’s leg will be permitted and should be \nscored. See pictures 18.68-18.69.\nPictures 18 .68-18 .69",
+     "interpretacion": "Capítulo: Article 18.2.1 Hansoku-make for Dangerous Techniques",
+     "article_id": "Article 18.2.1",
+     "pdf_page_index": 190,
+     "source_url": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=190"
+    },
+    {
+     "id_conocimiento": "SOR-2026-08-P175-S191",
+     "titulo": "Article 18 Prohibited Acts and Penalties",
+     "tipo": "REG",
+     "fuente_origen": "SOR-2026-08-14-ENG",
+     "referencia_especifica": "Art. Article 18 (Pág. 175)",
+     "contenido_traduccion": "Sport and Organisation Rules of the International Judo Federation\npage - 175\nThese kinds of osaekomi-waza (pictures 17.5-17.7) are not valid and the referee must \ncall “Mate!” immediately.\nPictures 17 .5-17 .7\nIt is never allowed to hold an osaekomi-waza just around the head/neck without control \nof at least one arm. Control in ne-waza using arms around the neck, without opponent’s \narm inside will be considered as “Mate!” Control in ne-waza using legs around the neck, \nwithout opponent’s arm inside will be considered as “Mate!” and “Shido!”.\nArticle 18 Prohibited Acts and Penalties\nThe prohibited acts are divided into infringements that receive the penalty of:\n• Shido – two (2) shido can be awarded and the third will be hansoku-make. The \nathlete is disqualified and CAN continue in the competition, if applicable.\n• Hansoku-make - the athlete is disqualified and CAN continue in the competition, if \napplicable.\n• Hansoku-make - the athlete is disqualified and CANNOT continue in the \ncompetition.\nA contest cannot be decided by single or accumulated shido, until hansoku-make is \nreached.\nReferees are authorised to award penalties according to the “intention” or situation and \nin the best interest of the sport.\nShould the referee decide to penalise the athlete(s), (except in the case of “Sono-\nmama!” in ne-waza) he shall temporarily stop the contest by announcing “Mate!”, should \nreturn the athletes to their starting positions (Article 11) and announce the penalty while \npointing to the athlete(s) who committed the prohibited act.\nAthletes are NOT allowed to intentionally touch the referee in a negative way. The IJF \nAd Hoc Commission will review the situation and decide the outcome.",
+     "interpretacion": "Capítulo: Article 18 Prohibited Acts and Penalties",
+     "article_id": "Article 18",
+     "pdf_page_index": 175,
+     "source_url": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=175"
+    },
+    {
+     "id_conocimiento": "SOR-2026-08-P188-S196",
+     "titulo": "Article 18.1.4 Penalties (Shido) in Cadet Competitions",
+     "tipo": "REG",
+     "fuente_origen": "SOR-2026-08-14-ENG",
+     "referencia_especifica": "Art. Article 18.1.4 (Pág. 188)",
+     "contenido_traduccion": "Sport and Organisation Rules of the International Judo Federation\npage - 188\nArticle 18 .1 .3 Untidy Attire or Hair and Wasting Time\nThe correct preparation of the judogi jacket, trousers, belt and hair is the responsibility of \nthe athlete. Athletes must enter and leave the field of play wearing their judogi and hair \nin the proper way. If the judogi jacket, trousers, belt or hair become undone during the \ncontest the athlete MUST quickly return them the correct position. This can be between \nMate! and Hajime! or during any break in action.\nThe following actions are not permitted:\n• Untying or retying the belt or trousers without the referee’s permission.\n• Intentionally disarranging their own judogi (see Pictures 18.59–18.60).\n• Intentionally disarranging their opponent’s judogi.\n• Untying the hair without the referee’s permission.\n• Leaving the hair undone.\nDeliberate time-wasting during a contest will not be tolerated.\nTime-wasting includes, but is not limited to:\n• Failing to stand up promptly after a completed action when the athlete is on the \nground.\n• Failing to return immediately to the starting position.\n• Taking excessive time to arrange or retie their hair.\n• Taking excessive time to arrange the judogi jacket or to arrange or retie the belt or \ntrousers.\n• Any other action deemed by the referee to be time-wasting.\n• Any combination of the above actions.\nThe first occurrence of any action listed in this article will not result in a penalty.\n32. The referee will indicate to the athlete that any subsequent occurrence of any action \nlisted in this article, whether the same or a different action, will result in a shido.\nPictures 18 .59-18 .60\nArticle 18 .1 .4 Penalties (Shido) in Cadet Competitions\n33. In cadet events athletes are not allowed to use the head to throw as TORI, they will \nbe awarded shido.\n34. In cadet events athletes are not allowed to use the head to defend as UKE. In this \nsituation, tori will be awarded a score, if any, and uke will be penalised with shido. See \npictures 18.61-18.67.",
+     "interpretacion": "Referencia Cruzada: references_article",
+     "article_id": "Article 18.1.4",
+     "pdf_page_index": 188,
+     "source_url": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=188"
+    }
+   ],
+   "context": "",
+   "rre_operating_mode": "HYBRID",
+   "degradation_reason": null,
+   "source_sha256_verified": true,
+   "certified_bundle": {
+    "bundle_id": "BND-358895",
+    "query_text": "What is the consequence for a competitor performing head diving into the tatami when executing uchi-mata and does it depend on the age category?",
+    "created_at": "2026-12-08T18:54:42.575115+00:00",
+    "primary_normative_evidence": [
+     {
+      "evidence_id": "SOR-2026-08-P190-S197",
+      "document_id": "DOC-SOR-2026-08",
+      "content_text": "Sport and Organisation Rules of the International Judo Federation\npage - 190\nArticle 18 .2 Hansoku-make (Grave Infringements Group)\nHansoku-make can be indirect from an accumulation of shido penalties (see Article \n18.1) or direct which is an immediate disqualification. In either case, the opponent wins \nthe contest by ippon.\nIf a direct hansoku-make is given, depending on the infringement, an athlete may or may \nnot be allowed to continue in the competition, if applicable.\nBefore awarding hansoku-make, the referee must consult with the IJF Head Referee \nDirector(s) and/or the IJF Referee Supervisor(s).\nWhen there is a hansku-make given the referee must follow the IJF procedure by \ncompleting the Direct Hansoku-make form to inform the IJF Head Referee Director(s) \nand/or the IJF Referee Supervisor(s) who will then inform the person running the \ncompetition.\nArticle 18 .2 .1 Hansoku-make for Dangerous Techniques\nIf this type of hansoku-make is awarded the athlete CAN continue in the competition.\nTechniques using head diving are dangerous and will be penalised with hansoku-make.\n1. To “dive”, onto the tatami by bending forward and downward while performing or \nattempting to perform techniques such as uchi-mata, harai-goshi, seoi-nage, tai-otoshi, \nkata-guruma, tsuri-goshi etc. it is forbidden to somersault forward when uke is on the \nshoulders or the back of tori. Tori can continue in the competition (see also Article 18.1.4 \npoint 34).\nArticle 18 .2 .2 Hansoku-make for Acts against the Spirit of Judo\nIf this type of hansoku-make is awarded the athlete CANNOT continue in the \ncompetition and will remain in the position they reached on the draw sheet (if this in the \nquarterfinal the position is 7th place). In a round robin any remaining contest(s) will be a \nwin by ippon for the opponent.\n1. To apply kawazu-gake (to throw the opponent by entangling one leg around the \nopponent’s leg, while facing more or less in the same direction as the opponent and \nfalling backwards into him). \nEven if the thrower twists/turns during the throwing action, this should still be considered \n“kawazu-gake” and be penalised. Techniques such as o-soto-gari, o-uchi-gari, and uchi-\nmata where the foot/leg is entwined with opponent’s leg will be permitted and should be \nscored. See pictures 18.68-18.69.\nPictures 18 .68-18 .69",
+      "role": "NORMA_PRIMARIA",
+      "authority": "TIER_1_NORMATIVE_PRIMARY",
+      "validity": "VIGENTE",
+      "eligibility": "ELIGIBLE_DECISORIA",
+      "semantic_relevance_score": 0.317,
+      "article_number": "Art. Article 18.2.1",
+      "page_number": 190,
+      "paragraph_or_section": "Article 18.2.1 Hansoku-make for Dangerous Techniques",
+      "url_reference": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=190",
+      "audiovisual_locators": null
+     },
+     {
+      "evidence_id": "SOR-2026-08-P151-S178",
+      "document_id": "DOC-SOR-2026-08",
+      "content_text": "Sport and Organisation Rules of the International Judo Federation\npage - 151\nShido for reverse seoi-nage. The referee will turn towards the athlete to be sanctioned \nwith a movement of about 45° and will bring both hands into clenched fists on one side \nof his chest and then slightly rotate his torso as the beginning of a technique. \nNOTE: Shido for reverse seoi-nage will be given only for cadet events.\nShido for arranging hair. The referee will turn towards the athlete to be sanctioned \nwith a movement of about 45° and will bring his hand in a closed fist, the part of the little \nfinger in contact with the temple (same side).\nTo indicate to the athlete(s) that he may stand at the starting position if a lengthy delay \nin the contest is envisaged, the referee should signal towards the starting position with \nan open hand, palm upwards.\nArticle 5 Location (Valid Areas)\nThe contest shall be fought in the contest area.\nAll actions are valid and may continue (no mate) if either athlete has some part of their \nbody touching the contest area and the action started inside the contest area.\nAny new technique applied when both athletes are outside the contest area shall not be \nrecognised.\nExceptions\na) When a throw is started with only one athlete in contact with the contest area, but \nduring the action both athletes move outside the contest area, the action may be \nconsidered for point scoring purposes if the throwing action continues uninterrupted in \nthe proximity of the limit of the contest area and no more than two metres in the safety \narea.\nSimilarly, any immediate counter technique by the athlete who was not in contact with \nthe contest area when the throwing action started inside, may be considered for point \nscoring purposes if the action continues uninterrupted in the proximity of the limit of the \ncontest area and no more than two metres in the safety area.\nb) Ne-waza action (aimed at osaekomi-waza, kansetsu-waza or shime-waza) is valid \nand may continue outside of the contest area if it was started from inside.\nThe kansetsu-waza and shime-waza initiated inside the contest area and recognised as \nbeing effective to the opponent can be maintained, even if the athletes are outside the \ncontest area, as long there is progression.\nc) Ne-waza outside the contest area: if the throwing action is finished outside the \ncompetition area in the proximity of the limit of the contest area and no more than two \nmetres in the safety area and immediately one of the athletes applies osaekomi-waza, \nshime-waza or kansetsu-waza, this technique shall be valid as long there is progression.\nIf during ne-waza, outside the contest area, uke takes over the control with osaekomi-\nwaza, shime-waza or kansetsu-waza, in continuous succession, it shall also be valid.",
+      "role": "NORMA_PRIMARIA",
+      "authority": "TIER_1_NORMATIVE_PRIMARY",
+      "validity": "VIGENTE",
+      "eligibility": "ELIGIBLE_DECISORIA",
+      "semantic_relevance_score": 0.0186,
+      "article_number": "Art. Article 5",
+      "page_number": 151,
+      "paragraph_or_section": "Article 5 Location (Valid Areas)",
+      "url_reference": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=151",
+      "audiovisual_locators": null
+     },
+     {
+      "evidence_id": "SOR-2026-08-P251-S267",
+      "document_id": "DOC-SOR-2026-08",
+      "content_text": "Sport and Organisation Rules of the International Judo Federation\npage - 250\nG1 .2 Names of Judo Techniques\nAll techniques can be found on the Kodokan official YouTube channel (https://www .\nyoutube .com/@KODOKANJUDO) or by clicking the link on their name.\nG1 .2 .1 Nage-waza (68)\nTe-waza\n1 Seoi-nage 背負投 せおいなげ SON\n2 Ippon-seoi-nage 一本背負投 いっぽんせおいなげ ISN\n3 Seoi-otoshi 背負落 せおいおとし SOO\n4 Tai-otoshi 体落 たいおとし TOS\n5 Kata-guruma 肩車 かたぐるま KGU\n6 Sukui-nage 掬投 すくいなげ SUK\n7 Obi-otoshi 帯落 おびおとし OOS\n8 Uki-otoshi 浮落 うきおとし UOT\n9 Sumi-otoshi 隅落 すみおとし SOT\n10 Yama-arashi 山嵐 やまあらし YAS\n11 Obi-tori-gaeshi 帯取返 おびとりがえし OTG\n12 Morote-gari 双手刈 もろてがり MGA\n13 Kuchiki-taoshi 朽木倒 くちきたおし KTA\n14 Kibisu-gaeshi 踵返 きびすがえし KIG\n15 Uchi-mata-sukashi 内股すかし うちまたすかし UMS\n16 Ko-uchi-gaeshi 小内返 こうちがえし KOU\nKoshi-waza\n1 Uki-goshi 浮腰 うきごし UGO\n2 O-goshi 大腰 おおごし OGO\n3 Koshi-guruma 腰車 こしぐるま KOG\n4 Tsurikomi-goshi 釣込腰 つりこみごし TKG\n5 Sode-tsurikomi-goshi 袖釣込腰 そでつりこみごし STG\n6 Harai-goshi 払腰 はらいごし HRG\n7 Tsuri-goshi 釣腰 つりごし TGO\n8 Hane-goshi 跳腰 はねごし HNG\n9 Utsuri-goshi 移腰 うつりごし UTS\n10 Ushiro-goshi 後腰 うしろごし USH\n\n--- [PAGE BREAK: P250 -> P251 | KUN: SOR-2026-08-P250-S267 -> SOR-2026-08-P251-S267] ---\n\nSport and Organisation Rules of the International Judo Federation\npage - 251\nAshi-waza\n1 De-ashi-harai 出足払 であしはらい DAH\n2 Hiza-guruma 膝車 ひざぐるま HIZ\n3 Sasae-tsurikomi-ashi 支釣込足 ささえつりこみあし STA\n4 O-soto-gari 大外刈 おおそとがり OSG\n5 O-uchi-gari 大内刈 おおうちがり OUG\n6 Ko-soto-gari 小外刈 こそとがり KSG\n7 Ko-uchi-gari 小内刈 こうちがり KUG\n8 Okuri-ashi-harai 送足払 おくりあしはらい OAH\n9 Uchi-mata 内股 うちまた UMA\n10 Ko-soto-gake 小外掛 こそとがけ KSK\n11 Ashi-guruma 足車 あしぐるま AGU\n12 Harai-tsurikomi-ashi 払釣込足 はらいつりこみあし HTA\n13 O-guruma 大車 おおぐるま OGU\n14 O-soto-guruma 大外車 おおそとぐるま OGR\n15 O-soto-otoshi 大外落 おおそとおとし OSO\n16 Tsubame-gaeshi 燕返 つばめがえし TSU\n17 O-soto-gaeshi 大外返 おおそとがえし OGA\n18 O-uchi-gaeshi 大内返 おおうちがえし OUC\n19 Hane-goshi-gaeshi 跳腰返 はねごしがえし HGG\n20 Harai-goshi-gaeshi 払腰返 はらいごしがえし HGE\n21 Uchi-mata-gaeshi 内股返 うちまたがえし UMG\nMa-sutemi-waza\n1 Tomoe-nage 巴投 ともえなげ TNG\n2 Sumi-gaeshi 隅返 すみがえし SUG\n3 Hikikomi-gaeshi 引込返 ひきこみがえし HKG\n4 Tawara-gaeshi 俵返 たわらがえし TWG\n5 Ura-nage 裏投 うらなげ UNA",
+      "role": "NORMA_PRIMARIA",
+      "authority": "TIER_1_NORMATIVE_PRIMARY",
+      "validity": "VIGENTE",
+      "eligibility": "ELIGIBLE_DECISORIA",
+      "semantic_relevance_score": 0.0197,
+      "article_number": "Art. G1.2.1",
+      "page_number": 251,
+      "paragraph_or_section": "G1.2.1 Nage-waza (68)",
+      "url_reference": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=251",
+      "audiovisual_locators": null
+     },
+     {
+      "evidence_id": "SOR-2026-08-P103-S124",
+      "document_id": "DOC-SOR-2026-08",
+      "content_text": "Sport and Organisation Rules of the International Judo Federation\npage - 103\nA1 .4 Age Divisions for Veterans\nAthletes will be allocated an age division based on:\na) Meeting the entrance criteria of a minimum of 30 years of age within the year of the \nevent and,\nb) Their date of birth in line with the following age ranges:\nAge Division Actual Age (in year of event)\nF1/M1 30-34\nF2/M2 35-39\nF3/M3 40-44\nF4/M4 45-49\nF5/M5 50-54\nF6/M6 55-59\nF7/M7 60 - 64 (no shime-waza)\nF8/M8 65 - 69 (no shime-waza)\nF9/M9 70+ (no shime-waza)\nA1 .5 Weight Categories for Veterans\nThe weight categories are the same as those for senior men and women.\nA1 .6 Time Duration of Contests for Veterans\nDuration (minutes) for individual events will be as follows:\n• M1/F1 to M6/F6: three (3) minutes.\n• M7/F7 and over: two and a half (2.5) minutes.\nAge Range Age Division Contest Duration Golden Score\n30-59 M1/F1 to/including M6/F6 3 minutes No limit\n60+ M7/F7 to/including M9/F9 2.5 minutes 1 minute\n*If a tie exists at the end of the one (1) minute golden score time, the referee, in \nconsultation with the table jury will determine the winner without calling hantei.\nA1 .7 Category Combining for Veterans\nTo facilitate the best possible application of the category combining policy it will be used \nwhen a category has a small number of entries, and all the female categories will be \nheld on the same day.\nA technical official from the IJF will delegate responsibility to a suitable individual, \nrepresenting the host organisation, who will be responsible for operating the category \ncombining policy. This policy applies to all weight categories within all age divisions.",
+      "role": "NORMA_PRIMARIA",
+      "authority": "TIER_1_NORMATIVE_PRIMARY",
+      "validity": "VIGENTE",
+      "eligibility": "ELIGIBLE_DECISORIA",
+      "semantic_relevance_score": 0.0929,
+      "article_number": "Art. A1.4",
+      "page_number": 103,
+      "paragraph_or_section": "A1.4 Age Divisions for Veterans",
+      "url_reference": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=103",
+      "audiovisual_locators": null
+     },
+     {
+      "evidence_id": "SOR-2026-08-P096-S114",
+      "document_id": "DOC-SOR-2026-08",
+      "content_text": "Sport and Organisation Rules of the International Judo Federation\npage - 96\nAthletes arriving during the 30 second countdown will not be allowed to have their coach \naccompany them.\nIf an athlete refuses to leave the tatami at the end of the contest, in serious cases both \nthe athlete and the coach may be subject to a suspension of up to one year.\nIf any athlete is not able to continue in the competition the IJF Sport Commission \nmust be informed immediately. The IJF Medical Commission delegate will verify the \nwithdrawal if it is due to a medical reason.\n8 .7 Field of Play and Competition Area\nA minimum of three entrances to the field of play are needed to run the competition and \nif there are less than this, it must be approved by the IJF Sport Commission. The contest \nareas are numbered from left to right from the side where the technical table is located.\nTo not disturb the running of the competition, delegates should not enter the technical \ntable unless invited by IJF personnel.\nEach competition tatami is divided into two (2) zones: the contest area and the safety \narea. Each area is a different colour with sufficient contrast to avoid misleading edge \nsituations. The IJF Sport Commission must agree the number of contest areas required. \nThe contest area for IJF events shall be a minimum of 8 m x 8 m and a maximum of 10 \nm x 10 m. The safety area shall be a minimum of 3 m. Where two (2) or more adjoining \ncontest areas are used, a common safe zone may be used to satisfy the minimum \ndistance of 4 m between them. A free zone of 50 cm minimum must be maintained \naround the entire competition area.\nAny requests to change the size of the contest and safety area must be approved by the \nIJF Head Sport Director.\nAll tatami for IJF events must be IJF approved (the list of official suppliers is available at \nhttps://www .ijf .org/supplier-list). Each tatami should measure 1 m x 2 m x 5 cm and \nbe made of pressed foam. They must be firm under foot, have the property of absorbing \nshock during ukemi, and not be slippery or too rough. The tatami must be placed on a \nresilient floor at ground level.\nThe elements making up the floor surface must be aligned without space in between; \nthe surface must be smooth and fixed in such a way that the individual mats cannot \nbe displaced. A mechanism (eg. wooden frame) should be used around the entire \nFOP tatami to prevent movement during use, ensuring stability and safety. If the floor \nis concrete, there should be Taraflex (or similar) underneath the mats. The minimum \nheight above the tatami must be 12 m from the lowest hanging object.\nThe official tatami colours, for IJF World Judo Tour (WJT) events, are yellow (123C) \nand red (1795C). Any other colours proposed by the LOC must be approved by the IJF \nbefore use. If a tatami needs to be changed, reserve tatami should be available close to \nthe field of play.\nFor Masters, World Championships Seniors and Olympic Games, the contest area shall \nbe 10 m x 10 m with a minimum common safety area of 4 m and a minimum exterior \nsafety area of 4 m. This size is also recommended for Continental Championships.",
+      "role": "NORMA_PRIMARIA",
+      "authority": "TIER_1_NORMATIVE_PRIMARY",
+      "validity": "VIGENTE",
+      "eligibility": "ELIGIBLE_DECISORIA",
+      "semantic_relevance_score": 0.0972,
+      "article_number": "Art. 8.7",
+      "page_number": 96,
+      "paragraph_or_section": "8.7 Field of Play and Competition Area",
+      "url_reference": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=96",
+      "audiovisual_locators": null
+     },
+     {
+      "evidence_id": "SOR-2026-08-P144-S177",
+      "document_id": "DOC-SOR-2026-08",
+      "content_text": "Sport and Organisation Rules of the International Judo Federation\npage - 141\nToketa! (Hold broken!): while bending his body towards the athletes, shall raise one of \nhis arms, with the fingers of the hand straight and forward and the thumb up, to the front \nand quickly wave it from right to left two or three times. He must check the timekeepers \ncorrectly stop the time.\nMate! (Wait!): shall raise one of his arms to shoulder height approximately parallel to the \ntatami and display the flattened palm of his hand (fingers up) to the timing and scoring \ntechnical officials.\n\n--- [PAGE BREAK: P141 -> P142 | KUN: SOR-2026-08-P141-S177 -> SOR-2026-08-P142-S177] ---\n\nSport and Organisation Rules of the International Judo Federation\npage - 142\nSono-mama! <=> Yoshi!\nSono-mama! (Hold position!): shall bend forward and touch both athletes with the palms \nof his hands.\nYoshi! (Continue! or Resume!): shall firmly touch both athletes with the palms of his \nhands and bring pressure on them.\nThe referee should never touch an athlete’s judogi or belt; this can happen in \nexceptional cases (e.g., “Yoshi!”) and to safeguard the safety of the athletes (e.g., in \nne-waza to free the athlete’s head from the judogi which prevents the evaluation of his \nphysical state).\nStand up (return to the contest start position): both arms extended towards the judoka \nconcerned, palms upwards parallel to the tatami, the referee will move them two / three \ntimes from bottom to top with a movement of a few centimetres. The referee must \nensure that the judoka sees the gesture clearly.\n\n--- [PAGE BREAK: P142 -> P143 | KUN: SOR-2026-08-P142-S177 -> SOR-2026-08-P143-S177] ---\n\nSport and Organisation Rules of the International Judo Federation\npage - 143\nGesture for cancelling or changing a referee’s decision\nIf the situation allows, the referee shall perform this procedure when both athletes can \nclearly see the gestures.\nTo cancel or change ippon\nThe referee shall: \n• Repeat the ippon gesture with the hand that was originally used to indicate the score \nthen lower the arm.\n• Raise the other hand above his head, palm facing inwards, and wave it from right to \nleft two or three times.\n• No verbal announcement shall be made.\n• If changing score, the referee shall then announce the new score and show the \ncorrect gesture.\nTo cancel or change waza-ari or yuko \nThe referee shall:\n• Repeat the same gesture with the hand that was originally used to indicate the score. \n• While holding this gesture with one (1) hand, he shall raise the other hand above his \nhead, palm facing inwards, and wave it from right to left two or three times.\n• No verbal announcement shall be made.\n• If changing score, the referee shall then announce the new score and show the \ncorrect gesture.\nTo cancel a penalty\nThe referee shall:\n• Point with one (1) finger towards the side the athlete whose penalty is being \ncancelled. \n• While holding this gesture with one (1) hand, he shall raise the other hand above his \nhead, palm facing inwards and wave it from right to left two or three times.\n• No verbal announcement shall be made.\n\n--- [PAGE BREAK: P143 -> P144 | KUN: SOR-2026-08-P143-S177 -> SOR-2026-08-P144-S177] ---\n\nSport and Organisation Rules of the International Judo Federation\npage - 144\n.\nTo indicate an invalid action\nThe referee shall:\n• Raise one (1) hand above his head, palm facing inwards, and wave it from right to left \ntwo or three times.\n• No verbal announcement shall be made.\nKachi: to indicate the winner, the referee and the athletes shall return to their positions \nat start of the contest; the referee take one step forward, first the left then the right, \nindicate the winner raising one hand, palm in, above shoulder height towards the winner; \nthen take one step back, first the right then the left, to return to the contest start position.\n\n--- [PAGE BREAK: P144 -> P145 | KUN: SOR-2026-08-P144-S177 -> SOR-2026-08-P145-S177] ---\n\nSport and Organisation Rules of the International Judo Federation\npage - 145\nTo call the doctor: shall face the medical table, wave an arm (palm upwards) from the \ndirection of medical table towards the injured athlete.\nTo award a penalty: in tachi-waza, the referee shall stop the contest temporarily by \nannouncing Mate!, shall return the athletes to their starting position (Article 11), and \nmust turn 45 degrees towards the athlete to be penalised.\nShido or hansoku-make: shall point towards the athlete to be penalised with the \nforefinger extended from a closed fist.\nTo award a penalty: in ne-waza, see Article 17.\nShould both athletes be given a penalty, the referee should make the proper gesture \nand point alternately at both athletes (left forefinger for athlete on his left and right \nforefinger for athlete on his right).\n\n--- [PAGE BREAK: P145 -> P146 | KUN: SOR-2026-08-P145-S177 -> SOR-2026-08-P146-S177] ---\n\nSport and Organisation Rules of the International Judo Federation\npage - 146\nNon-combativity: shall rotate, with a forward motion, the forearms at chest height then \npoint with the forefinger at the athlete to be penalised.\nFalse attack: shall extend both arms forward, with hands closed and then make a \ndownward action with both hands\n\n--- [PAGE BREAK: P146 -> P147 | KUN: SOR-2026-08-P146-S177 -> SOR-2026-08-P147-S177] ---\n\nSport and Organisation Rules of the International Judo Federation\npage - 147\nFix judogi: to direct the athlete(s) to re-adjust the judogi, the referee shall cross left \nhand over right, palms facing inwards, at belt height while he is standing in the “Hajime!” \nposition.\nFix hair: to direct the athlete(s) to re-adjust the hair, the referee shall put his hand, with \nlittle finger next to his hair, to show to athlete to fix his hair, while he is standing in the \n“Hajime!” position.\nWasting time: wasting the time between “Mate!” and “Hajime!” by not standing up after \nne-waza action, by not returning immediately to starting position, by arranging too long \nthe hair, by arranging too long the judogi, by tying too long the belt, or by a combination \nof these points. The referee one arm extended towards the judoka concerned, palm \nupwards parallel to the tatami at the height of his hip, while he is standing in the \n“Hajime!” position.\nFix judogi Fix hair\nWasting time",
+      "role": "NORMA_PRIMARIA",
+      "authority": "TIER_1_NORMATIVE_PRIMARY",
+      "validity": "VIGENTE",
+      "eligibility": "ELIGIBLE_DECISORIA",
+      "semantic_relevance_score": 0.0113,
+      "article_number": "Art. Article 4",
+      "page_number": 144,
+      "paragraph_or_section": "Article 4 Gestures",
+      "url_reference": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=144",
+      "audiovisual_locators": null
+     },
+     {
+      "evidence_id": "SOR-2026-08-P252-S268",
+      "document_id": "DOC-SOR-2026-08",
+      "content_text": "Sport and Organisation Rules of the International Judo Federation\npage - 252\nYoko-sutemi-waza\n1 Yoko-otoshi 横落 よこおとし YOT\n2 Tani-otoshi 谷落 たにおとし TNO\n3 Hane-makikomi 跳巻込 はねまきこみ HNM\n4 Soto-makikomi 外巻込 そとまきこみ SMK\n5 Uchi-makikomi 内巻込 うちまきこみ UMK\n6 Uki-waza 浮技 うきわざ UWA\n7 Yoko-wakare 横分 よこわかれ YWA\n8 Yoko-guruma 横車 よこぐるま YGU\n9 Yoko-gake 横掛 よこがけ YGA\n10 Daki-wakare 抱分 だきわかれ DWK\n11 O-soto-makikomi 大外巻込 おおそとまきこみ OSM\n12 Uchi-mata-makikomi 内股巻込 うちまたまきこみ UMM\n13 Harai-makikomi 払巻込 はらいまきこみ HRM\n14 Ko-uchi-makikomi 小内巻込 こうちまきこみ KUM\n15 Kani-basami 蟹挟 かにばさみ KBA\n16 Kawazu-gake 河津掛 かわづがけ KWA\nG1 .2 .2 Katame-waza (32)\nOsaekomi-waza\n1 Kesa-gatame 袈裟固 けさがため KEG\n2 Kuzure-kesa-gatame 崩袈裟固 くずれけさがため KKE\n3 Ushiro-kesa-gatame 後袈裟固 うしろけさがため UKG\n4 Kata-gatame 肩固 かたがため KAG\n5 Kami-shiho-gatame 上四方固 かみしほうがため KSH\n6 Kuzure-kami-shiho-gatame 崩上四方固 くずれかみしほうがため KKS\n7 Yoko-shiho-gatame 横四方固 よこしほうがため YSG\n8 Tate-shiho-gatame 縦四方固 たてしほうがため TSG\n9 Uki-gatame 浮固 うきがため UGT\n10 Ura-gatame 裏固 うらがため URG\n\n--- [PAGE BREAK: P252 -> P253 | KUN: SOR-2026-08-P252-S268 -> SOR-2026-08-P253-S268] ---\n\nSport and Organisation Rules of the International Judo Federation\npage - 253\nShime-waza\n1 Nami-juji-jime 並十字絞 なみじゅうじじめ NJJ\n2 Gyaku-juji-jime 逆十字絞 ぎゃくじゅうじじめ GJJ\n3 Kata-juji-jime 片十字絞 かたじゅうじじめ KJJ\n4 Hadaka-jime 裸絞 はだかじめ HAD\n5 Okuri-eri-jime 送襟絞 おくりえりじめ OEJ\n6 Kataha-jime 片羽絞 かたはじめ KHJ\n7 Katate-jime 片手絞 かたてじめ KTJ\n8 Ryote-jime 両手絞 りょうてじめ RYJ\n9 Sode-guruma-jime 袖車絞 そでぐるまじめ SGJ\n10 Tsukkomi-jime 突込絞 つっこみじめ TKJ\n11 Sankaku-jime 三角絞 さんかくじめ SAJ\n12 Do-jime 胴絞 どうじめ DOJ\nKansetsu-waza\n1 Ude-garami 腕緘 うでがらみ UGR\n2 Ude-hishigi-juji-gatame 腕挫十字固 うでひしぎじゅうじがため JGT\n3 Ude-hishigi-ude-gatame 腕挫腕固 うでひしぎうでがため UGA\n4 Ude-hishigi-hiza-gatame 腕挫膝固 うでひしぎひざがため HIG\n5 Ude-hishigi-waki-gatame 腕挫腋固 うでひしぎわきがため WAK\n6 Ude-hishigi-hara-gatame 腕挫腹固 うでひしぎはらがため HGA\n7 Ude-hishigi-ashi-gatame 腕挫脚固 うでひしぎあしがため AGA\n8 Ude-hishigi-te-gatame 腕挫手固 うでひしぎてがため TGT\n9 Ude-hishigi-sankaku-\ngatame\n腕挫三角固 うでひしぎさんかくがため SGT\n10 Ashi-garami 足緘 あしがらみ AGR",
+      "role": "NORMA_PRIMARIA",
+      "authority": "TIER_1_NORMATIVE_PRIMARY",
+      "validity": "VIGENTE",
+      "eligibility": "ELIGIBLE_DECISORIA",
+      "semantic_relevance_score": 0.0187,
+      "article_number": "Art. G1.2.2",
+      "page_number": 252,
+      "paragraph_or_section": "G1.2.2 Katame-waza (32)",
+      "url_reference": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=252",
+      "audiovisual_locators": null
+     },
+     {
+      "evidence_id": "SOR-2026-08-P197-S207",
+      "document_id": "DOC-SOR-2026-08",
+      "content_text": "Sport and Organisation Rules of the International Judo Federation\npage - 197\nb) Illness\nWhere one athlete becomes ill during a contest and is unable to continue, he shall lose \nthe contest by kiken-gachi.\nVomiting by an athlete shall be considered an inability to continue and shall result in the \nopponent winning by kiken-gachi.\nc) Force Majeure\nWhere an accident occurs, which is due to an outside influence (force majeure), \ncircumstances beyond the control of the participants or organisers, the contest may be \ncancelled or postponed after consultation with the IJF Medical Commissioner, the IJF \nHead Referee Director(s), and/or the IJF Referee Supervisor(s). The final decision shall \nbe made by the IJF Sport Director(s), and the IJF Head Referee Director(s).\nArticle 20 .2 Medical Examinations and Treatment Inside the Contest \nArea\nThe referee shall call the doctor inside the contest area, to attend to an athlete who has \nreceived a severe impact to the head or back (spinal column), or whenever the referee \nhas reason to believe there may be a grave or serious injury. In either case, the doctor \nwill examine the athlete in the shortest time possible and indicate to the referee whether \nthe athlete can continue or not.\nGenerally, only one (1) doctor for each athlete is allowed to enter the competition area. \nAny assistant(s) shall require permission from the referee. The coach is never allowed \non the competition area of the tatami.\nThe referee should remain near to the injured athlete to ensure that the assistance \nprovided by the doctor is within the rules. \nThe referee may consult with the IJF Head Referee Director(s) and/or the IJF Referee \nSupervisor(s) and the IJF Medical Commissioner in case they need to comment on any \ndecision.\nIf the doctor, after examining an injured athlete, advises the referees that the athlete \ncannot continue the contest the referee, after consultation with the IJF Head Referee \nDirector(s) and/or the IJF Referee Supervisor(s) and the IJF Medical Commissioner, \nshall end the contest and declare the opponent to be the winner by kiken-gachi.\nIf an injured athlete needs prolonged medical treatment on the tatami, the referee will \ndeclare the non-injured opponent as the winner who will then leave the competition \narea.\nThe referee must stay on the tatami observing treatment or emergency procedures until \nthe injured athlete is transported safely from the competition area. If necessary, the \nmedical team should screen the injured athlete off from the view of the public.\nThe referee should be the last person to leave the tatami.\nIf the treatment of the injured athlete is extended onto the safety area of a neighbouring \ncompetition area, the IJF Sport Director will stop any contests on affected tatami until it \nis safe to continue.",
+      "role": "NORMA_PRIMARIA",
+      "authority": "TIER_1_NORMATIVE_PRIMARY",
+      "validity": "VIGENTE",
+      "eligibility": "ELIGIBLE_DECISORIA",
+      "semantic_relevance_score": 0.0923,
+      "article_number": "Art. Article 20.2",
+      "page_number": 197,
+      "paragraph_or_section": "Article 20.2 Medical Examinations and Treatment Inside the Contest Area",
+      "url_reference": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=197",
+      "audiovisual_locators": null
+     },
+     {
+      "evidence_id": "SOR-2026-08-P175-S191",
+      "document_id": "DOC-SOR-2026-08",
+      "content_text": "Sport and Organisation Rules of the International Judo Federation\npage - 175\nThese kinds of osaekomi-waza (pictures 17.5-17.7) are not valid and the referee must \ncall “Mate!” immediately.\nPictures 17 .5-17 .7\nIt is never allowed to hold an osaekomi-waza just around the head/neck without control \nof at least one arm. Control in ne-waza using arms around the neck, without opponent’s \narm inside will be considered as “Mate!” Control in ne-waza using legs around the neck, \nwithout opponent’s arm inside will be considered as “Mate!” and “Shido!”.\nArticle 18 Prohibited Acts and Penalties\nThe prohibited acts are divided into infringements that receive the penalty of:\n• Shido – two (2) shido can be awarded and the third will be hansoku-make. The \nathlete is disqualified and CAN continue in the competition, if applicable.\n• Hansoku-make - the athlete is disqualified and CAN continue in the competition, if \napplicable.\n• Hansoku-make - the athlete is disqualified and CANNOT continue in the \ncompetition.\nA contest cannot be decided by single or accumulated shido, until hansoku-make is \nreached.\nReferees are authorised to award penalties according to the “intention” or situation and \nin the best interest of the sport.\nShould the referee decide to penalise the athlete(s), (except in the case of “Sono-\nmama!” in ne-waza) he shall temporarily stop the contest by announcing “Mate!”, should \nreturn the athletes to their starting positions (Article 11) and announce the penalty while \npointing to the athlete(s) who committed the prohibited act.\nAthletes are NOT allowed to intentionally touch the referee in a negative way. The IJF \nAd Hoc Commission will review the situation and decide the outcome.",
+      "role": "NORMA_PRIMARIA",
+      "authority": "TIER_1_NORMATIVE_PRIMARY",
+      "validity": "VIGENTE",
+      "eligibility": "ELIGIBLE_DECISORIA",
+      "semantic_relevance_score": 0.0,
+      "article_number": "Art. Article 18",
+      "page_number": 175,
+      "paragraph_or_section": "Article 18 Prohibited Acts and Penalties",
+      "url_reference": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=175",
+      "audiovisual_locators": null
+     },
+     {
+      "evidence_id": "SOR-2026-08-P176-S192",
+      "document_id": "DOC-SOR-2026-08",
+      "content_text": "Sport and Organisation Rules of the International Judo Federation\npage - 176\nArticle 18 .1 Shido (Slight Infringements Group)\nDuring the contest an athlete can receive a shido for a lack of combativity, an illegal \nmove or action that is not considered dangerous, untidy attire or hair.\nTwo shido will be given as warnings and the third will be hansoku-make, the athlete is \ndisqualified and can continue in the competition, if applicable.\nShido do not give a score to the other athlete, only technical scores can give points on \nthe scoreboard.\nWhen both athletes infringe the rules at the same time, each should be awarded a \npenalty according to the seriousness of the infringement.\nWhen both athletes have been given two (2) shido and subsequently each receives a \nfurther penalty, they should both be given hansoku-make.\nShido infringements can be evaluated as hansoku-make if done in an obvious anti-\nsporting manner that is not fair play (e.g., if one athlete stamps on the foot of his opponent \nto throw him more than once, or just to block like crossing fingers to avoid the grip or uke, \nin an “Osaekomi!” situation, puts his hand forcefully on the face of tori to escape).\nA penalty in ne-waza should be applied in the same manner as in Article 17 \n“Osaekomi!”.\nScore and penalties\na) If an athlete (blue) commits a slight infringement and his opponent (white) throws him \nfor ippon, white will be given ippon and the contest ended.\nb) If an athlete (blue) commits a slight infringement and his opponent (white with one \nwaza-ari) throws him for waza-ari, white will be given waza-ari-awasete-ippon and the \ncontest ended.\nc) If an athlete (blue) commits a slight infringement and his opponent (white with NO \nwaza-ari) throws him for waza-ari, white will be given waza-ari and blue will be penalised \nwith shido.\nd) If an athlete (blue) commits a slight infringement and his opponent (white) throws him \nfor yuko, white will be given yuko and blue will be penalised with shido.\nContinuation in ne-waza\nIf an athlete (blue) commits a slight infringement and throws his opponent (white) \nthe referee will allow the ne-waza until WHITE has the advantage. The referee \nmust announce “Mate!” to give the penalty to blue in the moment that blue takes the \nadvantage in ne-waza.\nWhenever a referee awards a penalty, he should demonstrate with a gesture the reason \nfor the penalty.\nA penalty can be awarded also after the announcement of “Sore-made!” for any \nprohibited act done during the time allotted for the contest or, in some exceptional \nsituations, for serious acts done after the signal to end the contest. In this case the \nreferee will apply the penalty in accordance with the IJF Head Referee Director(s) and/\nor IJF Referee Supervisor(s).",
+      "role": "NORMA_PRIMARIA",
+      "authority": "TIER_1_NORMATIVE_PRIMARY",
+      "validity": "VIGENTE",
+      "eligibility": "ELIGIBLE_DECISORIA",
+      "semantic_relevance_score": 0.0,
+      "article_number": "Art. Article 18.1",
+      "page_number": 176,
+      "paragraph_or_section": "Article 18.1 Shido (Slight Infringements Group)",
+      "url_reference": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=176",
+      "audiovisual_locators": null
+     },
+     {
+      "evidence_id": "SOR-2026-08-P188-S196",
+      "document_id": "DOC-SOR-2026-08",
+      "content_text": "Sport and Organisation Rules of the International Judo Federation\npage - 188\nArticle 18 .1 .3 Untidy Attire or Hair and Wasting Time\nThe correct preparation of the judogi jacket, trousers, belt and hair is the responsibility of \nthe athlete. Athletes must enter and leave the field of play wearing their judogi and hair \nin the proper way. If the judogi jacket, trousers, belt or hair become undone during the \ncontest the athlete MUST quickly return them the correct position. This can be between \nMate! and Hajime! or during any break in action.\nThe following actions are not permitted:\n• Untying or retying the belt or trousers without the referee’s permission.\n• Intentionally disarranging their own judogi (see Pictures 18.59–18.60).\n• Intentionally disarranging their opponent’s judogi.\n• Untying the hair without the referee’s permission.\n• Leaving the hair undone.\nDeliberate time-wasting during a contest will not be tolerated.\nTime-wasting includes, but is not limited to:\n• Failing to stand up promptly after a completed action when the athlete is on the \nground.\n• Failing to return immediately to the starting position.\n• Taking excessive time to arrange or retie their hair.\n• Taking excessive time to arrange the judogi jacket or to arrange or retie the belt or \ntrousers.\n• Any other action deemed by the referee to be time-wasting.\n• Any combination of the above actions.\nThe first occurrence of any action listed in this article will not result in a penalty.\n32. The referee will indicate to the athlete that any subsequent occurrence of any action \nlisted in this article, whether the same or a different action, will result in a shido.\nPictures 18 .59-18 .60\nArticle 18 .1 .4 Penalties (Shido) in Cadet Competitions\n33. In cadet events athletes are not allowed to use the head to throw as TORI, they will \nbe awarded shido.\n34. In cadet events athletes are not allowed to use the head to defend as UKE. In this \nsituation, tori will be awarded a score, if any, and uke will be penalised with shido. See \npictures 18.61-18.67.",
+      "role": "NORMA_PRIMARIA",
+      "authority": "TIER_1_NORMATIVE_PRIMARY",
+      "validity": "VIGENTE",
+      "eligibility": "ELIGIBLE_DECISORIA",
+      "semantic_relevance_score": 0.5,
+      "article_number": "Art. Article 18.1.4",
+      "page_number": 188,
+      "paragraph_or_section": "Article 18.1.4 Penalties (Shido) in Cadet Competitions",
+      "url_reference": "https://78884ca60822a34fb0e6-082b8fd5551e97bc65e327988b444396.ssl.cf3.rackcdn.com/up/2026/08/IJF_Sport_and_Organisation_Rul-1787430903.pdf#page=188",
+      "audiovisual_locators": null
+     }
+    ],
+    "interpretive_evidence": [],
+    "contextual_evidence": [],
+    "is_sufficient_for_decision": true,
+    "has_unresolved_conflict": false,
+    "abstention_required": false,
+    "abstention_reason": null
+   },
+   "llm_meta": {
+    "primary_provider": "Gemini",
+    "fallback_policy": "automatic",
+    "task": "synthesis",
+    "attempted_providers": [
+     "Gemini"
+    ],
+    "successful_provider": "Gemini",
+    "successful_model": "gemini-flash-latest",
+    "tier": "gemini_free",
+    "tier_trace": [
+     {
+      "tier": "gemini_free",
+      "outcome": "ok"
+     }
+    ],
+    "fallback_triggered": false,
+    "fallback_reason": null,
+    "token_usage": {
+     "prompt_tokens": 18076,
+     "completion_tokens": 3953,
+     "total_tokens": 22029,
+     "translation_tokens": {
+      "prompt_tokens": 650,
+      "completion_tokens": 508,
+      "total_tokens": 1158,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "analysis_tokens": {
+      "prompt_tokens": 13400,
+      "completion_tokens": 2480,
+      "total_tokens": 15880,
+      "thoughts_tokens": 0,
+      "cached_tokens": 0
+     },
+     "by_model": {
+      "gemini-flash-latest": {
+       "prompt_tokens": 14050,
+       "completion_tokens": 2988
+      },
+      "gemini-3.8-flash": {
+       "prompt_tokens": 4026,
+       "completion_tokens": 965
+      }
+     },
+     "verification_tokens": {
+      "prompt_tokens": 4026,
+      "completion_tokens": 965,
+      "total_tokens": 4991,
+      "model": "gemini-3.8-flash"
+     }
+    },
+    "errors": {},
+    "calls": [
+     {
+      "tier": "gemini_free",
+      "provider": "Gemini",
+      "model": "gemini-flash-latest",
+      "secs": 17.55,
+      "finish_reason": "STOP",
+      "truncated": false,
+      "thoughts_tokens": 0
+     }
+    ],
+    "truncated": false,
+    "model_version": "gemini-3.8-flash",
+    "finish_reason": "STOP",
+    "paid_prompt_compacted": false,
+    "json_contract": {
+     "attempts": [
+      {
+       "provider": "Gemini",
+       "problems": [],
+       "finish_reason": "STOP",
+       "truncated": false
+      }
+     ],
+     "valid": true,
+     "compact_retry": false
+    },
+    "search_query_en": "What is the consequence for a competitor performing head diving into the tatami when executing uchi-mata and does it depend on the age category?"
+   },
+   "token_usage": {
+    "prompt_tokens": 18076,
+    "completion_tokens": 3953,
+    "total_tokens": 22029,
+    "translation_tokens": {
+     "prompt_tokens": 650,
+     "completion_tokens": 508,
+     "total_tokens": 1158,
+     "thoughts_tokens": 0,
+     "cached_tokens": 0
+    },
+    "analysis_tokens": {
+     "prompt_tokens": 13400,
+     "completion_tokens": 2480,
+     "total_tokens": 15880,
+     "thoughts_tokens": 0,
+     "cached_tokens": 0
+    },
+    "by_model": {
+     "gemini-flash-latest": {
+      "prompt_tokens": 14050,
+      "completion_tokens": 2988
+     },
+     "gemini-3.8-flash": {
+      "prompt_tokens": 4026,
+      "completion_tokens": 965
+     }
+    },
+    "verification_tokens": {
+     "prompt_tokens": 4026,
+     "completion_tokens": 965,
+     "total_tokens": 4991,
+     "model": "gemini-3.8-flash"
+    }
+   },
+   "status": "SUCCESS",
+   "mode": "Síntesis Analítica IA (Gemini / gemini-flash-latest; citas SOR validadas; respaldo verificado frase a frase contra los pasajes citados (V4))",
+   "response_origin": {
+    "tipo": "LLM",
+    "estado": "SUCCESS",
+    "proveedor": "Gemini",
+    "modelo": "gemini-flash-latest",
+    "fallback": false,
+    "proveedor_primario": "Gemini",
+    "modelo_consultado": true,
+    "motivo": null,
+    "verificacion": {
+     "modo": "LLM",
+     "modelo": "gemini-3.8-flash",
+     "retirado": 6,
+     "excepciones_anadidas": 0,
+     "negativa": false
+    }
+   },
+   "auxiliary_context": [
+    {
+     "passage_id": "EXPLANATORY_GUIDE::P0050",
+     "aux_ref": "AUX-1",
+     "role": "DOCTRINA_INTERPRETATIVA",
+     "doc_id": "EXPLANATORY_GUIDE",
+     "authority_level": 2,
+     "document_title": "Explanatory Guide",
+     "heading": "Decision 12: Techniques using head diving are dangerous and will be penalised with hansoku-make.",
+     "pages": [
+      50
+     ],
+     "has_diagram": false,
+     "quoted": true
+    },
+    {
+     "passage_id": "EXPLANATORY_GUIDE::P0052",
+     "aux_ref": "AUX-2",
+     "role": "DOCTRINA_INTERPRETATIVA",
+     "doc_id": "EXPLANATORY_GUIDE",
+     "authority_level": 2,
+     "document_title": "Explanatory Guide",
+     "heading": "No penalty given as tori’s (white) shoulder touches the mat before tori’s head touches the tatami Video 62 link",
+     "pages": [
+      52
+     ],
+     "has_diagram": true,
+     "quoted": false
+    },
+    {
+     "passage_id": "EXPLANATORY_GUIDE::P0051",
+     "aux_ref": "AUX-3",
+     "role": "DOCTRINA_INTERPRETATIVA",
+     "doc_id": "EXPLANATORY_GUIDE",
+     "authority_level": 2,
+     "document_title": "Explanatory Guide",
+     "heading": "No penalty given as tori (blue) is on one knee before tori’s head touches the tatami Video 61 link",
+     "pages": [
+      51
+     ],
+     "has_diagram": true,
+     "quoted": false
+    }
+   ],
+   "decision_integrity": {
+    "decision": "PERMITIR",
+    "failed_checks": [],
+    "version": "V4",
+    "pruning": {
+     "removed": [
+      {
+       "field": "summary",
+       "sentence": "No obstante, la sanción está condicionada por la categoría de edad, ya que en eventos cadetes el uso de la cabeza por tori para proyectar se sanciona con shido de acuerdo con [SOR-2026-08-P188-S196].",
+       "reason": "sin respaldo en los pasajes: The passages do not state that head diving is mitigated to shido in cadet competitions, nor that 'use the head to throw' regulates head diving / is an exception to head diving (they are distinct rules",
+       "layer": "2"
+      },
+      {
+       "field": "conditions_and_exceptions",
+       "sentence": "Excepción/especialidad por categoría: en competiciones cadetes tori tiene prohibido usar la cabeza para proyectar y recibe shido en lugar de hansoku-make [SOR-2026-08-P188-S196].",
+       "reason": "sin respaldo en los pasajes: Presenting shido for 'use the head to throw' as an exception/alternative to hansoku-make for head diving is unsupported; the passages do not state this replaces hansoku-make for head diving in cadets.",
+       "layer": "2"
+      },
+      {
+       "field": "extended_analysis",
+       "sentence": "Escenario B (Competiciones Cadetes): Si la acción ocurre en un evento cadete, aplica la regla específica del Art. 18.1.4 punto 33 [SOR-2026-08-P188-S196], que establece que los atletas no pueden utilizar la cabeza para proyectar en rol de tori y deben ser sancionados con shido.",
+       "reason": "sin respaldo en los pasajes: The passage does not state that Art. 18.1.4 point 33 applies to head diving or that head diving in cadets is penalized with shido.",
+       "layer": "2"
+      },
+      {
+       "field": "extended_analysis",
+       "sentence": "Interpretación normativa: en caso de que la conducta configure exclusivamente un uso indebido de cabeza para proyectar en cadetes, prima la tipificación atenuada a shido prevista para dicha clase de edad frente al hansoku-make general de adultos.",
+       "reason": "sin respaldo en los pasajes: The passages do not establish that head diving is mitigated to shido for cadets or that this rule prevails over hansoku-make.",
+       "layer": "2"
+      },
+      {
+       "field": "sub_answers.Q1",
+       "sentence": "La regla general sanciona el head diving en uchi-mata con hansoku-make permitiendo al atleta continuar en la competición conforme a [SOR-2026-08-P190-S197], pero en cadetes la prohibición específica para tori de usar la cabeza para proyectar contempla shido según [SOR-2026-08-P188-S196].",
+       "reason": "sin respaldo en los pasajes: The passages do not connect 'use the head to throw' (shido) as a cadet exception/mitigation to head diving.",
+       "layer": "2"
+      },
+      {
+       "field": "sub_answers.Q4",
+       "sentence": "Sí, pues bajo la regla general de técnicas peligrosas de [SOR-2026-08-P190-S197] corresponde hansoku-make, mientras que para eventos de cadetes el artículo [SOR-2026-08-P188-S196] prevé shido si tori usa la cabeza para proyectar.",
+       "reason": "sin respaldo en los pasajes: The passages do not state that the sanction for head diving depends on age category or is reduced to shido in cadet events.",
+       "layer": "2"
+      }
+     ],
+     "v4": true
+    },
+    "partial": null
+   }
+  }
+ }
+]

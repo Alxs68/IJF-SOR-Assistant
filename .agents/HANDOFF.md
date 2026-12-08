@@ -409,3 +409,15 @@
 - **Tests:** `tests/test_m11h_tipicidad_vigencia.py` (6, offline, sin términos de casos). pytest `-m "not live"`: 1441 pasan, 21 se omiten, 5 xfailed, 0 fallan.
 - **Informe:** `docs/audits/INFORME_M11H_TIPICIDAD_VIGENCIA_2026-12-08.md`.
 - **Criterio del PO (2026-12-08):** el SOR vigente es el de agosto de 2026; los complementarios solo complementan, y lo que se salga de lo vigente no se usa.
+- **Verificación en vivo** (autorizada por el PO y el arquitecto; Gemini `gemini-flash-latest`; verificador `gemini-3.8-flash`; `ADA_SEMANTIC_CACHE=0`). Resultados en `data/eval/m11h_cabeza_2026_12_08/`:
+  - **C1** (tori senior, cabeza y hombro, sin clavarse): SUCCESS, sin sanción (no es *dive*, Art. 18.2.1). ✅
+  - **C2** (uke junior, defensa con la cabeza): SUCCESS PARCIAL. El shido solo está tipificado para cadetes y no se extrapola; la Guía p.61 (hansoku-make) aparece en `limitations` como doctrina auxiliar no vigente. ✅ Matiz: dice «carece de respaldo» en vez de «sin sanción expresa en el SOR vigente».
+  - **C3** (uke cadete): SUCCESS. Shido PS34 (Art. 18.1.4) y puntuación para tori si corresponde. ✅
+  - **C4** (head diving), primera corrida: hansoku-make, pero presentaba el shido de cadetes como excepción por categoría. ⚠️ Motivó la regla de concurrencia.
+- **Concurrencia y especialidad** (misma rama):
+  - ADA, regla 4: una disposición especial solo desplaza a la general si regula la MISMA conducta; nunca se presenta la sanción menor de otra conducta como excepción o atenuante de una infracción grave general;
+  - V4, punto 2: una regla especial presentada como excepción de otra conducta no tiene respaldo;
+  - tests: 2 más en `tests/test_m11h_tipicidad_vigencia.py` (8 en total, sin términos de casos). pytest `-m "not live"`: 1443 pasan, 21 se omiten, 5 xfailed, 0 fallan.
+- **C4 en vivo, tras la concurrencia:** SUCCESS, `PERMITIR`, `COMPLETA`. Hansoku-make directo (Art. 18.2.1): ippon para el adversario y el atleta puede seguir en la competición. Ya no aparece el shido de cadetes como excepción. ✅
+  - Pero lo corrigió **V4**, no el generador: Gemini volvió a escribir 3 frases con la excepción de cadetes («la sanción está condicionada por la categoría de edad…», «Escenario B: Competiciones Cadetes…») y V4 las retiró por la regla nueva (6 elementos retirados).
+  - Residuo: `normative_basis` sigue citando el Art. 18.1.4 punto 33 como «norma especial para competiciones cadetes», sin aclarar que es otra conducta, y la respuesta no dice expresamente «no depende de la categoría».

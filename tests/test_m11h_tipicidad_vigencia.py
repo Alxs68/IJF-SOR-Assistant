@@ -56,6 +56,28 @@ def test_verifier_rejects_sanction_on_conduct_missing_elements():
     assert "lacks an element" in out
 
 
+def _clause(src, start, end="\\n"):
+    i = src.index(start)
+    return src[i:src.index(end, i)]
+
+
+def test_concurrence_rule_in_analysis_prompt_without_case_terms():
+    import inspect
+    clause = _clause(inspect.getsource(ada), "Concurrencia y Especialidad")
+    assert "MISMA conducta" in clause
+    assert "ambas coexisten" in clause
+    assert "excepción o atenuante de una infracción grave general" in clause
+    for term in _CASE_TERMS:
+        assert term not in clause.lower(), term
+
+
+def test_verifier_rejects_special_rule_as_exception_of_other_conduct():
+    clause = _clause(v4.PROMPT, "a special rule for one category", ")")
+    assert "exactly the same conduct" in clause
+    for term in _CASE_TERMS:
+        assert term not in clause.lower(), term
+
+
 def test_verifier_support_note_rejects_non_current_auxiliary():
     assert "only edition in force" in v4.SUPPORT_NOTE
     assert "never override an SOR passage" in v4.SUPPORT_NOTE

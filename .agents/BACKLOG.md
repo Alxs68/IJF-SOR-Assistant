@@ -85,7 +85,8 @@ Orden aprobado por el Product Owner (2026-12-04): M1 → M2 → M3 → M4 → M0
   - Desviación de protocolo: M11 post-release a M11g se hicieron directamente en `main`.
 - [x] **M11h (2026-12-08, rama `fix/m11h-tipicidad-sanciones`).** Tipicidad de las sanciones (regla 4) y vigencia del SOR 2026-08 frente a las fuentes complementarias (regla 11 y V4). Informe: `docs/audits/INFORME_M11H_TIPICIDAD_VIGENCIA_2026-12-08.md`.
   - pytest: 1441 pasan, 0 fallan.
-  - [ ] Verificación en vivo de las 4 consultas sobre el uso de la cabeza antes del merge.
+  - [x] Verificación en vivo (2026-12-08, sin caché): C1, C2 y C3 ✅. C4 ✅ tras la regla de concurrencia y especialidad (ADA regla 4 + V4); la excepción de cadetes la retira V4, no el generador.
+  - [ ] Seguimiento: el generador sigue mezclando las reglas especiales de otra conducta (las retira V4). C4 no responde expresamente «no depende de la categoría» y C2 no usa la fórmula «sin sanción expresa en el SOR vigente». Hay que vigilarlo en la A/B.
   - [ ] Misión aparte, con validación del PO fragmento a fragmento: marcar en la capa Padre-Hijo los fragmentos de la Guía que contradicen el SOR 2026-08 (por ejemplo, pág. 61).
 - [x] **H5 (2026-12-05).** Limpieza de conectores colgantes tras la poda y coherencia del resumen con los veredictos NO/SIN_RESPALDO (`answer_verification.py`).
 - [ ] **Deuda pendiente.** Tabla fija de figuras `f1.3.x` → pasajes `P038` en `rre_engine.py` (~l.1570). Lista de palabras clave en español para detectar el idioma en `_translate_to_technical_english`.
