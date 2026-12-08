@@ -355,9 +355,15 @@ def sub_answer_problems(obj, expected_ids):
 # un pasaje entregado declara terminal deja los posteriores en el terreno del supuesto alternativo. Solo estructura:
 # que hecho es terminal lo dicen los pasajes, nunca el prompt.
 TEMPORAL_PRECEDENCE_RULE = (
-    "PRECEDENCIA TEMPORAL (hechos sucesivos de un mismo combate o procedimiento): antes de evaluar cada hecho, "
-    "comprueba si un pasaje entregado establece que un hecho ANTERIOR de la secuencia termina de inmediato el combate "
-    "o el procedimiento. Si es así, dilo expresamente en el veredicto unificado ('summary') y en la respuesta de cada "
+    "PRECEDENCIA TEMPORAL (hechos sucesivos de un mismo combate o procedimiento): "
+    "(1) DEDUCCIÓN DE EFECTOS IMPLÍCITOS DE ESTADO: antes de responder cada subconsulta, traduce cada acción del relato "
+    "a la consecuencia procedimental que le atribuyen los pasajes entregados, aunque el usuario no la nombre (por "
+    "ejemplo, una intervención externa o una pausa obligatoria puede implicar la detención de la acción, y una "
+    "detención producida cuando el tiempo reglamentario ya expiró puede cerrar el combate o el procedimiento salvo que "
+    "los pasajes prevean un tiempo adicional). Encadena así los efectos solo cuando cada eslabón esté respaldado por un "
+    "pasaje entregado y cita el identificador [SOR-...] de cada eslabón en la misma frase; sin pasaje para un eslabón, "
+    "no lo deduzcas. (2) Después, antes de evaluar cada hecho, comprueba si un pasaje entregado establece que un hecho "
+    "ANTERIOR de la secuencia (o su efecto implícito deducido en (1)) termina de inmediato el combate o el procedimiento. Si es así, dilo expresamente en el veredicto unificado ('summary') y en la respuesta de cada "
     "hecho posterior, con el identificador [SOR-...] del pasaje que establece esa terminación: los hechos posteriores "
     "solo tendrían efecto en el supuesto alternativo de que el hecho anterior no haya terminado el combate o el "
     "procedimiento (evalúalos así, como supuesto alternativo, y su veredicto es CONDICIONAL). Si ningún pasaje entregado "

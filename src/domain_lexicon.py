@@ -884,3 +884,19 @@ SANCTION_TERMS = {
     "reprimand": ["reprimand"],
     "warning": ["warning", "warnings"],
 }
+
+# M11f: indicadores GENERALES (ES/EN) de limite temporal o cierre en el relato de una consulta compuesta, y de
+# subconsultas que preguntan por una interrupcion o un desenlace. Solo vocabulario, sin reglas: que efecto tiene
+# cada hecho lo deciden los pasajes recuperados. query_decomposition lleva el fragmento temporal del relato a esas
+# subconsultas para que no se evaluen fuera de su momento.
+TEMPORAL_LIMIT_TERMS = (
+    "tiempo", "time", "señal", "signal", "reloj", "clock", "regular", "golden", "prorroga", "prórroga", "overtime",
+    "expira", "expirado", "expiry", "expired", "final", "finish",
+)
+OUTCOME_INTERRUPTION_TERMS = (
+    "gana", "ganador", "ganó", "gano", "pierde", "pierda", "win", "wins", "winner", "lose", "loses", "termina",
+    "terminar", "terminado", "ends", "continua", "continúa", "continuar", "continue", "continues", "detiene",
+    "detener", "stop", "stops", "pausa", "pause",
+    "medico", "médico", "doctor", "medical", "sangra", "sangrado", "hemorragia", "bleeding", "resultado", "result",
+    "decision", "decisión",
+)

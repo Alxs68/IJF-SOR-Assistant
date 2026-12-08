@@ -159,3 +159,100 @@ def test_v4_keeps_the_precedence_clarification_when_the_termination_rule_is_deli
     assert "supuesto alternativo" in obj["summary"] and pt in obj["summary"]
     q2 = {s["id"]: s for s in obj["sub_answers"]}["Q2"]
     assert q2["verdict"] == "CONDICIONAL" and "supuesto alternativo" in q2["answer"] and pt in q2["answer"]
+
+
+# --- M11f: efectos implicitos de estado y restriccion temporal del relato (escenarios abstractos) -------------------
+CLOCK_STORY = ("During the regular time the home side leads by two points and the away side has one caution. "
+               "With five seconds left, alpha holds beta on the floor, and the end signal sounds while the hold goes on. "
+               "Beta tries to escape by twisting the wrist of alpha; alpha starts bleeding from the nose and the umpire "
+               "calls the doctor onto the field")
+CLOCK_QUESTIONS = ["Does the hold of alpha continue after the end signal and what does alpha earn?",
+                   "Is twisting the wrist allowed for beta and what caution applies?",
+                   "How many times can the doctor treat the nose of alpha before alpha loses the match?",
+                   "Taking everything into account, who wins the match and why?"]
+
+
+def test_temporal_limit_of_the_story_reaches_interruption_and_outcome_subqueries():
+    doctor_q, allowed_q = CLOCK_QUESTIONS[2], CLOCK_QUESTIONS[1]
+    lead = Q.temporal_constraints(CLOCK_STORY, doctor_q)
+    assert any("end signal" in s for s in lead) and any("regular time" in s for s in lead)
+    assert Q.temporal_constraints(CLOCK_STORY, allowed_q) == []          # no pregunta por interrupcion ni desenlace
+    ctx = Q.subquery_context(CLOCK_STORY, doctor_q, frozenset({"match"}))
+    assert "doctor" in ctx and ("end signal" in ctx or "regular time" in ctx)
+    assert "end signal" not in Q.subquery_context(CLOCK_STORY, allowed_q)
+    q = CLOCK_STORY + "\n" + "\n".join(f"• {x}" for x in CLOCK_QUESTIONS)
+    for s, qq in zip(Q.bullet_decomposition(q, q)["sub_queries"], CLOCK_QUESTIONS):
+        assert s["question_es"].endswith(qq)
+        assert len(s["question_es"][: -len(qq)].split()) <= Q.SUB_CONTEXT_MAX_WORDS
+    by_id = {s["id"]: s["question_es"] for s in Q.bullet_decomposition(q, q)["sub_queries"]}
+    assert "doctor" in by_id["Q3"] and "end signal" in by_id["Q3"]      # interrupcion con su momento
+    assert "end signal" not in by_id["Q2"]                               # la pregunta de licitud no lo arrastra
+
+
+def test_terms_shared_by_several_questions_do_not_choose_the_clause():
+    ctx = Q.focused_context(CLOCK_STORY, CLOCK_QUESTIONS[2], frozenset({"match"}))
+    assert "doctor" in ctx and "leads by two points" not in ctx
+
+
+def test_indicator_vocabulary_lives_in_the_lexicon():
+    assert {"tiempo", "time", "signal", "golden", "prorroga"} <= set(L.TEMPORAL_LIMIT_TERMS)
+    assert {"gana", "wins", "medico", "doctor", "continua", "stop"} <= set(L.OUTCOME_INTERRUPTION_TERMS)
+    import inspect
+    src = inspect.getsource(Q.temporal_constraints) + inspect.getsource(Q.subquery_context)
+    assert not any(t in src.lower() for t in ("tiempo", "golden", "medico", "doctor", "senal"))
+
+
+def test_implicit_state_effects_step_is_in_the_synthesis_prompt_and_in_v4():
+    import ada_assistant as A
+    import answer_verification as V
+
+    low = A.TEMPORAL_PRECEDENCE_RULE.lower()
+    for need in ("deducción de efectos implícitos de estado", "antes de responder cada subconsulta",
+                 "consecuencia procedimental", "detención", "tiempo reglamentario ya expiró", "cada eslabón",
+                 "no lo deduzcas"):
+        assert need in low, need
+    assert not any(t in low for t in _JUDO_CASE_TERMS)
+    subs = [{"id": f"Q{i}", "question_es": f"pregunta {i}"} for i in range(1, 5)]
+    assert A.TEMPORAL_PRECEDENCE_RULE in A.sub_answers_prompt(subs)
+    assert A.TEMPORAL_PRECEDENCE_RULE in A.ArbitrationDecisionAssistant._multi_event_methodology_prompt()
+    vlow = V.PROMPT.lower()
+    assert "chains procedural effects" in vlow and "judge every link against its own passage" in vlow
+
+
+def test_v4_keeps_a_chained_deduction_when_each_link_is_cited():
+    import json
+
+    import answer_verification as V
+    import decision_integrity as D
+
+    pa, pb = "SOR-2026-08-P903-S001", "SOR-2026-08-P904-S002"
+    qa = "Play is stopped whenever the doctor is called onto the field."
+    qb = "If play is stopped after the allotted time has expired, the match ends."
+    passages = [{"passage_id": pa, "page": 903, "pdf_page_index": 903, "text_original": "Medical. " + qa},
+                {"passage_id": pb, "page": 904, "pdf_page_index": 904, "text_original": "Duration. " + qb}]
+    gate = D.DecisionIntegrityGate(passages)
+    chain = (f"Llamar al médico detiene el juego [{pa}] y, con el tiempo ya expirado, esa detención termina el "
+             f"partido [{pb}].")
+    ans = json.dumps({
+        "summary": chain, "normative_basis": f"[{pa}] [{pb}]", "conditions_and_exceptions": "No aplica",
+        "extended_analysis": "No aplica", "limitations": "Ninguna", "answerability": "RESPALDADA", "citations": [],
+        "evidence_conflicts": [],
+        "evidence_quotes": [{"passage_id": pa, "quote": qa, "supports": "x"},
+                            {"passage_id": pb, "quote": qb, "supports": "x"}],
+        "sub_answers": [{"id": "Q1", "verdict": "SI", "answer": chain}]}, ensure_ascii=False)
+
+    def all_supported(prompt):
+        sents = prompt.split("ANSWER SENTENCES:")[1].strip().split("\n")
+        n_q = prompt.split("QUOTES:")[1].split("EXCEPTIONS:")[0].count("\n[")
+        return json.dumps({"quotes": [{"n": i, "pertinent": True} for i in range(1, n_q + 1)], "exceptions": [],
+                           "answers_question": True,
+                           "sentences": [{"n": i, "supported": True, "unsupported": ""}
+                                         for i in range(1, len(sents) + 1)]}), {}, "stub-verifier"
+
+    out, rec = V.verify(ans, "¿Termina el partido al llamar al médico?", "Does the match end when the doctor is called?",
+                        passages, [], gate, llm_call=all_supported,
+                        sub_queries=[{"id": "Q1", "question_es": "¿Termina el partido al llamar al médico?"}])
+    assert rec["decision"] == "PERMITIR"
+    obj = json.loads(out)
+    assert pa in obj["summary"] and pb in obj["summary"] and "termina" in obj["summary"]
+    assert pa in obj["sub_answers"][0]["answer"] and pb in obj["sub_answers"][0]["answer"]
