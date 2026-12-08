@@ -336,19 +336,33 @@ TEMPORAL_CONTEXT_MAX_WORDS = SUB_CONTEXT_MAX_WORDS // 2
 TEMPORAL_SEGMENT_MAX_WORDS = TEMPORAL_CONTEXT_MAX_WORDS // 2
 
 
+def _temporal_span(segment: str) -> str:
+    """M11g: solo la expresion temporal del tramo: desde el primer indicador hasta el ultimo, con las palabras
+    funcionales que la introducen («en tiempo regular», «la bocina de fin de tiempo»). El resto del tramo (categoria,
+    actores, marcador) desplazaba en la recuperacion los pasajes de la propia subconsulta."""
+    words = segment.split()
+    hits = [i for i, w in enumerate(words) if _content_stems(w) & _TEMPORAL_STEMS]
+    if not hits:
+        return ""
+    start = hits[0]
+    while start > 0 and not _content_stems(words[start - 1]):
+        start -= 1
+    return " ".join(words[start:hits[-1] + 1])
+
+
 def temporal_constraints(context: str, question: str) -> List[str]:
     """Fragmentos del relato que fijan el momento del combate o procedimiento (TEMPORAL_LIMIT_TERMS del lexico), solo
     si la pregunta trata de una interrupcion o de un desenlace (OUTCOME_INTERRUPTION_TERMS). Cada fragmento es el tramo
-    entre comas o conjunciones que contiene el indicador, con tope de palabras: no la oracion entera, para no volver a
-    traer el resto del relato."""
+    entre comas o conjunciones que contiene el indicador, reducido a su expresion temporal y con tope de palabras: no
+    la oracion entera, para no volver a traer el resto del relato ni diluir los terminos nucleo de la subconsulta."""
     if not (_content_stems(question) & _OUTCOME_STEMS):
         return []
     out = []
     for clause in _CLAUSE_SPLIT.split(context or ""):
         for seg in _SEGMENT_SPLIT.split(clause.strip(" ,.;:")):
-            seg = _LEADING_LINK.sub("", seg.strip(" ,.;:"))
+            seg = _temporal_span(_LEADING_LINK.sub("", seg.strip(" ,.;:")))
             seg = " ".join(seg.split()[:TEMPORAL_SEGMENT_MAX_WORDS])
-            if seg and _content_stems(seg) & _TEMPORAL_STEMS and seg not in out:
+            if seg and seg not in out:
                 out.append(seg)
     return out
 

@@ -256,3 +256,44 @@ def test_v4_keeps_a_chained_deduction_when_each_link_is_cited():
     obj = json.loads(out)
     assert pa in obj["summary"] and pb in obj["summary"] and "termina" in obj["summary"]
     assert pa in obj["sub_answers"][0]["answer"] and pb in obj["sub_answers"][0]["answer"]
+
+
+# --- M11g: expiracion del tiempo sin diluir los terminos nucleo de la subconsulta ----------------------------------
+def test_temporal_lead_is_only_the_time_expression_and_adds_no_other_content_terms():
+    story = ("During the regular time the home side leads by two points and the away side has one caution. "
+             "With five seconds left, alpha holds beta on the floor, and the end horn sounds while the hold goes on. "
+             "Beta starts bleeding and the umpire calls the doctor onto the field")
+    question = "How many times can the doctor treat beta before beta loses?"
+    lead = Q.temporal_constraints(story, question)
+    assert lead and all(len(s.split()) <= Q.TEMPORAL_SEGMENT_MAX_WORDS for s in lead)
+    for frag in lead:                       # solo indicadores temporales y palabras funcionales: nada de marcador
+        assert D_stems(frag) <= Q._TEMPORAL_STEMS, frag
+    assert not any("points" in s or "caution" in s or "alpha" in s for s in lead)
+    ctx = Q.subquery_context(story, question)
+    focused = Q.focused_context(story, question)
+    assert D_stems(ctx) - D_stems(focused) <= Q._TEMPORAL_STEMS   # el foco de la subconsulta queda intacto
+    assert "doctor" in ctx and "bleeding" in ctx
+
+
+def D_stems(text):
+    import decision_integrity as D
+    return D.content_stems(text)
+
+
+def test_time_expiry_expansion_keeps_the_core_terms_of_the_subquery():
+    import rre_engine as R
+
+    syn = L.SPANISH_TO_ENGLISH_SYNONYMS
+    for es in ("bocina", "campana", "horn", "buzzer", "gong"):
+        assert {"time", "signal", "expiry"} <= set(syn[es].split()), es
+    assert "expiry" in syn["fin"].split() and "regular" in syn["reglamentario"].split()
+    assert "signal" in syn["senal"].split() and "extended" in syn["prorroga"].split()
+    assert "continue" in syn["continua"].split()
+    assert syn["inmovilizacion"].split()[0] == "osaekomi"               # el nucleo no cambia de sentido
+    eng = R.ReasoningRetrievalEngine.__new__(R.ReasoningRetrievalEngine)   # solo el tokenizador: sin corpus
+    toks = set(eng._tokenize("en tiempo reglamentario suena la bocina de fin de tiempo. ¿Continúa la "
+                             "inmovilización después de la bocina?"))
+    assert {"time", "signal", "expiry", "regular"} <= toks                 # expiracion del tiempo, en ingles
+    assert {"osaekomi", "continue", "inmovilizacion", "continua"} <= toks  # y los terminos nucleo, intactos
+    en = set(eng._tokenize("Does the hold continue after the end-of-time horn sounds?"))
+    assert {"time", "signal", "expiry", "continue", "hold"} <= en

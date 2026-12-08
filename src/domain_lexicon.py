@@ -44,6 +44,22 @@ SPANISH_TO_ENGLISH_SYNONYMS = {
     "combate": "contest",
     "duracion": "duration",
     "tiempo": "time",
+    # M11g: expiracion del tiempo de combate (SOR: "time signal", "expiry of the time of the contest", "time
+    # allotted ... extended"). Claves sin tilde; tambien las inglesas que no usa el SOR (horn, buzzer, gong).
+    "bocina": "time signal expiry",
+    "campana": "time signal expiry",
+    "senal": "signal time",
+    "fin": "end expiry",
+    "reglamentario": "regular allotted time",
+    "reglamentaria": "regular allotted time",
+    "expiracion": "expiry time",
+    "prorroga": "extended time",
+    "continua": "continue extended",
+    "horn": "time signal expiry",
+    "buzzer": "time signal expiry",
+    "gong": "time signal expiry",
+    "expires": "expiry time",
+    "expired": "expiry time",
     "medico": "doctor medical treatment",
     "doctor": "doctor medical",
     "categoria": "category",
@@ -217,7 +233,6 @@ SPANISH_TO_ENGLISH_SYNONYMS = {
     "codo": "elbow",
     "codos": "elbow elbows",
     "inmovilizar": "osaekomi hold",
-    "inmoviliza": "osaekomi hold",
     "area": "area",
     # Sin "fuera": «fuera de juego» (deportes ajenos) dejaria de abstenerse por OOD.
     "cuerpo": "body",
@@ -890,7 +905,8 @@ SANCTION_TERMS = {
 # cada hecho lo deciden los pasajes recuperados. query_decomposition lleva el fragmento temporal del relato a esas
 # subconsultas para que no se evaluen fuera de su momento.
 TEMPORAL_LIMIT_TERMS = (
-    "tiempo", "time", "señal", "signal", "reloj", "clock", "regular", "golden", "prorroga", "prórroga", "overtime",
+    "tiempo", "time", "señal", "signal", "bocina", "campana", "horn", "buzzer", "gong", "reloj", "clock", "regular",
+    "reglamentario", "golden", "prorroga", "prórroga", "overtime",
     "expira", "expirado", "expiry", "expired", "final", "finish",
 )
 OUTCOME_INTERRUPTION_TERMS = (
