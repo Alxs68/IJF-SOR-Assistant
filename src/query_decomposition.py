@@ -46,7 +46,9 @@ from typing import Any, Dict, List, Optional
 
 try:
     from decision_integrity import content_stems as _content_stems
+    from domain_lexicon import OUTCOME_INTERRUPTION_TERMS, TEMPORAL_LIMIT_TERMS
 except ImportError:  # pragma: no cover - ejecucion como paquete
+    from src.domain_lexicon import OUTCOME_INTERRUPTION_TERMS, TEMPORAL_LIMIT_TERMS
     from src.decision_integrity import content_stems as _content_stems
 
 DEFAULT_MAX_SUBQUERIES = 7
@@ -301,11 +303,12 @@ SUB_CONTEXT_MAX_WORDS = 40
 _CLAUSE_SPLIT = re.compile(r"(?<=[.;:!?])\s+|\s*;\s*")
 
 
-def focused_context(context: str, question: str) -> str:
+def focused_context(context: str, question: str, shared_terms=frozenset()) -> str:
     """Parte del relato que corresponde a una subconsulta: las oraciones del contexto con MAS terminos de contenido
     en comun con la pregunta, sin contar los que aparecen en la mitad o mas de las oraciones (actores del relato:
     «judoka», «blanco», «azul»...); a igualdad, desempatan esos terminos comunes y despues la oracion mas
-    descriptiva (la que narra el hecho, no el marcador). Sin ninguna coincidencia, el contexto completo. Con el relato entero delante,
+    descriptiva (la que narra el hecho, no el marcador). 'shared_terms': raices que se repiten en varias preguntas
+    de la misma consulta («combate»...): tampoco eligen oracion. Sin ninguna coincidencia, el contexto completo. Con el relato entero delante,
     todas las subconsultas recuperaban los mismos pasajes y las preguntas concretas perdian su articulo."""
     clauses = [c.strip(" ,.;:") for c in _CLAUSE_SPLIT.split(context or "") if c.strip(" ,.;:")]
     if len(clauses) < 2:
@@ -317,11 +320,57 @@ def focused_context(context: str, question: str) -> str:
             counts[t] = counts.get(t, 0) + 1
     common = {t for t, c in counts.items() if c >= max(2, (len(clauses) + 1) // 2)}
     q_stems = _content_stems(question)
-    wanted = q_stems - common
+    wanted = q_stems - common - set(shared_terms)
     scores = [(len(s & wanted), len(s & q_stems & common), len(s - common)) for s in stems]
     best = max(scores)
     keep = [c for c, sc in zip(clauses, scores) if best[0] and sc == best]
     return ". ".join(keep) if keep else context
+
+
+# M11f: restriccion temporal minima del relato para las subconsultas de interrupcion o desenlace.
+_TEMPORAL_STEMS = _content_stems(" ".join(TEMPORAL_LIMIT_TERMS))
+_OUTCOME_STEMS = _content_stems(" ".join(OUTCOME_INTERRUPTION_TERMS))
+_SEGMENT_SPLIT = re.compile(r"\s*,\s*|\s+(?:y|e|pero|mientras|cuando|and|but|while|when)\s+", re.IGNORECASE)
+_LEADING_LINK = re.compile(r"^(?:y|e|pero|and|but)\s+", re.IGNORECASE)
+TEMPORAL_CONTEXT_MAX_WORDS = SUB_CONTEXT_MAX_WORDS // 2
+TEMPORAL_SEGMENT_MAX_WORDS = TEMPORAL_CONTEXT_MAX_WORDS // 2
+
+
+def temporal_constraints(context: str, question: str) -> List[str]:
+    """Fragmentos del relato que fijan el momento del combate o procedimiento (TEMPORAL_LIMIT_TERMS del lexico), solo
+    si la pregunta trata de una interrupcion o de un desenlace (OUTCOME_INTERRUPTION_TERMS). Cada fragmento es el tramo
+    entre comas o conjunciones que contiene el indicador, con tope de palabras: no la oracion entera, para no volver a
+    traer el resto del relato."""
+    if not (_content_stems(question) & _OUTCOME_STEMS):
+        return []
+    out = []
+    for clause in _CLAUSE_SPLIT.split(context or ""):
+        for seg in _SEGMENT_SPLIT.split(clause.strip(" ,.;:")):
+            seg = _LEADING_LINK.sub("", seg.strip(" ,.;:"))
+            seg = " ".join(seg.split()[:TEMPORAL_SEGMENT_MAX_WORDS])
+            if seg and _content_stems(seg) & _TEMPORAL_STEMS and seg not in out:
+                out.append(seg)
+    return out
+
+
+def subquery_context(context: str, question: str, shared_terms=frozenset()) -> str:
+    """Contexto de una subconsulta: su parte del relato (focused_context) precedida, si pregunta por una interrupcion
+    o un desenlace, de la restriccion temporal del relato que no este ya incluida. Nunca supera
+    SUB_CONTEXT_MAX_WORDS: la restriccion temporal usa como mucho la mitad y el foco, el resto."""
+    focused = focused_context(context, question, shared_terms)
+    visible = " ".join(focused.split()[:SUB_CONTEXT_MAX_WORDS])   # lo que sobreviviria al tope sin restriccion
+    lead: List[str] = []
+    budget = TEMPORAL_CONTEXT_MAX_WORDS
+    for seg in temporal_constraints(context, question):
+        words = seg.split()
+        if seg in visible or not budget:
+            continue
+        lead.append(" ".join(words[:budget]))
+        budget -= min(budget, len(words))
+    lead_text = ", ".join(lead)
+    rest = SUB_CONTEXT_MAX_WORDS - len(lead_text.split())
+    focus_text = " ".join(focused.split()[:rest])
+    return f"{lead_text}. {focus_text}" if lead_text and focus_text else (lead_text or focus_text)
 
 
 def _subs_from_items(q: str, questions: List[str], max_n: Optional[int] = None,
@@ -336,14 +385,19 @@ def _subs_from_items(q: str, questions: List[str], max_n: Optional[int] = None,
         if strip_markers:   # vinetas: quedan sus marcadores sueltos al retirar el texto de cada una
             context = _BULLET_MARKER_ONLY.sub(" ", context).replace("•", " ")
         context = " ".join(context.split()).strip(" ,;:.")
+        q_counts: Dict[str, int] = {}
+        for qq in questions:
+            for t in _content_stems(qq):
+                q_counts[t] = q_counts.get(t, 0) + 1
+        shared = frozenset(t for t, c in q_counts.items() if c >= 2)
         seen = set()
         for qq in questions:
             key = _norm(qq)
             if key in seen:
                 continue
             seen.add(key)
-            # La parte del relato de ESTA subconsulta, y despues el tope de 40 palabras.
-            sub_context = " ".join(focused_context(context, qq).split()[:SUB_CONTEXT_MAX_WORDS])
+            # La parte del relato de ESTA subconsulta (con su restriccion temporal, M11f), con tope de 40 palabras.
+            sub_context = subquery_context(context, qq, shared)
             text = f"{sub_context}. {qq}" if sub_context else qq
             subs.append({"id": f"Q{len(subs) + 1}", "kind": "explicit", "depends_on": "", "source_span": qq,
                          "question_es": text, "technical_en": ""})
