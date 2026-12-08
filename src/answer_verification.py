@@ -326,7 +326,7 @@ You receive a user QUESTION, the full text of the SOR PASSAGES cited by an answe
 
 Judge ONLY with the passages. Do not use outside knowledge.{support_note} Article or page numbers mentioned in the answer are references, not facts: ignore them.
 1. For each quote: "pertinent" = true if the quote states a rule that helps answer the QUESTION (same subject matter as what is asked), false otherwise.
-2. For each sentence: "supported" = true if every fact in it (numbers, durations, sanctions, conditions, who/what/when) is stated or directly implied by the PASSAGES; false if any element is missing from, or contradicts, the passages (pay special attention to inverted conditions, wrong numbers, wrong scope such as a rule for one category or event generalised to all). A sentence saying that the passages do not contain some information counts as supported. A sentence saying that a later fact of the QUESTION's own sequence would only take effect if an earlier fact had not ended the contest or procedure counts as supported when the passages state that the earlier fact ends it. A sentence that chains procedural effects (an action implies a stop; a stop after the allotted time has expired ends the contest or procedure) counts as supported when EACH link is stated by one of the passages it cites: judge every link against its own passage, do not require a single passage that states the whole chain. List the unsupported elements.
+2. For each sentence: "supported" = true if every fact in it (numbers, durations, sanctions, conditions, who/what/when) is stated or directly implied by the PASSAGES; false if any element is missing from, or contradicts, the passages (pay special attention to inverted conditions, wrong numbers, wrong scope such as a rule for one category or event generalised to all, and a sanction attributed to a conduct that lacks an element of the conduct the passage sanctions). A sentence saying that the passages do not contain some information counts as supported. A sentence saying that a later fact of the QUESTION's own sequence would only take effect if an earlier fact had not ended the contest or procedure counts as supported when the passages state that the earlier fact ends it. A sentence that chains procedural effects (an action implies a stop; a stop after the allotted time has expired ends the contest or procedure) counts as supported when EACH link is stated by one of the passages it cites: judge every link against its own passage, do not require a single passage that states the whole chain. List the unsupported elements.
 3. For each exception: "relevant" = true only if it limits or changes the answer to THIS question.
 4. "answers_question" = true if the answer as a whole addresses what the QUESTION asks (stating that the passages do not contain the requested information also counts).
 
@@ -691,7 +691,9 @@ def _finalize_sub_answers(obj, subs, sub_ids, pertinent_pids, removed, lang, sum
 
 SUPPORT_NOTE = (" Passages whose header says OFFICIAL IJF GUIDE (authority level 2) or COMPLEMENTARY IJF REGULATION"
                 " (authority level 3) are official IJF documents: they also count as support for a sentence, but they"
-                " never override an SOR passage.")
+                " never override an SOR passage. The SOR 2026 is the only edition in force: a sanction, prohibition,"
+                " score or scope found only in such a passage and absent from, or contradicting, the SOR passages does"
+                " not support a sentence.")
 SOURCE_NOTE = (" When a sentence lists the sources it cites (SOR identifiers or AUX-n tags, shown in the passage"
                " headers), judge it against THOSE passages: a fact found only in a passage it does not cite is"
                " unsupported.")

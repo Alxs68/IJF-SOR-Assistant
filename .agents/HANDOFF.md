@@ -381,3 +381,31 @@
     - LRU de 256 entradas en memoria, ligada a la edición del corpus.
 - **Tests:** `tests/test_m11_token_efficiency.py` (26, incluido R@5 DEV ≥ 0,790).
 - **No verificado:** el ahorro de tokens por consulta en vivo. Offline solo se mide el texto de entrada; el objetivo de ~70 % sigue pendiente de una medición autorizada con API.
+
+## M11 post-release a M11g (2026-12-07, en `main`): correcciones por casos en vivo
+
+- **Desviación de protocolo:** se hicieron directamente en `main` (CLAUDE.md lo prohíbe). Queda registrado para QA.
+- **M11 (`450f7f3`, `dc78563`):** `query_decomposition.focused_context()`. Cada subconsulta en viñeta conserva solo las cláusulas de la narración con más términos en común con su pregunta (los actores no cuentan), con un tope de 40 palabras después del foco. Se amplía el léxico ES/EN: costado, codo, inmovilizar.
+- **M11e (`f85ddce`, `94829ca`):** `TEMPORAL_PRECEDENCE_RULE` en `sub_answers_prompt` y en la metodología multievento. Si un pasaje entregado establece que un hecho anterior termina el combate, los hechos posteriores solo se evalúan como supuesto alternativo (CONDICIONAL). V4 acepta esa aclaración.
+- **M11f (`e31a9ae`, `95c52d0`):**
+  - deducción de efectos implícitos de estado, encadenados solo si cada eslabón tiene pasaje citado; V4 juzga cada eslabón contra su propio pasaje;
+  - `subquery_context()` y `temporal_constraints()` propagan el límite de tiempo de la historia a las subconsultas de interrupción o resultado;
+  - `TEMPORAL_LIMIT_TERMS` y `OUTCOME_INTERRUPTION_TERMS` se centralizan en `domain_lexicon`.
+- **M11g (`a306869`, `679780c`):**
+  - `_temporal_span()` propaga solo la expresión temporal, no el segmento entero: «Cadete» arrastraba P188 y desplazaba P153;
+  - léxico de fin de tiempo: bocina, campana, horn, buzzer, gong, reglamentario, prórroga;
+  - sondeo offline: Q1 recupera P153 (Art. 8) en primer lugar.
+
+## M11h (2026-12-08, rama `fix/m11h-tipicidad-sanciones`, Claude)
+
+- **Caso del PO:** el uso de la cabeza sin clavarse se respondía con hansoku-make en junior y senior.
+- **Diagnóstico:**
+  - la recuperación entrega bien el Art. 18.1.4 (shido solo en cadetes), el Art. 18.2.1 (head diving → hansoku-make) y la Guía pág. 50 («head and shoulder… allowed»);
+  - el fallo estaba en la síntesis: aplicaba la sanción por analogía y daba por válida la Guía pág. 61, criterio no vigente (hansoku-make por la defensa con la cabeza en todas las categorías).
+- **`src/ada_assistant.py`:**
+  - regla 4, cláusula «Tipicidad de las Sanciones»: conducta con todos sus elementos, dentro de su ámbito; si nada la sanciona, «sin sanción expresa en el SOR vigente»;
+  - regla 11, cláusula «Vigencia»: solo rige el SOR 2026-08; lo complementario que no está en el SOR o lo contradice se descarta y se indica en `limitations`; se admite la doctrina aclaratoria.
+- **`src/answer_verification.py`:** `PROMPT` (sanción atribuida a una conducta a la que le falta un elemento) y `SUPPORT_NOTE` (lo que solo está en el nivel 2-3 no respalda la frase).
+- **Tests:** `tests/test_m11h_tipicidad_vigencia.py` (6, offline, sin términos de casos). pytest `-m "not live"`: 1441 pasan, 21 se omiten, 5 xfailed, 0 fallan.
+- **Informe:** `docs/audits/INFORME_M11H_TIPICIDAD_VIGENCIA_2026-12-08.md`.
+- **Criterio del PO (2026-12-08):** el SOR vigente es el de agosto de 2026; los complementarios solo complementan, y lo que se salga de lo vigente no se usa.
