@@ -7,6 +7,18 @@ Versionado semántico (SemVer):
 
 La versión de la aplicación está en `src/app_version.py`. La barra lateral la muestra y los reportes de usuario la registran. Es independiente de la edición del SOR (`corpus_config.version_label`, 14 de agosto de 2026).
 
+## v1.6.4 — 2026-12-08
+
+Correcciones de M11h, M11i y M11j (integridad normativa de la síntesis y limpieza tras la poda de V4).
+
+- **Detalle:** [`docs/deployment/RELEASE_v1.6.4_2026-12-08.md`](docs/deployment/RELEASE_v1.6.4_2026-12-08.md).
+- **Tags anteriores:** `v1.6.3-m11i` (merge `3531b0a`). M11j en la rama `fix/m11j-sanitizacion-puntuacion-poda`.
+
+**Corregido**
+- **M11h:** tipicidad de las sanciones (sin analogía entre conductas), vigencia del SOR 2026-08 frente a la Guía y los complementarios, y concurrencia/especialidad (una regla especial solo desplaza a la general si regula la misma conducta). En ADA y V4.
+- **M11i:** la sanción no tipificada en el SOR vigente solo puede aparecer en `limitations`; fidelidad a las premisas negativas de la consulta («sin X»). En ADA y V4.
+- **M11j:** `tidy_punctuation` limpia la preposición de cita huérfana ante `)`, `]` o `,`, los paréntesis o corchetes vacíos, el espacio antes de un cierre y el punto doble que deja la poda de citas; el resumen recompuesto también se limpia.
+
 ## v1.6.0 — 2026-12-07
 
 Cierre de M9a–M9d (corpus multifuente Padre-Hijo).

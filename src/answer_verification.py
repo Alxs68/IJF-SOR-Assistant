@@ -112,24 +112,39 @@ SUPPORT_AUTHORITY_LEVELS = (2, 3)
 # M9c: puntuacion residual tras retirar identificadores (",,." / ", ;." / "por y.").
 _PUNCT_RUN = re.compile(r"\s*[,;:](?:\s*[,;:])*\s*(?=[.!?](?:\s|$|\)|\]))")
 _PUNCT_DUP = re.compile(r"([,;])(?:\s*[,;])+")
-_SPACE_BEFORE = re.compile(r"[ \t]+([,;:!?]|\.(?!\.))")
+_SPACE_BEFORE = re.compile(r"[ \t]+([,;:!?)\]]|\.(?!\.))")
+# Preposiciones o locuciones que introducen una cita (ES/EN). Solo son gramaticales, no vocabulario del dominio.
+_CITE_PREP = (r"(?:de\s+acuerdo\s+con|con\s+arreglo\s+a|en\s+virtud\s+de|conforme\s+a|seg[uú]n|bajo|por|del|de|en|"
+              r"con|in\s+accordance\s+with|according\s+to|pursuant\s+to|as\s+per|under|by|per|of)")
 _DANGLING_LINK = re.compile(
-    r"\s+(?:(?:por|de|del|en|seg[uú]n|con|conforme\s+a|under|by|per|of|pursuant\s+to)\s+)?(?:y|e|o|u|and|or)"
-    r"(?=\s*[.;!?](?:\s|$))|\s+(?:por|de|del|en|seg[uú]n|con|conforme\s+a|under|by|per|of|pursuant\s+to)"
-    r"(?=\s*[.;!?](?:\s|$))", re.IGNORECASE)
+    r"\s+(?:" + _CITE_PREP + r"\s+)?(?:y|e|o|u|and|or)(?=\s*[.;!?](?:\s|$))"
+    r"|\s+" + _CITE_PREP + r"(?=\s*[.;!?](?:\s|$))", re.IGNORECASE)
+# M11j: la preposicion de cita tambien queda huerfana ante ")", "]" o "," (o sola dentro de un parentesis) cuando se
+# retira la cita que introducia: "(texto segun [P])" -> "(texto)". Las conjunciones de una letra (e, o, u) no se
+# tocan aqui: "d) y e)" es una enumeracion.
+_DANGLING_PREP_CLOSE = re.compile(r"(?:\s+|(?<=[(\[]))" + _CITE_PREP + r"(?=\s*[,)\]])", re.IGNORECASE)
+_EMPTY_GROUP = re.compile(r"\s*(?:\(\s*(?:[,;:]\s*)*\)|\[\s*(?:[,;:]\s*)*\])")
+_DOUBLE_DOT = re.compile(r"(?<!\.)\.\.(?![./])")
 
 
 def tidy_punctuation(text):
     """Normaliza los signos sueltos que deja retirar un identificador: ",,." -> ".", "[A], ;." -> "[A].",
     ",," -> ",", espacio antes de signo, y conjuncion o preposicion colgando ante el punto ("regido por y." ->
-    "regido."). No toca puntos suspensivos, cifras ni URL."""
+    "regido."). M11j: preposicion de cita huerfana ante ")", "]" o "," ("(texto segun)" -> "(texto)"), parentesis
+    o corchetes vacios o con solo separadores ("( , )"), espacio antes de cierre y punto doble. No toca puntos
+    suspensivos, cifras, enumeraciones ("d) y e)") ni URL."""
     s = str(text or "")
     if not s.strip():
         return s
-    out = _PUNCT_RUN.sub("", s)
-    out = _PUNCT_DUP.sub(r"\1", out)
-    out = _DANGLING_LINK.sub("", out)
-    out = _SPACE_BEFORE.sub(r"\1", out)
+    out = s
+    for _ in range(2):   # una preposicion retirada puede dejar vacio su parentesis, y este otra puntuacion suelta
+        out = _DANGLING_PREP_CLOSE.sub("", out)
+        out = _EMPTY_GROUP.sub("", out)
+        out = _PUNCT_RUN.sub("", out)
+        out = _PUNCT_DUP.sub(r"\1", out)
+        out = _DANGLING_LINK.sub("", out)
+        out = _SPACE_BEFORE.sub(r"\1", out)
+        out = _DOUBLE_DOT.sub(".", out)
     return re.sub(r"[ \t]{2,}", " ", out).strip()
 
 
@@ -909,6 +924,7 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
             # H5: respuesta parcial. El resumen declara su alcance verificado, sin afirmar lo que no tiene respaldo.
             obj["summary"] = f"{obj['summary']} {PARTIAL_SCOPE_TEXT[lang]}".strip()
             rec["summary_scope_note"] = [s["id"] for s in obj["sub_answers"] if s["verdict"] == "SIN_RESPALDO"]
+        _tidy_fields(obj, ("summary",), rec)   # M11j: el resumen se recompone o poda despues de la limpieza general
         n_sub = len(obj["sub_answers"])
         obj["response_kind"] = ("COMPLETA" if len(supported_subs) == n_sub
                                 else "NO_CUBIERTA" if not supported_subs else "PARCIAL")

@@ -1,8 +1,8 @@
-# 🥋 IJF SOR Assistant 2026 — v1.6.0
+# 🥋 IJF SOR Assistant 2026 — v1.6.4
 > **Asistente Oficial de Consulta Reglamentaria y Decisión Arbitral de la Federación Internacional de Judo (IJF)**  
 > **Marco Normativo Vigente:** IJF Sport and Organisation Rules (Edición oficial del 14 de agosto de 2026 — 298 páginas)  
 > **Producción:** [https://sor.alxol.com](https://sor.alxol.com)  
-> **Versión:** 1.6.0 (07-12-2026), ver [CHANGELOG.md](CHANGELOG.md) y [RELEASE_v1.6.0](docs/deployment/RELEASE_v1.6.0_2026-12-07.md)
+> **Versión:** 1.6.4 (08-12-2026), ver [CHANGELOG.md](CHANGELOG.md) y [RELEASE_v1.6.4](docs/deployment/RELEASE_v1.6.4_2026-12-08.md)
 
 ---
 
