@@ -7,6 +7,17 @@ Versionado semántico (SemVer):
 
 La versión de la aplicación está en `src/app_version.py`. La barra lateral la muestra y los reportes de usuario la registran. Es independiente de la edición del SOR (`corpus_config.version_label`, 14 de agosto de 2026).
 
+## v1.6.6 — 2026-12-08
+
+M17: consultas multi-dominio (arbitraje + médico + entrenadores) sin pérdida de artículos por presupuesto ni abstención total por una referencia sin respaldo.
+
+- **Detalle:** [`docs/deployment/RELEASE_v1.6.6_2026-12-08.md`](docs/deployment/RELEASE_v1.6.6_2026-12-08.md).
+
+**Corregido**
+- **RRE (`_retrieve_balanced_subqueries`):** mientras una subconsulta no aporta una familia de artículos propia (raíz de `article_id`), elige entre sus 3 siguientes candidatos el de una familia aún no seleccionada. Con el entrenador fusionado en otra subconsulta, el Art. 7.1 (P089) ya no queda fuera por el tope de 2 pasajes. `RRE_FAMILY_DIVERSITY=0` restaura el reparto anterior.
+- **Validador normativo:** devuelve el detalle por frase (`findings`: tipo, valor, frase, si es podable) y acepta los términos de procedimiento en español cuando su equivalente canónico en inglés figura en la evidencia (`config/procedural_terms.json`).
+- **ADA:** el sanitizador ya no abstiene toda la respuesta de inmediato. (a) Si se invoca un artículo del SOR vigente que no se entregó, se recupera con el re-ensamblado dirigido y se revalida. (b) Si una frase sigue sin respaldo, se retira solo esa frase y se deja nota en `limitations` (`decision_integrity.sanitizer_recovery`). (c) Se mantiene la abstención si cae la decisión principal, si el hallazgo es semántico o de ámbito, o si falla un control duro del DIG (DIG-05 y DIG-09 sin cambios).
+
 ## v1.6.5 — 2026-12-08
 
 M12 (correcciones de estrés) y M13–M16 (limpieza estructural, sin cambios de comportamiento normativo).

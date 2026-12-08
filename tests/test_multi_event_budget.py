@@ -156,7 +156,9 @@ def test_round_robin_fills_budget_and_covers_every_subquery(n):
     # Reparto por turnos: los primeros n pasajes son el mejor de cada subconsulta, en orden.
     assert [e["passage_id"] for e in ev[:n]] == [f"S{i}-0" for i in range(n)]
     assert all(e["matched_sub_ids"] for e in ev)
-    assert [q for q, k, _ in rre.calls if q != "base"] and all(k == per_k for q, k, _ in rre.calls if q != "base")
+    # M17: cada subconsulta pide per_k + (FAMILY_LOOKAHEAD - 1) candidatos (ventana de familias); aporta como maximo per_k.
+    fetch_k = per_k + (R.FAMILY_LOOKAHEAD - 1 if R.family_diversity_enabled() else 0)
+    assert [q for q, k, _ in rre.calls if q != "base"] and all(k == fetch_k for q, k, _ in rre.calls if q != "base")
 
 
 def test_duplicate_top_passage_still_gives_the_subquery_its_own_evidence():
