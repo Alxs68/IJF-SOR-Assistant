@@ -10,8 +10,10 @@ lambda_infra = 0.65 (calibrated dampening for infrastructure during scoring/pena
 gamma_match = 0.25 (intent alignment boost)
 """
 
-from typing import Dict, List, Set, Tuple, Optional
+from typing import Dict, FrozenSet, List, Set, Tuple, Optional
 import re
+
+from src.domain_lexicon import RANKER_EVALUATION_TRIGGERS, RANKER_PURE_INFRASTRUCTURE_TRIGGERS, RANKER_INFRASTRUCTURE_MARKERS  # M14b
 
 
 class NormativeSemanticRanker:
@@ -24,29 +26,13 @@ class NormativeSemanticRanker:
     GAMMA_MATCH: float = 0.25
 
     # Evaluation and scoring intent triggers in queries
-    EVALUATION_TRIGGERS: Set[str] = {
-        "puntuacion", "puntuaciones", "puntua", "puntuar", "score", "scoring",
-        "wazaari", "waza-ari", "ippon", "yuko", "sancion", "sanciones", "shido",
-        "hansokumake", "hansoku-make", "descalificacion", "cae", "caida", "caer",
-        "proyecta", "proyeccion", "proyecciones", "inmoviliza", "inmovilizacion",
-        "toketa", "osaekomi", "derriba", "derribo", "valoracion", "valora",
-        "perpendicular", "costado", "espalda", "codo", "brazo", "rodilla",
-        "puente", "bridge"
-    }
+    EVALUATION_TRIGGERS: FrozenSet[str] = RANKER_EVALUATION_TRIGGERS
 
     # Strict inhibitors for pure infrastructure queries (preserving tatami measurements)
-    PURE_INFRASTRUCTURE_TRIGGERS: Set[str] = {
-        "medida", "medidas", "dimension", "dimensiones", "metro", "metros",
-        "tamano", "tamaño", "ancho", "largo", "grosor", "espesor", "color",
-        "colores", "superficie", "colchoneta", "colchonetas", "safety area",
-        "distancia", "distancias"
-    }
+    PURE_INFRASTRUCTURE_TRIGGERS: FrozenSet[str] = RANKER_PURE_INFRASTRUCTURE_TRIGGERS
 
     # Infrastructure headings and article markers in passages
-    INFRASTRUCTURE_MARKERS: Set[str] = {
-        "field of play", "competition area", "facilities", "tatami specifications",
-        "article 8", "appendix b", "b1.8", "area de competicion", "area de seguridad"
-    }
+    INFRASTRUCTURE_MARKERS: FrozenSet[str] = RANKER_INFRASTRUCTURE_MARKERS
 
     @classmethod
     def classify_query_intent(cls, query: str) -> Dict[str, any]:

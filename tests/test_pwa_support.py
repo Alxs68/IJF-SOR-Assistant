@@ -273,6 +273,9 @@ def test_install_button_and_app_integration():
 
 def test_dockerfile_copies_static_and_uses_pwa_launcher():
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-    assert "COPY static/ ./static/" in dockerfile
+    # M15: static/ viaja con COPY . . (sin COPY duplicado); no debe estar excluido en .dockerignore
+    assert "COPY --chown=appuser:appuser . ." in dockerfile
+    ignored = [l.strip() for l in (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()]
+    assert not any(l.startswith("static") for l in ignored)
     assert "scripts/pwa_server.py" in dockerfile
     assert "--patch-streamlit-index" in dockerfile

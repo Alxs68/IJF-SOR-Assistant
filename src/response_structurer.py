@@ -19,9 +19,22 @@ import re
 from typing import Dict, Any, List, Optional
 
 try:
-    from domain_lexicon import SYNONYM_EXPANSIONS
+    from domain_lexicon import PRESENTATION_TERM_REWRITES, SYNONYM_EXPANSIONS
 except ImportError:  # ejecucion como paquete src
-    from src.domain_lexicon import SYNONYM_EXPANSIONS
+    from src.domain_lexicon import PRESENTATION_TERM_REWRITES, SYNONYM_EXPANSIONS
+
+
+def apply_term_rewrites(text: str, field: str) -> str:
+    """M14a: aplica la normalizacion terminologica de domain_lexicon al campo indicado."""
+    for rw in PRESENTATION_TERM_REWRITES:
+        if field not in rw["fields"]:
+            continue
+        guard = rw.get("skip_if_present")
+        if guard and guard in text:
+            continue
+        text = re.sub(rw["pattern"], rw["replacement"], text,
+                      flags=re.IGNORECASE if rw.get("ignore_case") else 0)
+    return text
 
 
 def clean_presentation_text(raw_text: str, link_token=None) -> str:
@@ -343,10 +356,8 @@ def parse_structured_response(
                     ).strip()
 
                     # Normalization of referee verbal command casing & standard terminology
-                    summary = re.sub(r'Ippon!\s+Sore-made!', 'Ippon! Sore-Made!', summary, flags=re.IGNORECASE)
-                    ext_analysis = re.sub(r'Ippon!\s+Sore-made!', 'Ippon! Sore-Made!', ext_analysis, flags=re.IGNORECASE)
-                    if "tercer Shido" in ext_analysis and "tercer (3er) Shido" not in ext_analysis:
-                        ext_analysis = ext_analysis.replace("tercer Shido", "tercer (3er) Shido")
+                    summary = apply_term_rewrites(summary, "summary")
+                    ext_analysis = apply_term_rewrites(ext_analysis, "analysis")
 
                     return StructuredAnswer(
                         summary=summary,

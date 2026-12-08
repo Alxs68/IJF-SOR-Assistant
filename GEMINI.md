@@ -32,7 +32,7 @@ Todo el código activo debe pertenecer exclusivamente a una de estas 4 capas. Lo
 
 ## 4. Prohibiciones Estrictas (Cero Deuda Técnica)
 - **PROHIBIDO** crear scripts sueltos (`patch_*.py`, `fix_*.py`, `apply_*.py`, `debug_*.py`, `test_*.py` fuera de `tests/`) en la raíz o en `scratch/`.
-  - **Excepción transitoria:** `scratch/fix_graph_reciprocity.py` permanece en su ruta hasta su migración a `scripts/utils/`, porque lo importan `scripts/recompile_all.py`, `scripts/complete_appendix_d.py` y `scripts/complete_sor_extraction.py`.
+  - **Utilidades compartidas de scripts:** viven en `scripts/utils/` (M16: `fix_graph_reciprocity.py`, migrado desde `scratch/`, lo importan `scripts/recompile_all.py`, `scripts/complete_appendix_d.py` y `scripts/complete_sor_extraction.py`).
 - **PROHIBIDO** duplicar diccionarios de sinónimos o glosarios ES/EN; todo va centralizado en `src/domain_lexicon.py`.
 - **PROHIBIDO** añadir reglas hardcoded (`if passage_id == ...` o boosts por página fija) en `rre_engine.py`.
 - **PROHIBIDO** dejar código muerto o rutas de versiones antiguas del corpus inalcanzables.

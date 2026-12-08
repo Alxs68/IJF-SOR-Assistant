@@ -8,7 +8,7 @@
 **Repositorio Local:** `C:\PROYECTOS\IJF-SOR-Assistant`  
 **Rama activa:** `integration/ijf-sor-2026-08-merge`  
 **Commit base / HEAD:** `61afc1b`  
-**Archivo de resultados detallados:** [`reports/experimentos/k_rre_2026_11/resultados_detallados_k3_k5_k8.json`](file:///C:/PROYECTOS/IJF-SOR-Assistant/reports/experimentos/k_rre_2026_11/resultados_detallados_k3_k5_k8.json)  
+**Archivo de resultados detallados:** [`docs/archive/reports/experimentos/k_rre_2026_11/resultados_detallados_k3_k5_k8.json`](file:///C:/PROYECTOS/IJF-SOR-Assistant/docs/archive/reports/experimentos/k_rre_2026_11/resultados_detallados_k3_k5_k8.json)  
 **Estado:** INFORME EXPERIMENTAL CONCLUIDO — PENDIENTE DE AUDITORÍA DE CHATGPT Y RATIFICACIÓN DEL PRODUCT OWNER
 
 ---

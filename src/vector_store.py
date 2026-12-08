@@ -102,55 +102,6 @@ class VectorStore:
             print(f"[LOG] [VectorStore] Error al obtener lote de embeddings de Gemini: {e}")
             return None
 
-    def index_passage_corpus(self, passages_list):
-        """Indexes candidate passages from the rebuilt 2026-08 corpus using native TF-IDF."""
-        self.mode = "tfidf"
-        self.kun_ids = []
-        self.vocabulary = {}
-        self.idf = {}
-        self.vectors = []
-        self.doc_lengths = []
-
-        doc_tokens_list = []
-        term_doc_freq = {}
-
-        for p in passages_list:
-            pid = p.get('passage_id')
-            text = f"{p.get('heading_path', [''])[0]} {p.get('text_original', '')}"
-            tokens = self._tokenize(text)
-            self.kun_ids.append(pid)
-            doc_tokens_list.append(tokens)
-
-            seen_terms = set(tokens)
-            for t in seen_terms:
-                term_doc_freq[t] = term_doc_freq.get(t, 0) + 1
-
-        num_docs = len(self.kun_ids)
-        if num_docs == 0:
-            return
-
-        term_idx = 0
-        for term, df in term_doc_freq.items():
-            self.vocabulary[term] = term_idx
-            self.idf[term] = 1.0 + math.log((num_docs + 1) / (df + 1))
-            term_idx += 1
-
-        for tokens in doc_tokens_list:
-            tf = {}
-            for t in tokens:
-                tf[t] = tf.get(t, 0) + 1
-            doc_vec = {}
-            len_sq = 0.0
-            for t, count in tf.items():
-                if t in self.vocabulary:
-                    t_idx = self.vocabulary[t]
-                    weight = (1.0 + math.log(count)) * self.idf[t]
-                    doc_vec[t_idx] = weight
-                    len_sq += weight ** 2
-            self.vectors.append(doc_vec)
-            self.doc_lengths.append(math.sqrt(len_sq) or 1.0)
-        print(f"[LOG] [VectorStore] Indexados {num_docs} pasajes normativos del SOR 2026-08 con TF-IDF.")
-
     def index_kun_corpus(self, kuns_dict, api_key=None):
         """Indexes KUNs using Gemini Embeddings if api_key is provided, otherwise falls back to local TF-IDF."""
         # Filter out duplicate news KUNs from the legacy vector search index

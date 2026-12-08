@@ -1,0 +1,10 @@
+# M16: entorno de desarrollo y pruebas = produccion (fijada) + herramientas que la imagen de produccion no lleva.
+-r requirements-prod.txt
+# Pruebas
+pytest>=8.0.0
+pytest-asyncio>=0.24.0
+playwright>=1.40.0
+# Busqueda densa con PyTorch y exportacion de model.onnx (scripts/export_onnx_snapshot.py)
+torch>=2.0.0
+sentence-transformers>=3.0.0
+onnx>=1.16.0

@@ -135,7 +135,7 @@ services:
     restart: unless-stopped
     volumes:
       - ./:/app
-      - hf_cache_prod:/root/.cache/huggingface:ro
+      - hf_cache_prod:/home/appuser/.cache/huggingface:ro   # M15: HF_HOME de appuser en la imagen
     command: ["streamlit", "run", "app.py", "--server.address=0.0.0.0", "--server.port=8501"]
 volumes:
   hf_cache_prod:

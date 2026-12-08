@@ -7,9 +7,9 @@ import urllib.request
 import urllib.error
 import subprocess
 
-# Set python path to allow imports from src and scratch
+# Set python path to allow imports from src and scripts/utils
 sys.path.append("src")
-sys.path.append("scratch")
+sys.path.append(os.path.join("scripts", "utils"))  # M16: fix_graph_reciprocity migrado desde scratch/
 
 # Predefined allowed tags catalog from taxonomy_tags.md
 ALLOWED_TAGS = [
