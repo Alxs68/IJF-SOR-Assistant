@@ -125,6 +125,12 @@ _DANGLING_LINK = re.compile(
 _DANGLING_PREP_CLOSE = re.compile(r"(?:\s+|(?<=[(\[]))" + _CITE_PREP + r"(?=\s*[,)\]])", re.IGNORECASE)
 _EMPTY_GROUP = re.compile(r"\s*(?:\(\s*(?:[,;:]\s*)*\)|\[\s*(?:[,;:]\s*)*\])")
 _DOUBLE_DOT = re.compile(r"(?<!\.)\.\.(?![./])")
+# M12a: conjuncion coordinante huerfana entre una preposicion de cita y la cita que queda ("segun y [B]" ->
+# "segun [B]") y preposicion repetida por la contraccion que sigue ("conforme a al [B]" -> "conforme al [B]").
+_CONJ = r"(?:y|e|o|u|and|or)"
+_ORPHAN_CONJ = re.compile(r"(?<![\w-])(" + _CITE_PREP + r")\s+" + _CONJ + r"\s+(?=(?:al|del|el|la|los|las|the)?\s*\[)",
+                          re.IGNORECASE)
+_CONTRACTION_DUP = re.compile(r"(?<![\w-])(?:a\s+(?=al\b)|de\s+(?=del\b))", re.IGNORECASE)
 
 
 def tidy_punctuation(text):
@@ -138,6 +144,8 @@ def tidy_punctuation(text):
         return s
     out = s
     for _ in range(2):   # una preposicion retirada puede dejar vacio su parentesis, y este otra puntuacion suelta
+        out = _ORPHAN_CONJ.sub(r"\1 ", out)
+        out = _CONTRACTION_DUP.sub("", out)
         out = _DANGLING_PREP_CLOSE.sub("", out)
         out = _EMPTY_GROUP.sub("", out)
         out = _PUNCT_RUN.sub("", out)
@@ -146,6 +154,65 @@ def tidy_punctuation(text):
         out = _SPACE_BEFORE.sub(r"\1", out)
         out = _DOUBLE_DOT.sub(".", out)
     return re.sub(r"[ \t]{2,}", " ", out).strip()
+
+
+# M12a: etiqueta de enumeracion al inicio de una frase ("Estado 3:", "Paso 2 -", "3)" o "3." suelto). La palabra
+# va seguida de ':' o guion, nunca de '.', para no confundir "Articulo 18." con un elemento de lista.
+_ENUM_WORD = re.compile(r"^(?P<w>[^\W\d_]{3,})\s+(?P<n>\d{1,2})(?=\s*[:\-–—])")
+_ENUM_BARE = re.compile(r"^(?P<n>\d{1,2})(?=[.)](?:\s|$))")
+_ENUM_BARE_ONLY = re.compile(r"\d{1,2}[.)]")
+
+
+def _enum_key(unit):
+    m = _ENUM_WORD.match(unit)
+    if m:
+        return ("w", m.group("w").lower()), m
+    m = _ENUM_BARE.match(unit)
+    return (("n",), m) if m else (None, None)
+
+
+def _rejoin(original, units, kept):
+    """Une las frases conservadas tras una poda. 'units' son las frases originales del campo y 'kept' la lista de
+    (indice original, texto conservado). Conserva el salto de linea cuando el original lo tenia entre ambas frases,
+    descarta el marcador de lista suelto ("3.") cuyo elemento se retiro y renumera de forma consecutiva las
+    enumeraciones del campo ("Estado 1, 2, 4" -> "Estado 1, 2, 3") si en el original eran consecutivas."""
+    original = str(original or "")
+    kept_idx = {i for i, _ in kept}
+    kept = [(i, t) for i, t in kept if not (_ENUM_BARE_ONLY.fullmatch(t.strip()) and i + 1 not in kept_idx)]
+    # Renumeracion: solo series que en el original iban de uno en uno.
+    series = {}
+    for u in units:
+        key, m = _enum_key(u)
+        if key:
+            series.setdefault(key, []).append(int(m.group("n")))
+    start = {k: ns[0] for k, ns in series.items()
+             if len(ns) >= 2 and ns == list(range(ns[0], ns[0] + len(ns)))}
+    if len(kept) < len(units):
+        nxt = dict(start)
+        renum = []
+        for i, t in kept:
+            key, m = _enum_key(t)
+            if key in nxt:
+                t = t[:m.start("n")] + str(nxt[key]) + t[m.end("n"):]
+                nxt[key] += 1
+            renum.append((i, t))
+        kept = renum
+    # Separadores: posicion de cada frase original en el texto.
+    spans, cur = {}, 0
+    for i, u in enumerate(units):
+        pos = original.find(u, cur)
+        if pos < 0:
+            continue
+        spans[i] = (pos, pos + len(u))
+        cur = pos + len(u)
+    out, prev = "", None
+    for i, t in kept:
+        if out:
+            gap = original[spans[prev][1]:spans[i][0]] if prev in spans and i in spans else " "
+            out += "\n" if "\n" in gap else " "
+        out += t
+        prev = i
+    return out.strip()
 
 
 def _tidy_fields(obj, fields, rec):
@@ -230,14 +297,14 @@ def _validate_aux_marks(obj, fields, valid_marks, rec):
         if not units:
             continue
         kept = []
-        for u in units:
+        for i, u in enumerate(units):
             bad = _marks(u) - valid_marks
             if bad and not (D.SOR_ID.search(u) or (_marks(u) & valid_marks)):
                 rec["removed"].append({"field": field, "sentence": u, "layer": "1b",
                                        "reason": f"marca sin cita literal valida {sorted(bad)}"})
                 continue
-            kept.append(_strip_marks(u, bad) if bad else u)
-        obj[field] = " ".join(kept).strip()
+            kept.append((i, _strip_marks(u, bad) if bad else u))
+        obj[field] = _rejoin(obj.get(field), units, kept)
     if isinstance(obj.get("citations"), list):
         obj["citations"] = [c for c in obj["citations"] if not _marks(json.dumps(c, ensure_ascii=False))]
 
@@ -542,6 +609,9 @@ def _quote_valid(quote, passage, gate):
 def _strip_ids(text, pids):
     """Quita de 'text' los identificadores 'pids' y limpia los corchetes o separadores que quedan vacios."""
     for pid in pids:
+        # M12a: "[A] y [B]" -> "[B]": la conjuncion que coordinaba la cita retirada con otra cita se va con ella.
+        text = re.sub(r"\[\s*" + re.escape(pid) + r"\s*\](?:\([^)\s]*\))?\s+" + _CONJ +
+                      r"\s+(?=(?:al|del|el|la|los|las|the)?\s*\[)", "", text, flags=re.IGNORECASE)
         text = text.replace(pid, "")
     # Separadores repetidos que deja un identificador intermedio ("[A, , C]" -> "[A, C]"), solo dentro de [] o ().
     text = re.sub(r"[\[(][^\[\]()]*[\])]",
@@ -561,13 +631,13 @@ def _remove_citations(obj, pids, removed, reason, layer="1b", fields=FIELDS):
         if not units:
             continue
         kept = []
-        for u in units:
+        for i, u in enumerate(units):
             ids = set(D.SOR_ID.findall(u))
             if ids and ids <= pids:
                 removed.append({"field": field, "sentence": u, "reason": reason, "layer": layer})
                 continue
-            kept.append(_strip_ids(u, ids & pids) if ids & pids else u)
-        obj[field] = " ".join(kept).strip()
+            kept.append((i, _strip_ids(u, ids & pids) if ids & pids else u))
+        obj[field] = _rejoin(obj.get(field), units, kept)
     obj["citations"] = [c for c in (obj.get("citations") or [])
                         if not (set(D.SOR_ID.findall(json.dumps(c, ensure_ascii=False))) & pids)]
 
@@ -821,14 +891,14 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
         if not units:
             continue
         kept = []
-        for u in units:
+        for i, u in enumerate(units):
             nums = _claim_numbers(u, query) - ok_nums
             if nums:
                 rec["removed"].append({"field": field, "sentence": u, "reason": f"cifras sin respaldo {sorted(nums)}",
                                        "layer": "1c"})
             else:
-                kept.append(u)
-        obj[field] = " ".join(kept).strip()
+                kept.append((i, u))
+        obj[field] = _rejoin(obj.get(field), units, kept)
     # ---- Capa 1d: referencias normativas (solo registro, ADA_REFERENCE_CHECK=shadow) ----------------------------
     if reference_check_mode() == "shadow":
         rec["references"] = reference_shadow(obj)
@@ -874,9 +944,10 @@ def verify(answer, query, search_query_en, evidence, related, gate, llm_call=Non
                                    "reason": "sin respaldo en los pasajes: " + str(sv[i].get("unsupported") or "")[:200],
                                    "layer": "2"})
         for field in fields:
-            kept = [s["text"] for i, s in enumerate(sentences, 1) if s["field"] == field and i not in drop]
+            own = [(i, s) for i, s in enumerate(sentences, 1) if s["field"] == field]
+            kept = [(k, s["text"]) for k, (i, s) in enumerate(own) if i not in drop]
             if _units(obj.get(field)):
-                obj[field] = " ".join(kept).strip()
+                obj[field] = _rejoin(obj.get(field), [s["text"] for _, s in own], kept)
         # Citas no pertinentes; los pasajes que se quedan sin cita pertinente dejan de citarse.
         quotes = [q for i, q in enumerate(quotes, 1) if qv.get(i, True)]
         pertinent_pids = {q["passage_id"] for q in quotes}

@@ -160,12 +160,33 @@ def concrete_document_url(url):
     return None
 
 
+# M12b: palabras de articulo al inicio de un identificador ("Art.", "Article", "Artículo", repetidas o no). El
+# corpus mezcla "Article 18.1.4" y "7.1" en article_id: la etiqueta canonica es siempre "Art. <numero>".
+_ART_WORD = r"(?:art(?:[íi]culo|icle)?s?\.?)(?![^\W\d_])"
+_ART_PREFIX = re.compile(r"^\s*(?:" + _ART_WORD + r"\s*)+", re.IGNORECASE)
+# Texto del modelo: "Art. Article 18.1.4" / "Art. Artículo 18.1.4" -> "Article 18.1.4" / "Artículo 18.1.4" (la
+# mencion la traduce despues display_mention).
+_ART_DUP = re.compile(r"\bArt\.?\s+(?=(?:Articles?|Art[íi]culos?)\b)", re.IGNORECASE)
+
+
+def article_ref(article_id):
+    """Etiqueta canonica de un identificador de articulo: "Article 18.1.4", "Art. Article 18.1.4", "Artículo
+    18.1.4" y "18.1.4" -> "Art. 18.1.4". Vacio si no hay numero ni identificador."""
+    raw = str(article_id or "").strip()
+    core = _ART_PREFIX.sub("", raw).strip() if raw else ""
+    return f"Art. {core}" if core else ""
+
+
+def collapse_article_prefix(text):
+    """Quita el "Art." que precede a una mencion que ya nombra el articulo ("Art. Artículo 7" -> "Artículo 7")."""
+    return _ART_DUP.sub("", str(text or ""))
+
+
 def article_label(citation):
     raw = str(citation.get("article_id") or "").strip()
     if not raw:
         raw = str(citation.get("title") or "").strip()
-    lab = re.sub(r"^(?:art\.?\s*)+article\s*", "Art. ", raw, flags=re.IGNORECASE)
-    lab = re.sub(r"^article\s+", "Art. ", lab, flags=re.IGNORECASE)
+    lab = article_ref(raw) if _ART_PREFIX.match(raw) else raw
     return (lab[:60].rsplit(" ", 1)[0] + "…") if len(lab) > 60 else lab
 
 
@@ -264,7 +285,7 @@ def render_rich_text(raw_text, targets, complementary=None, lang="es", reference
     L = _lab(lang)
     complementary = complementary or {}
     auxiliary = auxiliary or {}
-    text = _PRIVATE.sub("", raw_text)
+    text = collapse_article_prefix(_PRIVATE.sub("", raw_text))   # M12b: sin "Art. Artículo ..."
     items = []
 
     def link_token(ident, _url_in_text):  # la URL del texto se ignora siempre
