@@ -85,3 +85,77 @@ def test_lexicon_covers_compound_scenario_vocabulary():
     jp = {t.lower() for t in L.JAPANESE_TERMS}
     for term in ("yuko", "waza-ari", "osaekomi", "toketa"):
         assert term in jp, term
+
+
+# --- M11e: precedencia temporal de hechos terminales (instruccion estructural, sin casos) ---------------------------
+_JUDO_CASE_TERMS = ("ippon", "waza-ari", "yuko", "shido", "hansoku", "osaekomi", "golden", "matte", "toketa",
+                    "sor-2026", "art. 1", "pág", "page 1")
+
+
+def test_synthesis_prompt_carries_the_general_temporal_precedence_rule():
+    import inspect
+
+    import ada_assistant as A
+    import answer_verification as V
+
+    rule = A.TEMPORAL_PRECEDENCE_RULE
+    low = rule.lower()
+    for need in ("precedencia temporal", "anterior", "termina", "supuesto alternativo", "condicional", "no la asumas",
+                 "[sor-...]"):
+        assert need in low, need
+    assert not any(t in low for t in _JUDO_CASE_TERMS)                  # el caso lo deciden los pasajes, no el prompt
+    subs = [{"id": f"Q{i}", "question_es": f"pregunta {i}"} for i in range(1, 5)]
+    assert rule in A.sub_answers_prompt(subs)                           # consultas con subconsultas (M3)
+    assert rule in A.ArbitrationDecisionAssistant._multi_event_methodology_prompt()   # consultas multi-evento
+    assert "TEMPORAL_PRECEDENCE_RULE" in inspect.getsource(A.sub_answers_prompt)
+    # V4 no poda la aclaracion: la frase condicional cuenta como respaldada si los pasajes establecen la terminacion.
+    vlow = V.PROMPT.lower()
+    assert "would only take effect if an earlier fact had not ended the contest or procedure" in vlow
+    assert not any(t in vlow for t in ("ippon", "waza-ari", "yuko", "shido", "golden score", "hansoku"))
+
+
+def test_v4_keeps_the_precedence_clarification_when_the_termination_rule_is_delivered():
+    """Pasajes sinteticos: el verificador simulado respalda todas las frases (lo que pide la nota de V4); las capas
+    deterministas (citas literales, cifras, DIG) tampoco retiran la aclaracion de precedencia ni el CONDICIONAL."""
+    import json
+
+    import answer_verification as V
+    import decision_integrity as D
+
+    pt, pl = "SOR-2026-08-P901-S001", "SOR-2026-08-P902-S002"
+    qt = "When the first event is awarded, the procedure ends immediately."
+    ql = "An action started after the line has been crossed is not valid."
+    passages = [{"passage_id": pt, "page": 901, "pdf_page_index": 901, "text_original": "Final period. " + qt},
+                {"passage_id": pl, "page": 902, "pdf_page_index": 902, "text_original": "Boundary. " + ql}]
+    gate = D.DecisionIntegrityGate(passages)
+    precedence = (f"El primer hecho termina el procedimiento de inmediato [{pt}], por lo que el hecho posterior solo "
+                  f"tendría efecto en el supuesto alternativo de que el primero no lo haya terminado.")
+    later = f"En ese supuesto alternativo, la acción iniciada tras cruzar la línea no es válida [{pl}]."
+    ans = json.dumps({
+        "summary": precedence + " " + later, "normative_basis": f"[{pt}] [{pl}]",
+        "conditions_and_exceptions": "No aplica", "extended_analysis": "No aplica", "limitations": "Ninguna",
+        "answerability": "RESPALDADA", "citations": [], "evidence_conflicts": [],
+        "evidence_quotes": [{"passage_id": pt, "quote": qt, "supports": "x"},
+                            {"passage_id": pl, "quote": ql, "supports": "x"}],
+        "sub_answers": [{"id": "Q1", "verdict": "SI", "answer": f"Sí: el primer hecho termina el procedimiento [{pt}]."},
+                        {"id": "Q2", "verdict": "CONDICIONAL", "answer": precedence + " " + later}]},
+        ensure_ascii=False)
+
+    def all_supported(prompt):
+        sents = prompt.split("ANSWER SENTENCES:")[1].strip().split("\n")
+        n_q = prompt.split("QUOTES:")[1].split("EXCEPTIONS:")[0].count("\n[")
+        obj = {"quotes": [{"n": i, "pertinent": True} for i in range(1, n_q + 1)], "exceptions": [],
+               "answers_question": True,
+               "sentences": [{"n": i, "supported": True, "unsupported": ""} for i in range(1, len(sents) + 1)]}
+        return json.dumps(obj), {"prompt_tokens": 1, "completion_tokens": 1}, "stub-verifier"
+
+    subs = [{"id": "Q1", "question_es": "¿Termina el primer hecho el procedimiento?"},
+            {"id": "Q2", "question_es": "¿Es válida la acción posterior tras cruzar la línea?"}]
+    out, rec = V.verify(ans, "¿Termina el primer hecho el procedimiento? ¿Es válida la acción posterior?",
+                        "Does the first event end the procedure? Is the later action valid?",
+                        passages, [], gate, llm_call=all_supported, sub_queries=subs)
+    assert rec["decision"] == "PERMITIR"
+    obj = json.loads(out)
+    assert "supuesto alternativo" in obj["summary"] and pt in obj["summary"]
+    q2 = {s["id"]: s for s in obj["sub_answers"]}["Q2"]
+    assert q2["verdict"] == "CONDICIONAL" and "supuesto alternativo" in q2["answer"] and pt in q2["answer"]

@@ -351,6 +351,19 @@ def sub_answer_problems(obj, expected_ids):
     return probs
 
 
+# Precedencia temporal (M11e): en una secuencia de hechos de un mismo combate o procedimiento, un hecho anterior que
+# un pasaje entregado declara terminal deja los posteriores en el terreno del supuesto alternativo. Solo estructura:
+# que hecho es terminal lo dicen los pasajes, nunca el prompt.
+TEMPORAL_PRECEDENCE_RULE = (
+    "PRECEDENCIA TEMPORAL (hechos sucesivos de un mismo combate o procedimiento): antes de evaluar cada hecho, "
+    "comprueba si un pasaje entregado establece que un hecho ANTERIOR de la secuencia termina de inmediato el combate "
+    "o el procedimiento. Si es así, dilo expresamente en el veredicto unificado ('summary') y en la respuesta de cada "
+    "hecho posterior, con el identificador [SOR-...] del pasaje que establece esa terminación: los hechos posteriores "
+    "solo tendrían efecto en el supuesto alternativo de que el hecho anterior no haya terminado el combate o el "
+    "procedimiento (evalúalos así, como supuesto alternativo, y su veredicto es CONDICIONAL). Si ningún pasaje entregado "
+    "establece esa terminación, no la asumas.")
+
+
 def sub_answers_prompt(sub_queries):
     """Bloque del prompt con las subconsultas y las reglas de 'sub_answers' (solo estructura: sin casos)."""
     ids = [s["id"] for s in sub_queries]
@@ -363,7 +376,7 @@ def sub_answers_prompt(sub_queries):
         "'answer' indica qué falta, sin cifras ni reglas); (c) 'answer': 1 o 2 frases que aplican la norma al caso, con "
         "el identificador [SOR-...] del pasaje que la respalda y su fragmento literal en evidence_quotes; no reproduzcas "
         "ni expliques el contenido del artículo; (d) una subconsulta SIN_RESPALDO no impide responder las demás: "
-        "answerability = RESPALDADA si al menos una subconsulta está respaldada.\n"
+        "answerability = RESPALDADA si al menos una subconsulta está respaldada; (e) " + TEMPORAL_PRECEDENCE_RULE + "\n"
     )
 
 
@@ -2113,6 +2126,7 @@ class ArbitrationDecisionAssistant:
             "completa (answerability = RESPALDADA, limitations = \"Ninguna\"). PROHIBIDO declarar limitaciones documentales "
             "solo porque el texto oficial no redacte un ejemplo idéntico literal al escenario narrado; reserva 'limitations' "
             "únicamente para aspectos que carezcan por completo de regla general aplicable en los pasajes entregados.\n"
+            "- " + TEMPORAL_PRECEDENCE_RULE + "\n"
             "- Respalda cada paso decisivo y cada cifra usada con citas literales en 'evidence_quotes'.\n"
         )
 
