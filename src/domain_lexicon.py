@@ -210,6 +210,16 @@ SPANISH_TO_ENGLISH_SYNONYMS = {
     "aterriza": "landing land lands",
     "aterrizar": "landing land lands",
     "aterrizaje": "landing land",
+    # Caida de costado sobre el codo, inmovilizacion y zonas del tapiz (consulta compuesta en vivo, 2026-12-07):
+    # vocabulario del SOR en ingles (Art. 5 Location, Art. 15 sideways landing, Art. 17 osaekomi).
+    "costado": "side sideways",
+    "lateral": "side sideways",
+    "codo": "elbow",
+    "codos": "elbow elbows",
+    "inmovilizar": "osaekomi hold",
+    "inmoviliza": "osaekomi hold",
+    "area": "area",
+    # Sin "fuera": «fuera de juego» (deportes ajenos) dejaria de abstenerse por OOD.
     "cuerpo": "body",
     "color": "colour color",
     "colores": "colour colours color colors",
