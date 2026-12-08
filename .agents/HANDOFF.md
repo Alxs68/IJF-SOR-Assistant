@@ -421,3 +421,23 @@
 - **C4 en vivo, tras la concurrencia:** SUCCESS, `PERMITIR`, `COMPLETA`. Hansoku-make directo (Art. 18.2.1): ippon para el adversario y el atleta puede seguir en la competición. Ya no aparece el shido de cadetes como excepción. ✅
   - Pero lo corrigió **V4**, no el generador: Gemini volvió a escribir 3 frases con la excepción de cadetes («la sanción está condicionada por la categoría de edad…», «Escenario B: Competiciones Cadetes…») y V4 las retiró por la regla nueva (6 elementos retirados).
   - Residuo: `normative_basis` sigue citando el Art. 18.1.4 punto 33 como «norma especial para competiciones cadetes», sin aclarar que es otra conducta, y la respuesta no dice expresamente «no depende de la categoría».
+
+## M11i (2026-12-08, rama `fix/m11i-vigencia-estricta-y-premisas`, Claude)
+
+- **`src/ada_assistant.py`:**
+  - regla 11, vigencia estricta: la sanción, infracción o prohibición no tipificada en el SOR vigente no se menciona en `summary`, `normative_basis`, `conditions_and_exceptions`, `extended_analysis`, `sub_answers` ni `scenarios`, ni como regla aplicable ni como alternativa; la discrepancia va solo en `limitations` («carece de tipificación en el texto vigente»);
+  - regla 5, fidelidad a premisas negativas: una condición que el usuario excluye expresamente no se desarrolla como hipótesis principal, ni como escenario propio, ni al inicio de `summary`; solo se cita para delimitar que no aplica.
+- **`src/answer_verification.py`:**
+  - `PROMPT`: una frase fuera de `limitations` con una sanción que solo está en el nivel 2-3 no tiene respaldo, aunque diga que el SOR no la contiene; desarrollar la condición excluida como hipótesis principal tampoco tiene respaldo;
+  - `_sentence_line` marca `(section: limitations)` solo en las frases de `limitations`.
+- **Tests:** `tests/test_m11i_vigencia_premisas.py` (8, offline, sin términos de casos). pytest `-m "not live"`: 1451 pasan, 21 se omiten, 5 xfailed, 0 fallan.
+- **En vivo** (autorizada; `gemini-flash-latest`; `ADA_SEMANTIC_CACHE=0`; `data/eval/m11i_vigencia_premisas_2026_12_08/`), consulta junior «uke apoya la cabeza… SIN HACER PUENTE Y sin clavarse»:
+  - SUCCESS, `PERMITIR`, PARCIAL, 26,8 s, 3 frases retiradas por V4;
+  - ✅ no menciona el hansoku-make de la Guía p.61 en ningún campo;
+  - ✅ el puente (Art. 14) solo aparece para delimitar que no aplica, no como hipótesis principal;
+  - ✅ conclusión: el shido de defensa con la cabeza es exclusivo de cadetes (Art. 18.1.4, P189) y en junior «la acción defensiva no genera sanción disciplinaria».
+- **Pendiente:**
+  - resto de puntuación «(como yuko por cuello según).» tras la poda;
+  - validación del PO sobre «yuko por caída sobre el cuello»;
+  - Q1 y Q3 `SIN_RESPALDO` → PARCIAL;
+  - «Art. Article 14» duplicado.

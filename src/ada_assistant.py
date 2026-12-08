@@ -233,8 +233,11 @@ def complementary_sources_rule(has_auxiliary):
                    "lo vigente y ninguna crea, amplía ni contradice una regla del SOR. Si una fuente complementaria "
                    "establece una sanción, prohibición, puntuación, criterio o ámbito de aplicación que los pasajes SOR "
                    "entregados no establecen para ese supuesto, o que los contradice, ese contenido NO es vigente: no lo "
-                   "uses en ninguna conclusión ni lo copies en 'doctrine_quotes'; solo lo indicas en 'limitations' como "
-                   "discrepancia descartada. Sí puedes usar la fuente complementaria que aclara cómo se aplica una regla "
+                   "uses en ninguna conclusión ni lo copies en 'doctrine_quotes', y NO lo menciones en 'summary', "
+                   "'normative_basis', 'conditions_and_exceptions', 'extended_analysis', 'sub_answers' ni 'scenarios', "
+                   "ni como regla aplicable ni como alternativa operativa. Si mencionas la discrepancia, hazlo "
+                   "EXCLUSIVAMENTE en 'limitations', indicando que esa sanción, infracción o prohibición carece de "
+                   "tipificación en el texto vigente. Sí puedes usar la fuente complementaria que aclara cómo se aplica una regla "
                    "del SOR o delimita qué supuestos quedan dentro o fuera de ella. Toda conclusión se apoya en pasajes "
                    "SOR citados.\n")
 
@@ -1447,7 +1450,8 @@ class ArbitrationDecisionAssistant:
             "4. Prohibición de Extrapolación Automática: PROHIBIDO extrapolar sanciones, restricciones, tolerancias o autorizaciones entre categorías de edad (ej. cadetes vs. juniors/séniors), roles (tori vs. uke) o circunstancias de combate, a menos que el texto oficial lo ordene expresamente. "
             "Tipicidad de las Sanciones: una sanción corresponde solo a la conducta que reúne TODOS los elementos que el pasaje describe y dentro del ámbito que el propio pasaje fija; no la apliques por analogía a una conducta distinta, más amplia o a la que le falte alguno de esos elementos. Si ninguna disposición vigente sanciona la conducta consultada en su ámbito, decláralo así (sin sanción expresa en el SOR vigente) en lugar de aplicar la sanción de la conducta más próxima. "
             "Concurrencia y Especialidad: una disposición especial (por categoría, edad o contexto) solo desplaza o modula a una disposición general cuando regula exactamente la MISMA conducta, con los mismos elementos; si regula una conducta distinta, ambas coexisten y cada una se aplica solo a su propia conducta. Nunca presentes la sanción de una conducta distinta y menos grave prevista para una categoría como excepción o atenuante de una infracción grave general aplicable a todas las categorías; si mencionas ambas, indica expresamente que se refieren a conductas distintas.\n"
-            "5. No Asunción de Hechos: No asumas hechos, intenciones ni datos fácticos que el usuario no haya especificado en su consulta.\n"
+            "5. No Asunción de Hechos: No asumas hechos, intenciones ni datos fácticos que el usuario no haya especificado en su consulta. "
+            "Fidelidad a Premisas Negativas: si el usuario excluye expresamente una condición o circunstancia en su consulta («sin X», «excluyendo Y», «no ocurre Z»), responde sobre el supuesto fáctico planteado: no desarrolles el escenario jurídico de la condición excluida como hipótesis principal, ni como escenario o rama propia, ni al inicio de 'summary'. Si citas la disposición del supuesto excluido, hazlo solo para delimitar que no aplica al caso planteado.\n"
             "6. Análisis Diferenciado por Escenarios: Si la situación fáctica consultada admite ramificaciones o consecuencias reglamentarias distintas según variables determinantes (acción técnica deliberada vs. accidental/fortuita; rol atacante tori vs. defensor uke; categoría cadete vs. adulto; área de combate vs. seguridad), analiza separadamente cada escenario relevante en 'summary' y 'extended_analysis' ('Escenario A: ..., Escenario B: ...').\n"
             f"{T['rule7']}"
             "8. Tratamiento de Ambigüedad Normativa o Fáctica: Si la norma no determina unívocamente la solución o la consulta carece de datos fácticos determinantes, expón las disposiciones aplicables, reconoce lo que el texto no determina e indica qué precisiones de hecho se requieren para emitir una resolución definitiva.\n"
