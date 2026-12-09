@@ -230,6 +230,21 @@ def norm(text):
     return normalize_with_map(text or "")[0]
 
 
+def hyphen_subcompounds(terms):
+    """Subcompuestos contiguos (2 partes o mas, menos que el termino entero) de los terminos con guion:
+    "a-b-c" -> {"a-b", "b-c"}. Las partes vacias (guion inicial, final o doble) cortan la secuencia."""
+    out = set()
+    for term in terms:
+        parts = term.split("-")
+        for i in range(len(parts)):
+            for j in range(i + 2, len(parts) + 1):
+                if j - i == len(parts):
+                    continue
+                if all(parts[i:j]):
+                    out.add("-".join(parts[i:j]))
+    return out
+
+
 def content_stems(text):
     toks = re.findall(r"[a-z0-9][a-z0-9\-]*", strip_accents(norm(text)))
     return {t[:5] for t in toks if len(t) >= 4 and t not in STOP and not t.isdigit()}
@@ -760,6 +775,9 @@ class DecisionIntegrityGate:
         q_terms = {t for t in re.findall(r"[a-z][a-z\-]{3,}", strip_accents(norm(quotes_join + " " + query + " " + (search_query_en or ""))))}
         if FIX_HYPHEN_TERMS:
             q_terms |= {part for t in q_terms if "-" in t for part in t.split("-") if len(part) >= 4}
+            # Subcompuestos contiguos del termino citado: "waza-ari-awasete-ippon" respalda "waza-ari" y
+            # "awasete-ippon" (literales de la cita). Un compuesto mas largo que la cita sigue sin respaldo.
+            q_terms |= hyphen_subcompounds(q_terms)
         return q_terms
 
     @staticmethod

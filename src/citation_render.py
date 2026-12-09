@@ -78,9 +78,9 @@ _SENT_END = re.compile(r"(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡(«\"“])|\n+")
 _PAGE_NEAR = r"(?:p[áa]g(?:ina)?\.?|page|p\.)\s*{n}\b"
 
 LABELS = {
-    "es": {"page": "Pág.", "pdf": "PDF", "open": "Abrir {doc}, pág. {n}", "no_link": "sin enlace verificable",
+    "es": {"page": "Pág.", "pages": "Págs.", "pdf": "PDF", "open": "Abrir {doc}, pág. {n}", "no_link": "sin enlace verificable",
            "doc": "Documento"},
-    "en": {"page": "Page", "pdf": "PDF", "open": "Open {doc}, page {n}", "no_link": "no verifiable link",
+    "en": {"page": "Page", "pages": "Pages", "pdf": "PDF", "open": "Open {doc}, page {n}", "no_link": "no verifiable link",
            "doc": "Document"},
 }
 
@@ -180,6 +180,17 @@ def article_ref(article_id):
 def collapse_article_prefix(text):
     """Quita el "Art." que precede a una mencion que ya nombra el articulo ("Art. Artículo 7" -> "Artículo 7")."""
     return _ART_DUP.sub("", str(text or ""))
+
+
+# Identificador de articulo ya sin palabra previa y en minusculas: "15", "2.7.1", "f1.3.1". "GENERAL" o un titulo no.
+_ART_CORE = re.compile(r"^[a-z]?\d+(?:\.\d+)*$")
+
+
+def article_key(label):
+    """Clave canonica de articulo de una etiqueta ("Art. 15", "Article 15" y "15" -> "15"). None si la etiqueta no es
+    un identificador de articulo (GENERAL, titulos, ...): esas nunca se agrupan."""
+    core = _ART_PREFIX.sub("", str(label or "")).strip().lower()
+    return core if _ART_CORE.match(core) else None
 
 
 def article_label(citation):
@@ -422,27 +433,62 @@ def render_rich_text(raw_text, targets, complementary=None, lang="es", reference
 def build_citation_pills(citations, lang="es"):
     """Pildoras de las citas certificadas de la respuesta: una por (articulo, pagina), sin inventar pagina."""
     L = _lab(lang)
-    out, seen = [], set()
+    out, seen, groups = [], {}, {}
     for c in citations or []:
         if not isinstance(c, dict):
             continue
         pid = str(c.get("passage_id") or "").strip()
         if not SOR_ID.match(pid):
             continue
-        label = article_label(c) or pid.split("-")[-2]
+        art_label = article_label(c)
+        label = art_label or pid.split("-")[-2]
         page = valid_page(c.get("page_number") if c.get("page_number") is not None else c.get("page"))
-        key = (label.lower(), page)
+        url = sor_page_url(page, c.get("source_url"))
+        source = str(url or c.get("source_url") or PRIMARY_DOC_ID).split("#")[0]
+        akey = article_key(art_label)   # la etiqueta de respaldo "P180" (sin articulo) nunca es articulo
+        key = (source, akey or label.lower(), page)
         if key in seen:
+            # Mismo articulo escrito de otra forma ("15" / "Article 15"): una pildora, con la etiqueta "Art. ...".
+            prev = seen[key]
+            if akey and not prev["label"].lower().startswith("art") and label.lower().startswith("art"):
+                prev["label"] = label
+                prev["text"] = f"📍 {label} · {L['page']} {page}" if page else f"📍 {label}"
             continue
-        seen.add(key)
         text = f"📍 {label} · {L['page']} {page}" if page else f"📍 {label}"
         quote = str(c.get("exact_quote") or "").strip()
         snippet = str(c.get("text_snippet") or quote).strip()
         help_txt = f"{L['doc']}: {SOR_DOC_LABEL}" + (f" — {snippet[:220]}" if snippet else "")
-        out.append({"passage_id": pid, "doc_id": PRIMARY_DOC_ID, "label": label, "page": page, "text": text,
-                    "help": help_txt, "quote": quote, "doc": SOR_DOC_LABEL,
-                    "url": sor_page_url(page, c.get("source_url")), "is_auxiliary": False})
-    return out
+        pill = {"passage_id": pid, "doc_id": PRIMARY_DOC_ID, "label": label, "page": page, "text": text,
+                "help": help_txt, "quote": quote, "doc": SOR_DOC_LABEL, "url": url, "is_auxiliary": False}
+        seen[key] = pill
+        out.append(pill)
+        if akey and page:
+            groups.setdefault((source, akey), []).append(pill)
+    return _merge_page_ranges(out, groups, L)
+
+
+def _merge_page_ranges(pills, groups, L):
+    """Un mismo articulo canonico de la misma fuente en paginas contiguas -> una pildora "Págs. a–b" que abre la
+    primera pagina. Con hueco (42 y 44) siguen separadas; incisos distintos o etiquetas no-articulo no se agrupan."""
+    drop = set()
+    for members in groups.values():
+        members = sorted(members, key=lambda p: p["page"])
+        runs = [[members[0]]]
+        for p in members[1:]:
+            if p["page"] == runs[-1][-1]["page"] + 1:
+                runs[-1].append(p)
+            else:
+                runs.append([p])
+        for run in runs:
+            if len(run) < 2:
+                continue
+            head, first, last = min(run, key=pills.index), run[0], run[-1]["page"]
+            label = next((p["label"] for p in run if p["label"].lower().startswith("art")), first["label"])
+            merged = dict(first, label=label, pages=[p["page"] for p in run],
+                          text=f"📍 {label} · {L['pages']} {first['page']}–{last}")
+            pills[pills.index(head)] = merged
+            drop.update(id(p) for p in run if p is not head)
+    return [p for p in pills if id(p) not in drop]
 
 
 def _corpus_documents(root=None):
