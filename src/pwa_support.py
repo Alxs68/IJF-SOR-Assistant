@@ -24,9 +24,14 @@ PWA_THEME_COLOR = "#0B1F3A"
 PWA_HEAD_MARKER = "<!-- IJF-SOR-PWA-HEAD -->"
 
 # Mapa de rutas raiz -> (archivo en static/pwa, Content-Type, cabeceras extra)
+# El manifest NO se llama manifest.json: ese nombre ya lo ocupa el manifest interno (Vite) de la carpeta estatica de
+# Streamlit, donde se copian estos activos en la imagen (install_pwa_static_assets). Alli Streamlit sirve todo lo que
+# no es .html ni manifest.json con "Cache-Control: public, immutable, max-age=1 ano": si cambia el contenido del
+# manifest o de un icono, VERSIONA SU NOMBRE (p. ej. ijf-pwa-manifest-v2.json) y actualiza sus referencias.
+PWA_MANIFEST_PATH = "/ijf-pwa-manifest.json"
 PWA_ASSETS: Dict[str, Tuple[str, str, Dict[str, str]]] = {
-    "/manifest.json": (
-        "manifest.json",
+    PWA_MANIFEST_PATH: (
+        "ijf-pwa-manifest.json",
         "application/manifest+json",
         {"Cache-Control": "no-cache"},
     ),
@@ -53,7 +58,7 @@ PWA_ASSETS: Dict[str, Tuple[str, str, Dict[str, str]]] = {
 }
 
 PWA_HEAD_SNIPPET = f"""{PWA_HEAD_MARKER}
-    <link rel="manifest" href="/manifest.json" />
+    <link rel="manifest" href="/ijf-pwa-manifest.json" />
     <meta name="theme-color" content="{PWA_THEME_COLOR}" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />

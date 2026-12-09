@@ -1,7 +1,8 @@
 /* IJF SOR 2026 Assistant — Service Worker (Network-First, WebSocket-safe) */
-const CACHE_NAME = "ijf-sor-pwa-v2";
+const CACHE_NAME = "ijf-sor-pwa-v3";
+// Manifest e iconos se sirven con Cache-Control immutable: si cambian, versiona su nombre (ver src/pwa_support.py).
 const PRECACHE_URLS = [
-  "/manifest.json",
+  "/ijf-pwa-manifest.json",
   "/icon-192.png",
   "/icon-512.png",
   "/apple-touch-icon.png"
