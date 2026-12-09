@@ -172,6 +172,8 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
         "status_llm_synthesizing": "✍️ Formulating AI-assisted judicial synthesis...",
         "status_local_compiling": "📋 Compiling grounded normative brief with anchored PDF citations...",
         "status_done": "✅ Response generated",
+        "status_failed": "⚠️ The query could not be completed",
+        "query_failed_retry": "⚠️ The query could not be completed right now. Your question is still in the input box: you can send it again.",
         
         # Response Presentation (Tier 1 & 2)
         "tier1_box_header": "Official Direct Ruling:",
@@ -571,6 +573,8 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
         "status_llm_synthesizing": "✍️ Formulando síntesis analítica asistida por IA...",
         "status_local_compiling": "📋 Compilando resumen de evidencias normativas con enlaces anclados...",
         "status_done": "✅ Respuesta generada",
+        "status_failed": "⚠️ No se pudo completar la consulta",
+        "query_failed_retry": "⚠️ No se pudo completar la consulta en este momento. Su pregunta sigue en el cuadro de texto: puede enviarla de nuevo.",
         
         # Response Presentation (Tier 1 & 2)
         "tier1_box_header": "Respuesta Directa Oficial:",

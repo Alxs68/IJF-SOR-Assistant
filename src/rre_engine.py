@@ -22,7 +22,7 @@ from collections import Counter
 import glob
 
 from src.data_context import DataContext
-from src.domain_lexicon import CLAUSE_TOKEN_CANONICAL, SPANISH_TO_ENGLISH_SYNONYMS
+from src.domain_lexicon import CLAUSE_TOKEN_CANONICAL, QUERY_META_WORDS, SPANISH_TO_ENGLISH_SYNONYMS, apply_term_glossary
 from src.parent_child_retriever import (PC_AUX_TOP, PC_REF_DEPTH, build_channel, parent_child_enabled, query_variants,
                                          tokenize as pc_tokenize)
 from src.normative_ontology import NormativeOntology, NormativeDomain
@@ -87,6 +87,7 @@ STOPWORDS = {
     "que", "cual", "cuales", "como", "donde", "cuando", "quien", "quienes",
     "se", "su", "sus", "del", "al", "formula", "son", "ocurre", "si", "durante", "corresponde", "accion", "acciones"
 }
+STOPWORDS |= QUERY_META_WORDS   # M18: palabras meta de la consulta (domain_lexicon)
 
 # ---------------------------------------------------------------------------------------------------------------
 # Recuperacion por unidades article_units_v2 (Mision 8C; RRE_UNIT_RETRIEVAL=1, desactivada por defecto).
@@ -895,6 +896,7 @@ class ReasoningRetrievalEngine:
 
     def _tokenize(self, text):
         clean = text.lower().replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u").replace("ñ", "n")
+        clean = apply_term_glossary(clean)   # M18: terminos de varias palabras («cabezas de serie» -> seeding)
         raw_tokens = re.findall(r"\b[a-zA-Z0-9_\-]{2,}\b", clean)
         tokens = []
         for t in raw_tokens:
@@ -1113,6 +1115,7 @@ class ReasoningRetrievalEngine:
 
         # Cross-lingual dense projection for non-English queries containing mapped technical terms
         clean = query.lower().replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u").replace("ñ", "n")
+        clean = apply_term_glossary(clean)   # M18
         raw_tokens = re.findall(r"\b[a-zA-Z0-9_\-]{2,}\b", clean)
         eng_parts = []
         for t in raw_tokens:
@@ -1546,7 +1549,9 @@ class ReasoningRetrievalEngine:
         # Controlled topical alignment for head actions (Appendix D Refereeing Rules)
         has_bridge_term = any(w in clean_q_lower for w in ["puente", "bridge"])
         has_hansoku_term = any(w in clean_q_lower for w in ["hansoku", "hansoku-make", "hansokumake", "descalificacion", "descalificación", "directo"])
-        has_head_term = any(w in clean_q_lower for w in ["cabeza", "head", "craneo", "cráneo", "cervical", "cuello"]) or has_bridge_term
+        # M18: «cabeza(s) de serie» (seeding) no es la cabeza del atleta: la deteccion lee la consulta con el glosario.
+        has_head_term = any(w in apply_term_glossary(clean_q_lower)
+                            for w in ["cabeza", "head", "craneo", "cráneo", "cervical", "cuello"]) or has_bridge_term
         is_cadet_specific = any(w in clean_q_lower for w in ["cadet", "cadete", "cadetes", "u18", "sub18", "sub-18"])
         is_senior_junior_specific = any(w in clean_q_lower for w in ["senior", "seniors", "junior", "juniors", "adulto", "adultos"])
         is_dive_specific = any(w in clean_q_lower for w in ["dive", "diving", "clavado", "clavar", "zambullida", "buceo", "somersault"])

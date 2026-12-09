@@ -66,9 +66,11 @@ import answer_verification as _v4
 import semantic_cache as _semcache
 from src.data_context import DataContext
 try:
-    from domain_lexicon import ADA_SYNONYM_EXPANSIONS, SPANISH_TO_ENGLISH_SYNONYMS, JAPANESE_TERMS, SANCTION_TERMS
+    from domain_lexicon import (ADA_SYNONYM_EXPANSIONS, SPANISH_TO_ENGLISH_SYNONYMS, JAPANESE_TERMS, SANCTION_TERMS,
+                                apply_term_glossary, glossary_matches)
 except ImportError:  # ejecucion como paquete src
-    from src.domain_lexicon import ADA_SYNONYM_EXPANSIONS, SPANISH_TO_ENGLISH_SYNONYMS, JAPANESE_TERMS, SANCTION_TERMS
+    from src.domain_lexicon import (ADA_SYNONYM_EXPANSIONS, SPANISH_TO_ENGLISH_SYNONYMS, JAPANESE_TERMS, SANCTION_TERMS,
+                                    apply_term_glossary, glossary_matches)
 try:
     from corpus_manifest import documents_by_id as _manifest_documents
 except ImportError:  # ejecucion como paquete src
@@ -145,6 +147,21 @@ def _lexicon_terms(japanese_keys=(), sanction_keys=(), english_markers=()):
 def _fold(text):
     import unicodedata
     return "".join(c for c in unicodedata.normalize("NFKD", str(text or "").lower()) if not unicodedata.combining(c))
+
+
+def with_glossary_terms(translation, glossary):
+    """M18: anade a la traduccion del modelo el equivalente oficial de cada termino del glosario que omitio (p. ej.
+    «sorteos» traducido como «raffles» -> «... raffles (draw)»). Solo anade terminos oficiales de la propia
+    consulta; nunca quita ni cambia lo que el modelo escribio."""
+    text = translation or ""
+    folded = _fold(text)
+    missing = []
+    for _es, en in glossary or ():
+        options = [o.strip() for o in en.split(" / ") if o.strip()]
+        if not any(re.search(r"(?<![\w-])" + re.escape(_fold(o)) + r"(?![\w-])", folded) for o in options):
+            missing.append(options[0])
+    missing = list(dict.fromkeys(missing))
+    return f"{text} ({', '.join(missing)})" if missing else text
 
 
 _SCORING_TERMS = _lexicon_terms(("ippon", "waza-ari", "waza-ari-awasete-ippon", "yuko"), (), ("scor",))
@@ -380,6 +397,17 @@ TEMPORAL_PRECEDENCE_RULE = (
     "procedimiento (evalúalos así, como supuesto alternativo, y su veredicto es CONDICIONAL). Si ningún pasaje entregado "
     "establece esa terminación, no la asumas.")
 
+# Veredicto arbitral (decision operativa primero). Se anade a la regla de 'summary' del contrato adaptativo y al
+# veredicto unificado de las consultas compuestas (SUB_SUMMARY_TEXT).
+REFEREE_VERDICT_RULE = (
+    "DECISIÓN ARBITRAL: si la consulta pregunta qué debe determinar, cantar, señalar o hacer el árbitro, la primera "
+    "frase es la decisión operativa en este orden: (1) la voz de mando o el gesto, (2) el resultado técnico o "
+    "disciplinario, (3) la reanudación; omite la voz de mando, el gesto o la reanudación que los pasajes certificados "
+    "no respalden. En ese caso no parafrasees el caso del usuario antes del veredicto ni abras con «Sí», «No» o un "
+    "número de artículo. Si la acción no otorga puntuación, escribe «no otorga puntuación válida» y no enumeres "
+    "puntuaciones que no figuren en tus citas. Cuando des dos o más cifras, indica qué mide cada una (tiempo, peso, "
+    "distancia, número de sanciones…).")
+
 
 def sub_answers_prompt(sub_queries):
     """Bloque del prompt con las subconsultas y las reglas de 'sub_answers' (solo estructura: sin casos)."""
@@ -393,7 +421,9 @@ def sub_answers_prompt(sub_queries):
         "'answer' indica qué falta, sin cifras ni reglas); (c) 'answer': 1 o 2 frases que aplican la norma al caso, con "
         "el identificador [SOR-...] del pasaje que la respalda y su fragmento literal en evidence_quotes; no reproduzcas "
         "ni expliques el contenido del artículo; (d) una subconsulta SIN_RESPALDO no impide responder las demás: "
-        "answerability = RESPALDADA si al menos una subconsulta está respaldada; (e) " + TEMPORAL_PRECEDENCE_RULE + "\n"
+        "answerability = RESPALDADA si al menos una subconsulta está respaldada; (e) " + TEMPORAL_PRECEDENCE_RULE
+        + " (f) Cada 'answer' aporta el ángulo propio de su subconsulta y no repite frases ni párrafos de otra "
+        "'answer' ni del 'summary'.\n"
     )
 
 
@@ -401,7 +431,7 @@ SUB_SUMMARY_TEXT = ('  "summary": "VEREDICTO UNIFICADO: en 1 a 3 frases, la reso
                     'respuestas de TODAS las subconsultas (Sí/No y sus condiciones), con el identificador '
                     '[SOR-2026-08-Pxxx-Sxxx] de cada regla aplicada. No repitas ni desarrolles el contenido de los '
                     'artículos: aplícalos al caso. Si alguna subconsulta quedó SIN_RESPALDO, dilo en una frase. '
-                    'PROHIBIDO iniciar con introducciones, saludos o frases meta.",\n')
+                    'PROHIBIDO iniciar con introducciones, saludos o frases meta. ' + REFEREE_VERDICT_RULE + '",\n')
 SUB_ANSWERS_KEY_TEXT = ('  "sub_answers": [{"id": "Q1", "verdict": "SI | NO | CONDICIONAL | SIN_RESPALDO", '
                         '"answer": "respuesta directa a esa subconsulta aplicada al caso, con el identificador '
                         '[SOR-...] del pasaje que la respalda. Una condición o excepción (p. ej. por categoría) que '
@@ -765,7 +795,7 @@ class ArbitrationDecisionAssistant:
         caso, varias facetas) y admite la respuesta PARCIAL. No relaja ninguna exigencia de citas."""
         return {
             'title': "CONTRATO OBLIGATORIO DE RESPUESTA ÚNICA Y COMPLETA, ADAPTADA A LA CONSULTA (todo lo que escribas se muestra al usuario en una sola respuesta y se verifica contra tus citas literales; no habrá ampliación posterior):\n",
-            'summary': '  "summary": "RESPUESTA DIRECTA. La primera frase responde concretamente la consulta con su referencia [SOR-2026-08-Pxxx-Sxxx]. Ajusta la extensión al TIPO de consulta: (a) DATO PUNTUAL (una cifra, un plazo, una medida, si algo está permitido): respuesta breve con solo las condiciones imprescindibles para que sea correcta; (b) CONSULTA GENERAL sobre un tema (cómo debe ser, cómo funciona, qué reglas aplican): explicación integral de TODAS las disposiciones pertinentes de los pasajes certificados, organizada en apartados breves (requisitos generales, especificaciones y medidas, diferencias por categoría o sexo, control y verificación, consecuencias), sin limitarte al primer pasaje; (c) CASO o SITUACIÓN: decisión normativa y su fundamento; (d) VARIAS FACETAS o varias preguntas: responde cada una. No repitas en summary lo que pondrás en otros campos. PROHIBIDO iniciar con introducciones, saludos o frases meta.",\n',
+            'summary': '  "summary": "RESPUESTA DIRECTA. La primera frase responde concretamente la consulta con su referencia [SOR-2026-08-Pxxx-Sxxx]. Ajusta la extensión al TIPO de consulta: (a) DATO PUNTUAL (una cifra, un plazo, una medida, si algo está permitido): respuesta breve con solo las condiciones imprescindibles para que sea correcta; (b) CONSULTA GENERAL sobre un tema (cómo debe ser, cómo funciona, qué reglas aplican): explicación integral de TODAS las disposiciones pertinentes de los pasajes certificados, organizada en apartados breves (requisitos generales, especificaciones y medidas, diferencias por categoría o sexo, control y verificación, consecuencias), sin limitarte al primer pasaje; (c) CASO o SITUACIÓN: decisión normativa y su fundamento; (d) VARIAS FACETAS o varias preguntas: responde cada una. No repitas en summary lo que pondrás en otros campos. PROHIBIDO iniciar con introducciones, saludos o frases meta. ' + REFEREE_VERDICT_RULE + '",\n',
             'normative_basis': '  "normative_basis": "Regla normativa aplicable: artículos y apartados que fundamentan la respuesta, con sus identificadores entre corchetes [SOR-2026-08-Pxxx-Sxxx] y números de página; si intervienen varios artículos, indica cómo se relacionan (regla general, regla especial, remisión).",\n',
             'conditions': '  "conditions_and_exceptions": "Condiciones, EXCEPCIONES, PROHIBICIONES y RESTRICCIONES de los pasajes certificados pertinentes para la consulta, cada una con su identificador [SOR-...] y su fragmento literal en evidence_quotes, diferenciando la regla general de sus excepciones. En una consulta puntual, solo las que cambian la respuesta; en una consulta general o un caso, todas las pertinentes al tema preguntado. Si no existen, responde exactamente: \\"No aplica\\".",\n',
             'extended': '  "extended_analysis": "Solo si la consulta plantea un caso, una situación o un procedimiento: aplicación de la norma al caso, escenarios y consecuencias normativas, sin cifras ni datos que no figuren en tus citas literales; identifica toda interpretación con \\"Interpretación normativa:\\". En los demás casos responde exactamente: \\"No aplica\\".",\n',
@@ -843,6 +873,8 @@ class ArbitrationDecisionAssistant:
         elif not has_spanish_chars and not has_spanish_keywords:
             return q_clean
 
+        # M18: terminos del glosario oficial presentes en la consulta («sorteos» = draw, no «raffles»).
+        glossary = glossary_matches(_fold(q_prompt))
         prompt = (
             "You are an expert official IJF (International Judo Federation) translator and terminology specialist.\n"
             + ("Translate the following judo inquiry from its original language (Spanish, Portuguese, French or any other) into concise, precise technical English for retrieval against the official IJF Sport and Organisation Rules (SOR 2026).\n"
@@ -864,6 +896,8 @@ class ArbitrationDecisionAssistant:
                "question (subject, category, object, condition and what is asked: amount, consequence, permission...) "
                "and nothing else. Do not replace a specific element by generic words such as 'regulations' or 'rules'.\n"
                if os.environ.get("ADA_TRANSLATE_FAITHFUL", "").strip() == "1" else "")
+            + (("7. Use these official SOR terms for the following expressions of the query: "
+                + "; ".join(f"'{es}' = {en}" for es, en in glossary) + ".\n") if glossary else "")
             + "\n"
             f"Query to translate: {q_prompt}\n"
             "English translation:"
@@ -895,7 +929,7 @@ class ArbitrationDecisionAssistant:
                     candidate = " • ".join(lines) if len(lines) > 1 and "•" in q_prompt else lines[0]
                     if not candidate.lower().startswith(("here is", "translation:", "i cannot", "lo siento")):
                         if len(candidate) >= 3:
-                            return candidate
+                            return with_glossary_terms(candidate, glossary)
         except Exception:
             pass
 
@@ -910,7 +944,7 @@ class ArbitrationDecisionAssistant:
             "y", "o", "u", "e", "ni", "a", "ante", "tras", "segun", "mediante", "cuya", "cuyo",
         }
         proj_parts = []
-        for w in re.findall(r"[\w\-]{2,}", q_lower):
+        for w in re.findall(r"[\w\-]{2,}", apply_term_glossary(_fold(q_lower))):
             clean_w = w.replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u").replace("ñ", "n").replace("ü", "u")
             if clean_w in spanish_function_words:
                 continue
