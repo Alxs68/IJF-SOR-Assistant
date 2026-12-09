@@ -39,7 +39,7 @@ fi
 echo "✅ [4/5] Logs de arranque: motor RAG inicializado sin errores"
 
 # 5. Verificar endpoint público HTTPS (Cloudflare Tunnel -> Streamlit)
-HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 "$URL")
+HTTP_CODE=$(curl -sL -o /dev/null -w "%{http_code}" --max-time 15 "$URL")
 if [ "$HTTP_CODE" != "200" ]; then
   echo "❌ FALLO [5/5]: Endpoint público $URL devolvió HTTP $HTTP_CODE"
   exit 1
