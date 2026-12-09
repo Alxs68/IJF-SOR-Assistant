@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-LOCAL_URL="${1:-http://127.0.0}"
+LOCAL_URL="${1:-http://localhost:8501/_stcore/health}"
 CONTAINER_NAME="ijf-sor-assistant"
 
 echo "=== 🔍 Smoke-Test Post-Despliegue: IJF-SOR-Assistant ($LOCAL_URL) ==="
