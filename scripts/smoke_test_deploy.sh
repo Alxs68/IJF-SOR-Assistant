@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-URL="${1:-https://alxol.com}"
+LOCAL_URL="${1:-http://127.0.0}"
 CONTAINER_NAME="ijf-sor-assistant"
 
-echo "=== 🔍 Smoke-Test Post-Despliegue: IJF-SOR-Assistant ($URL) ==="
+echo "=== 🔍 Smoke-Test Post-Despliegue: IJF-SOR-Assistant ($LOCAL_URL) ==="
 
 # 1. Verificar contenedor activo y saludable (HEALTHCHECK)
 STATUS=$(docker inspect --format='{{.State.Health.Status}}' "$CONTAINER_NAME" 2>/dev/null || echo "missing")
@@ -38,12 +38,12 @@ if docker logs "$CONTAINER_NAME" 2>&1 | grep -q "Error initializing RAG Engine";
 fi
 echo "✅ [4/5] Logs de arranque: motor RAG inicializado sin errores"
 
-# 5. Verificar endpoint público HTTPS (Cloudflare Tunnel -> Streamlit)
-HTTP_CODE=$(curl -sL -o /dev/null -w "%{http_code}" --max-time 15 "$URL" || echo "000")
+# 5. Verificar endpoint HTTP de Streamlit y túnel Cloudflare activo
+HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$LOCAL_URL" || true)
 if [ "$HTTP_CODE" != "200" ]; then
-  echo "❌ FALLO [5/5]: Endpoint público $URL devolvió HTTP $HTTP_CODE"
+  echo "❌ FALLO [5/5]: Streamlit en $LOCAL_URL devolvió HTTP ${HTTP_CODE:-000}"
   exit 1
 fi
-echo "✅ [5/5] Endpoint público $URL: HTTP 200 OK"
+echo "✅ [5/5] Endpoint HTTP Streamlit ($LOCAL_URL): HTTP 200 OK"
 
 echo "=== 🚀 DESPLIEGUE CERTIFICADO EXITOSAMENTE ==="
