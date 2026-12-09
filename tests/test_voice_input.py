@@ -100,8 +100,8 @@ def test_app_integration_outside_form_and_before_query_execution():
     assert "_voice.QUERY_INPUT_LABEL" in src and V.QUERY_INPUT_LABEL == "Query input"
     form_at = src.index('with st.form(key="chat_form"')
     voice_at = src.index("_voice.build_voice_widget_html(")
-    run_at = src.index("if query_to_run:\n    with st.status(")
-    assert form_at < voice_at < run_at
+    run_at = src.index("\nif query_to_run:\n")
+    assert form_at < voice_at < run_at < src.index('with st.status(t("status_querying", lang)', run_at)
     form_indent = len(src[:form_at].rsplit("\n", 1)[1])
     call_line = src[:src.rindex("components.html(", 0, voice_at)].rsplit("\n", 1)[1] + "x"
     call_indent = len(call_line) - len(call_line.lstrip())

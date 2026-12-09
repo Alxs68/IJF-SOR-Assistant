@@ -31,8 +31,8 @@ def _read_png_dimensions(path: Path) -> tuple[int, int]:
 
 
 def test_pwa_manifest_exists_and_is_valid():
-    manifest_path = PWA_DIR / "manifest.json"
-    assert manifest_path.is_file(), "Falta static/pwa/manifest.json"
+    manifest_path = PWA_DIR / "ijf-pwa-manifest.json"
+    assert manifest_path.is_file(), "Falta static/pwa/ijf-pwa-manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
     assert manifest["name"] == "IJF SOR 2026 Assistant"
@@ -60,7 +60,7 @@ def test_service_worker_exists_and_protects_streamlit_websockets():
     assert sw_path.is_file(), "Falta static/pwa/service-worker.js"
     sw = sw_path.read_text(encoding="utf-8")
 
-    assert 'ijf-sor-pwa-v2' in sw
+    assert 'ijf-sor-pwa-v3' in sw  # v3: precache con /ijf-pwa-manifest.json
     assert 'addEventListener("install"' in sw or "addEventListener('install'" in sw
     assert "skipWaiting" in sw
     assert 'addEventListener("activate"' in sw or "addEventListener('activate'" in sw
@@ -102,7 +102,7 @@ def test_inject_pwa_head_is_complete_and_idempotent(tmp_path: Path):
     sample_html = "<!DOCTYPE html><html><head><title>Streamlit</title></head><body><div id='root'></div></body></html>"
     injected = pwa_support.inject_pwa_head(sample_html)
 
-    assert '<link rel="manifest" href="/manifest.json"' in injected
+    assert '<link rel="manifest" href="/ijf-pwa-manifest.json"' in injected
     assert '<meta name="theme-color" content="#0B1F3A"' in injected
     assert '<meta name="apple-mobile-web-app-capable" content="yes"' in injected
     assert '<link rel="apple-touch-icon"' in injected and 'href="/apple-touch-icon.png"' in injected
@@ -134,7 +134,7 @@ def test_starlette_pwa_routes_serve_root_assets_with_correct_content_types(tmp_p
     app = starlette_apps.Starlette(routes=routes)
     client = testclient.TestClient(app)
 
-    r_manifest = client.get("/manifest.json")
+    r_manifest = client.get("/ijf-pwa-manifest.json")
     assert r_manifest.status_code == 200
     assert r_manifest.headers["content-type"].startswith("application/manifest+json")
     assert r_manifest.headers.get("cache-control") == "no-cache"
@@ -156,7 +156,7 @@ def test_starlette_pwa_routes_serve_root_assets_with_correct_content_types(tmp_p
     r_root = client.get("/")
     assert r_root.status_code == 200
     assert r_root.headers["content-type"].startswith("text/html")
-    assert '<link rel="manifest" href="/manifest.json"' in r_root.text
+    assert '<link rel="manifest" href="/ijf-pwa-manifest.json"' in r_root.text
     assert 'href="/apple-touch-icon.png"' in r_root.text
     assert '.register("/service-worker.js"' in r_root.text
 
@@ -183,7 +183,7 @@ def test_asgi_middleware_serves_pwa_assets_and_passes_through_streamlit_routes(t
     client = testclient.TestClient(wrapped)
 
     # Rutas PWA en la raiz
-    r_manifest = client.get("/manifest.json")
+    r_manifest = client.get("/ijf-pwa-manifest.json")
     assert r_manifest.status_code == 200
     assert r_manifest.headers["content-type"].startswith("application/manifest+json")
     assert r_manifest.json()["short_name"] == "IJF SOR"
@@ -200,7 +200,7 @@ def test_asgi_middleware_serves_pwa_assets_and_passes_through_streamlit_routes(t
         assert r_icon.content[:8] == b"\x89PNG\r\n\x1a\n"
 
     # HEAD tambien soportado
-    r_head = client.head("/manifest.json")
+    r_head = client.head("/ijf-pwa-manifest.json")
     assert r_head.status_code == 200
     assert r_head.content == b""
 
@@ -209,7 +209,7 @@ def test_asgi_middleware_serves_pwa_assets_and_passes_through_streamlit_routes(t
         r_html = client.get(html_url)
         assert r_html.status_code == 200
         assert r_html.headers["content-type"].startswith("text/html")
-        assert '<link rel="manifest" href="/manifest.json"' in r_html.text
+        assert '<link rel="manifest" href="/ijf-pwa-manifest.json"' in r_html.text
         assert '.register("/service-worker.js"' in r_html.text
 
     # Las rutas internas de Streamlit pasan sin interferencia
@@ -248,7 +248,7 @@ def test_install_pwa_server_hooks_real_streamlit_without_private_tornado_attrs(m
     assert isinstance(cfg.loaded_app, pwa_server.PwaAsgiMiddleware)
 
     client = testclient.TestClient(cfg.loaded_app)
-    r = client.get("/manifest.json")
+    r = client.get("/ijf-pwa-manifest.json")
     assert r.status_code == 200
     assert r.headers["content-type"].startswith("application/manifest+json")
 
@@ -278,4 +278,6 @@ def test_dockerfile_copies_static_and_uses_pwa_launcher():
     ignored = [l.strip() for l in (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()]
     assert not any(l.startswith("static") for l in ignored)
     assert "scripts/pwa_server.py" in dockerfile
-    assert "--patch-streamlit-index" in dockerfile
+    assert "--patch-streamlit-index --install-streamlit-static" in dockerfile
+    # La copia a site-packages ocurre como root, antes de bajar privilegios.
+    assert dockerfile.index("--install-streamlit-static") < dockerfile.index("\nUSER appuser")

@@ -2935,8 +2935,22 @@ with st.container():
                                        placeholder=t("chat_input_placeholder", lang)),
         height=_voice.WIDGET_HEIGHT, scrolling=False)
 
+# Consulta fallida en la ejecucion anterior: el formulario ya la muestra en el cuadro (prefill_query, leido antes de
+# pintar st.form) y aqui, despues del formulario, se repite la pregunta con el aviso. Se consume una sola vez.
+_failed_query = st.session_state.pop("failed_query", None)
+if _failed_query and not query_to_run:
+    with st.chat_message("user", avatar="👤"):
+        st.markdown(_cr.plain_text_html(_failed_query), unsafe_allow_html=True)
+    st.error(t("query_failed_retry", lang))
+
 
 if query_to_run:
+    # La pregunta queda a la vista mientras se procesa (clear_on_submit vacia el formulario al enviar). Se retira al
+    # terminar: la consulta actual la vuelve a pintar desde el historial.
+    _pending_query = st.empty()
+    with _pending_query.container():
+        with st.chat_message("user", avatar="👤"):
+            st.markdown(_cr.plain_text_html(query_to_run), unsafe_allow_html=True)
     with st.status(t("status_querying", lang), expanded=True) as status:
         rre_mode = getattr(engine.rre, 'operating_mode', 'HYBRID')
         if rre_mode == "HYBRID":
@@ -2944,7 +2958,15 @@ if query_to_run:
         else:
             status.write(t("status_rre_degraded", lang, reason=getattr(engine.rre, 'degradation_reason', 'Model unavailable')))
 
-        res = engine.query(query_to_run, language=lang)
+        try:
+            res = engine.query(query_to_run, language=lang)
+        except Exception as exc:  # cuota, timeout o fallo interno: la pregunta no se pierde
+            # Solo el tipo: el mensaje de algunos errores HTTP puede incluir la URL con la clave del proveedor.
+            print(f"[ERROR] [UI] engine.query fallo: {type(exc).__name__}")
+            status.update(label=t("status_failed", lang), state="error", expanded=False)
+            st.session_state.prefill_query = query_to_run
+            st.session_state.failed_query = query_to_run
+            st.rerun()
         retrieved_kuns = res.get('retrieved_kuns_data', [])
         if res.get("source_sha256_verified", False):
             status.write(t("status_sha_verified", lang))
@@ -2995,6 +3017,7 @@ if query_to_run:
         st.session_state.active_index = len(st.session_state.history) - 1
         status.update(label=t("status_done", lang), state="complete", expanded=False)
         _render_header()
+    _pending_query.empty()
 
 # ---------------------------------------------------------------------------------------------------------------
 # Presentacion de una consulta (compartida por "Consulta actual" e "Historial de consultas")

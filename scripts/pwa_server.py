@@ -3,7 +3,7 @@
 
 Envuelve la aplicacion ASGI de Streamlit mediante un middleware ASGI 3 puro
 (PwaAsgiMiddleware) que:
-  - Sirve /manifest.json, /service-worker.js, /icon-192.png, /icon-512.png y
+  - Sirve /ijf-pwa-manifest.json, /service-worker.js, /icon-192.png, /icon-512.png y
     /apple-touch-icon.png directamente desde la raiz con su Content-Type oficial
     y cabeceras de cache adecuadas.
   - Inyecta las etiquetas <head> PWA y el registro del Service Worker en / y
@@ -14,16 +14,26 @@ Envuelve la aplicacion ASGI de Streamlit mediante un middleware ASGI 3 puro
 No depende de atributos privados obsoletos de Tornado (como Server._create_app),
 por lo que es plenamente compatible con Streamlit >= 1.53 (Starlette + Uvicorn).
 
+Con el servidor Tornado (Streamlit 1.53, server.useStarlette=false por defecto) el middleware no interviene: la
+imagen Docker copia los activos PWA a la carpeta estatica de Streamlit (--install-streamlit-static), que Tornado
+sirve en la raiz con el Content-Type de su extension. El middleware se conserva para el servidor Starlette.
+
 Uso:
   - En produccion / Docker:
       python scripts/pwa_server.py app.py --server.address=0.0.0.0 --server.port=8501
-  - Parcheo idempotente de respaldo en build de imagen Docker:
-      python scripts/pwa_server.py --patch-streamlit-index
+  - Build de la imagen Docker (como root: escribe en site-packages):
+      python scripts/pwa_server.py --patch-streamlit-index --install-streamlit-static
+  - Verificacion HTTP contra un servidor en marcha (smoke-test):
+      python scripts/pwa_server.py --verify-http http://localhost:8501
 """
 
 from __future__ import annotations
 
+import json
+import shutil
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Sequence
 
@@ -33,6 +43,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from src.pwa_support import (  # noqa: E402
     PWA_ASSETS,
+    PWA_MANIFEST_PATH,
     PWA_STATIC_DIR,
     inject_pwa_head,
     patch_streamlit_index_html,
@@ -40,6 +51,115 @@ from src.pwa_support import (  # noqa: E402
 )
 
 _HOOKS_INSTALLED = False
+
+
+# Archivos propios de la carpeta estatica de Streamlit que la copia PWA nunca debe pisar.
+_STREAMLIT_OWNED_STATIC_FILES = frozenset({"index.html", "manifest.json", "favicon.png"})
+
+
+def install_pwa_static_assets(static_dir: Path | str | None = None, pwa_dir: Path = PWA_STATIC_DIR) -> List[Path]:
+    """Copia los activos PWA (manifest, service worker, iconos) a la carpeta estatica de Streamlit, que su servidor
+    (Tornado o Starlette) sirve en la raiz. Sin hooks: solo coloca archivos, como patch_streamlit_index_html.
+    Idempotente. Nunca sobrescribe un archivo propio de Streamlit (p. ej. su manifest.json interno)."""
+    if static_dir is None:
+        from streamlit import file_util
+
+        static_dir = file_util.get_static_dir()
+    target_dir = Path(static_dir)
+    copied: List[Path] = []
+    for route_path, (filename, _content_type, _headers) in PWA_ASSETS.items():
+        target = target_dir / route_path.lstrip("/")
+        source = Path(pwa_dir) / filename
+        if target.name in _STREAMLIT_OWNED_STATIC_FILES:
+            raise RuntimeError(f"{target} pertenece a Streamlit: el activo PWA necesita otro nombre")
+        shutil.copyfile(source, target)
+        copied.append(target)
+    return copied
+
+
+# Content-Type aceptados por extension: el servidor Tornado los deriva de mimetypes (application/json,
+# text/javascript); el middleware ASGI usa los de PWA_ASSETS. text/html (fallback a index.html) siempre es fallo.
+_ACCEPTED_CONTENT_TYPES = {
+    ".json": {"application/json", "application/manifest+json"},
+    ".js": {"text/javascript", "application/javascript"},
+    ".png": {"image/png"},
+}
+
+
+def _http_get(url: str, timeout: float) -> tuple[int, str, bytes]:
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as resp:  # noqa: S310 (URL local del servidor propio)
+            return resp.status, resp.headers.get("Content-Type", ""), resp.read()
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.headers.get("Content-Type", ""), b""
+
+
+def verify_pwa_http(base_url: str, timeout: float = 10.0, pwa_dir: Path = PWA_STATIC_DIR) -> List[str]:
+    """Comprueba por HTTP que un servidor en marcha expone la PWA. Devuelve la lista de fallos (vacia = correcto).
+    La usan el test contra Streamlit real y scripts/smoke_test_deploy.sh (--verify-http)."""
+    base = base_url.rstrip("/")
+    failures: List[str] = []
+
+    def check_asset(path: str) -> bytes | None:
+        try:
+            status, content_type, body = _http_get(base + path, timeout)
+        except (urllib.error.URLError, OSError) as exc:
+            failures.append(f"{path}: sin respuesta ({type(exc).__name__})")
+            return None
+        mime = content_type.split(";")[0].strip().lower()
+        accepted = _ACCEPTED_CONTENT_TYPES[Path(path).suffix]
+        if status != 200:
+            failures.append(f"{path}: HTTP {status}")
+        elif mime == "text/html":
+            failures.append(f"{path}: text/html (fallback a index.html de Streamlit)")
+        elif mime not in accepted:
+            failures.append(f"{path}: Content-Type {mime or '(vacio)'} no esta en {sorted(accepted)}")
+        else:
+            return body
+        return None
+
+    bodies = {route: check_asset(route) for route in PWA_ASSETS}
+
+    manifest_body = bodies.get(PWA_MANIFEST_PATH)
+    if manifest_body is not None:
+        try:
+            manifest = json.loads(manifest_body.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            failures.append(f"{PWA_MANIFEST_PATH}: no es JSON valido")
+        else:
+            expected = json.loads((Path(pwa_dir) / PWA_ASSETS[PWA_MANIFEST_PATH][0]).read_text(encoding="utf-8"))
+            if not isinstance(manifest, dict) or any(str(k).startswith("../lib/src/") for k in manifest):
+                failures.append(f"{PWA_MANIFEST_PATH}: es el manifest interno de Streamlit, no el de la PWA")
+            elif manifest != expected:
+                failures.append(f"{PWA_MANIFEST_PATH}: no coincide con static/pwa")
+            else:
+                if manifest.get("start_url") != "/" or manifest.get("scope") != "/" or not manifest.get("icons"):
+                    failures.append(f"{PWA_MANIFEST_PATH}: start_url/scope distintos de '/' o sin icons")
+                for src in sorted({icon.get("src", "") for icon in manifest.get("icons", [])}):
+                    if not src.startswith("/") or Path(src).suffix != ".png":
+                        failures.append(f"{PWA_MANIFEST_PATH}: icons[].src no valido: {src!r}")
+                    else:
+                        check_asset(src)
+
+    sw_body = bodies.get("/service-worker.js")
+    if sw_body is not None:
+        sw_text = sw_body.decode("utf-8", errors="replace").lstrip()
+        if sw_text.startswith("<") or "CACHE_NAME" not in sw_text or "addEventListener" not in sw_text:
+            failures.append("/service-worker.js: el cuerpo no es el service worker de la PWA")
+
+    try:
+        status, _content_type, body = _http_get(base + "/", timeout)
+    except (urllib.error.URLError, OSError) as exc:
+        failures.append(f"/: sin respuesta ({type(exc).__name__})")
+    else:
+        root_html = body.decode("utf-8", errors="replace")
+        if status != 200:
+            failures.append(f"/: HTTP {status}")
+        if f'<link rel="manifest" href="{PWA_MANIFEST_PATH}"' not in root_html:
+            failures.append("/: falta <link rel=\"manifest\"> de la PWA en <head>")
+        if 'register("/service-worker.js"' not in root_html:
+            failures.append("/: falta el registro del service worker")
+    return failures
 
 
 def _normalize_prefix(base_url: str | None) -> str:
@@ -242,9 +362,24 @@ def install_pwa_server_hooks(pwa_dir: Path = PWA_STATIC_DIR) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
 
-    if "--patch-streamlit-index" in args:
-        patched = patch_streamlit_index_html()
-        print(f"Patched Streamlit index.html with PWA <head>: {patched}")
+    if "--verify-http" in args:
+        idx = args.index("--verify-http")
+        base_url = args[idx + 1] if idx + 1 < len(args) else "http://localhost:8501"
+        failures = verify_pwa_http(base_url)
+        for failure in failures:
+            print(f"FALLO PWA: {failure}")
+        if not failures:
+            print(f"PWA verificada en {base_url}: manifest, service worker, iconos y <head>")
+        return 1 if failures else 0
+
+    build_flags = {"--patch-streamlit-index", "--install-streamlit-static"}
+    if build_flags & set(args):
+        if "--patch-streamlit-index" in args:
+            patched = patch_streamlit_index_html()
+            print(f"Patched Streamlit index.html with PWA <head>: {patched}")
+        if "--install-streamlit-static" in args:
+            for path in install_pwa_static_assets():
+                print(f"Installed PWA asset: {path}")
         return 0
 
     install_pwa_server_hooks()

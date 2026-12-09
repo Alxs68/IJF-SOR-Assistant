@@ -33,8 +33,9 @@ ENV RRE_DENSE_BACKEND=auto \
 # Copy the entire workspace code, static/ incluido (excluding items in .dockerignore)
 COPY --chown=appuser:appuser . .
 
-# Inject PWA <head> tags into Streamlit's static index.html as a defense-in-depth fallback (como root: site-packages)
-RUN python scripts/pwa_server.py --patch-streamlit-index \
+# PWA con Tornado (Streamlit 1.53): inyecta el <head> en index.html y copia manifest, service worker e iconos a la
+# carpeta estatica de Streamlit, que se sirve en la raiz (como root: site-packages; antes de USER appuser)
+RUN python scripts/pwa_server.py --patch-streamlit-index --install-streamlit-static \
     && mkdir -p /app/data/feedback "${HF_HOME}" \
     && chown -R appuser:appuser /app/data /home/appuser/.cache
 
@@ -47,5 +48,5 @@ EXPOSE 8501
 HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=4)" || exit 1
 
-# Run Streamlit application via PWA launcher (serves /manifest.json, /service-worker.js, icons at root)
+# Run Streamlit application via PWA launcher (con Starlette sirve tambien los activos PWA via middleware)
 CMD ["python", "scripts/pwa_server.py", "app.py", "--server.address=0.0.0.0", "--server.port=8501"]

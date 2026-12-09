@@ -17,10 +17,15 @@ valores distintos segun la etapa, y mezclarlos cambiaria la recuperacion y la si
 - OOD_* / RANKER_* / COMMAND_* (M14b): vocabularios del detector OOD, del reranker normativo y del
   desambiguador de comandos arbitrales (ood_detector, normative_semantic_ranker, referee_command_disambiguator).
 
+- OFFICIAL_TERM_GLOSSARY_ES_EN / QUERY_META_WORDS (M18): glosario de terminos oficiales ES->EN (tambien de varias
+  palabras) para el traductor de ADA y las consultas del RRE, y palabras meta de consulta tratadas como funcionales.
+  glossary_matches / apply_term_glossary son funciones puras sobre esas tablas.
+
 Los catalogos estructurados del corpus (figuras F1.3, codigos de infraccion) viven en config/*.json (M14c).
 
-Solo datos: este modulo no importa nada del proyecto.
+Solo datos (y funciones puras sobre ellos): este modulo no importa nada del proyecto.
 """
+import re
 
 SPANISH_TO_ENGLISH_SYNONYMS = {
     "cabeza": "head",
@@ -380,6 +385,94 @@ SPANISH_TO_ENGLISH_SYNONYMS = {
     "atrapando": "hold",
     "lanzar": "throw",
 }
+
+# M18 (glosario oficial): termino ES (minusculas, sin tildes; una o varias palabras) -> termino oficial EN del SOR.
+# Los equivalentes salen de los titulos oficiales del SOR 2026-08 alineados con la version en espanol no oficial
+# del Apendice D (14/08/2026): de ella solo se toma vocabulario; su texto no se carga ni se cita.
+# " / " separa alternativas oficiales. Lo consumen: el traductor de ADA (pistas en el prompt y red de seguridad),
+# la proyeccion local de ADA y la tokenizacion/proyeccion de consultas del RRE (apply_term_glossary). Las entradas
+# de una sola palabra se anaden ademas a SPANISH_TO_ENGLISH_SYNONYMS si faltan (sin pisar las existentes).
+OFFICIAL_TERM_GLOSSARY_ES_EN = {
+    # Sorteo y sistemas de competicion (SOR 2.5, 5, 6.3)
+    "sorteo": "draw",
+    "sorteos": "draw",
+    "cabeza de serie": "seeding / seeded",
+    "cabezas de serie": "seeding / seeded",
+    "repechaje": "repechage",
+    "repechajes": "repechage",
+    "repechaje de cuartos de final": "quarter-final repechage",
+    "repesca de cuartos de final": "quarter-final repechage",
+    "doble repechaje": "double repechage",
+    "repechaje doble": "double repechage",
+    "repechaje completo": "full repechage",
+    "eliminacion directa": "direct knockout",
+    "todos contra todos": "round robin",
+    "pesaje aleatorio": "random weigh-in",
+    # Apendice D (Reglas de Arbitraje)
+    "zona valida": "valid area",
+    "zonas validas": "valid areas",
+    "senal de fin del tiempo": "time signal",
+    "falta de combatividad": "lack of combativity",
+    "combatividad": "combativity",
+    "perdida de tiempo": "wasting time",
+    "judogi desarreglado": "untidy attire",
+    "cabello desarreglado": "untidy hair",
+    "desarreglado": "untidy",
+    "desarreglados": "untidy",
+    "infracciones leves": "slight infringements",
+    "tecnica peligrosa": "dangerous technique",
+    "tecnicas peligrosas": "dangerous techniques",
+    "doble hansoku-make": "double hansoku-make",
+    "retiro": "withdrawal",
+    "enfermedad": "illness",
+    "accidente": "accident",
+    "examen medico": "medical examination",
+    "tratamiento medico": "medical treatment",
+    "hemorragias": "bleeding",
+    "lesion leve": "minor injury",
+    "lesiones leves": "minor injuries",
+    "situaciones no previstas": "situations not covered",
+}
+
+for _es, _en in OFFICIAL_TERM_GLOSSARY_ES_EN.items():
+    if " " not in _es:
+        SPANISH_TO_ENGLISH_SYNONYMS.setdefault(_es, _en.replace(" / ", " "))
+
+# M18: palabras meta de la consulta («que informacion hay de...», «what information is available about...»). No
+# describen el tema y, en preguntas amplias, arrastran pasajes introductorios genericos: el RRE las trata como
+# palabras funcionales (STOPWORDS).
+QUERY_META_WORDS = frozenset({
+    "information", "informacion", "info", "available", "regarding", "about", "there",
+    "disponible", "disponibles", "hay", "existe", "existen",
+})
+
+_GLOSSARY_PHRASES = sorted((k for k in OFFICIAL_TERM_GLOSSARY_ES_EN if " " in k), key=len, reverse=True)
+_GLOSSARY_PHRASE_RE = re.compile(r"(?<![\w-])(" + "|".join(re.escape(k) for k in _GLOSSARY_PHRASES) + r")(?![\w-])")
+_GLOSSARY_TERM_RE = re.compile(
+    r"(?<![\w-])(" + "|".join(re.escape(k) for k in sorted(OFFICIAL_TERM_GLOSSARY_ES_EN, key=len, reverse=True))
+    + r")(?![\w-])")
+
+
+def glossary_matches(folded_text):
+    """Terminos del glosario presentes en un texto ya en minusculas y sin tildes, el mas largo primero y sin
+    solaparse: lista de pares (termino ES, equivalente EN) en orden de aparicion, sin repetir."""
+    seen, out = set(), []
+    for m in _GLOSSARY_TERM_RE.finditer(folded_text or ""):
+        term = m.group(1)
+        if term not in seen:
+            seen.add(term)
+            out.append((term, OFFICIAL_TERM_GLOSSARY_ES_EN[term]))
+    return out
+
+
+def apply_term_glossary(folded_text):
+    """Sustituye en un texto ya en minusculas y sin tildes cada termino ES de varias palabras por su equivalente
+    oficial EN (p. ej. «cabezas de serie» -> «seeding seeded»), para que la traduccion por token no lo parta en
+    palabras sueltas («cabeza» -> «head»). Las entradas de una palabra se resuelven via SPANISH_TO_ENGLISH_SYNONYMS."""
+    if not folded_text:
+        return folded_text
+    return _GLOSSARY_PHRASE_RE.sub(lambda m: OFFICIAL_TERM_GLOSSARY_ES_EN[m.group(1)].replace(" / ", " "), folded_text)
+
 
 SYNONYM_EXPANSIONS = {
     "simultanea": ["simultaneous", "both", "ambos", "caen", "fall", "score", "attack"],

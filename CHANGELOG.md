@@ -7,6 +7,17 @@ Versionado semántico (SemVer):
 
 La versión de la aplicación está en `src/app_version.py`. La barra lateral la muestra y los reportes de usuario la registran. Es independiente de la edición del SOR (`corpus_config.version_label`, 14 de agosto de 2026).
 
+## Sin publicar — M18 (glosario oficial ES→EN)
+
+Consultas en español sobre sorteo, cabezas de serie, repechajes y términos del Apéndice D.
+
+**Corregido**
+- **Caso en producción:** «¿qué información hay de los sorteos?» respondía que el SOR no contiene información sobre sorteos. Ahora la Sección 5 (5.1 Draw Regulations, 5.3 Seeding) llega al prompt, aunque el traductor vierta «sorteos» como «raffles».
+- **Léxico (`domain_lexicon`):** nuevo `OFFICIAL_TERM_GLOSSARY_ES_EN`, con términos de una o varias palabras («cabezas de serie» → seeding, «repechaje de cuartos de final» → quarter-final repechage, «falta de combatividad» → lack of combativity…). Los equivalentes salen de los títulos oficiales del SOR, alineados con la versión en español no oficial del Apéndice D (14/08/2026); de esa versión solo se toma vocabulario. Las entradas de una palabra se añaden a `SPANISH_TO_ENGLISH_SYNONYMS` sin pisar las existentes. Nuevo `QUERY_META_WORDS`: «información», «available»…
+- **Traductor (ADA):** el prompt incluye los términos oficiales del glosario presentes en la consulta. Si el modelo los omite, se añaden entre paréntesis a la consulta de búsqueda; nunca se quita lo que escribió el modelo. La proyección local sin modelo aplica el glosario antes de traducir palabra por palabra.
+- **RRE:** la tokenización y la proyección densa de la consulta aplican el glosario, y las palabras meta pasan a ser STOPWORDS. «Cabeza(s) de serie» ya no activa la alineación de acciones con la cabeza (Art. 18.2.1).
+- **Tests:** `tests/test_m18_glosario_traductor.py` (21).
+
 ## v1.6.6 — 2026-12-08
 
 M17: consultas multi-dominio (arbitraje + médico + entrenadores) sin pérdida de artículos por presupuesto ni abstención total por una referencia sin respaldo.
